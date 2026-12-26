@@ -481,6 +481,8 @@ artifact build, Pages workflow, version = commit count).
 - v1.155: the custom item and custom spell forms are pages of the book, without bars (Omer picked A + headings 4 from mockups in project files `ui-redesign/fantasy/custom-forms/`; the Add item and Add spell lists stay as they are). `src/ui/FormPage.tsx` is
   the shared frame: title, scrolling body that fades at both ends, hands at the foot (Midnight: Back and the action as buttons), "needs a name" while the name is empty. In Turning Pages fields are ink lines, switches tick boxes, and section headings
   start with an illuminated letter over a red line; Midnight headings are teal with a line. Leaving a new form goes back to the Add list. `--desk` holds the leather background.
+- v1.156: fix (Omer's screenshot): a chosen dropdown in the custom item and spell forms filled with repeated red arrows. The Turning Pages focus rule used the `background` shorthand, which
+  reset the arrow's no-repeat and position; it now sets only `background-color`. Use `background-color` in any rule that can reach a `select`, and check forms with a field focused.
 
 ## Backlog / ideas raised
 
