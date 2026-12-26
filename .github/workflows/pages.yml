@@ -40,3 +40,29 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+  # The same build on Firebase Hosting (address = "site" in firebase.json). Skipped until the deploy key is added as the
+  # repository secret FIREBASE_SERVICE_ACCOUNT; the project is read from the key.
+  firebase:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: dist
+      - id: key
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::warning::Firebase deploy skipped: the FIREBASE_SERVICE_ACCOUNT secret is missing."
+          else
+            echo "project=$(jq -r .project_id <<< "$KEY")" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.key.outputs.project != ''
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ${{ steps.key.outputs.project }}
+          channelId: live

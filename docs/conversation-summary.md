@@ -485,6 +485,9 @@ artifact build, Pages workflow, version = commit count).
   reset the arrow's no-repeat and position; it now sets only `background-color`. Use `background-color` in any rule that can reach a `select`, and check forms with a field focused.
 - v1.157: the installed app shows the phone's own bars again (Omer: clock and battery at the top, navigation bar at the bottom): manifest `display` is `standalone` (was fullscreen); the status bar takes `theme-color`, which follows the look.
   `viewport-fit=cover` stays, since newer Androids may draw the page behind the bottom bar: `--safe-b` keeps page ends, cards and the tomes above it. Check with CDP `Emulation.setSafeAreaInsetsOverride` (bottom 48). **Anything new fixed at the bottom needs `--safe-b`.**
+- v1.158: ready for Firebase Hosting (Omer: Firebase only hosts the site; Google sign-in with sync to the user's own Drive, working offline, as in battlegrounds). `firebase.json` ("site" = the address) and a
+  `firebase` job in the Pages workflow, skipped with a warning until the repository secret `FIREBASE_SERVICE_ACCOUNT` exists. GitHub Pages stays on until Omer confirms the new address. Omer's setup steps:
+  https://claude.ai/artifact/Jxb46AqMRqBVEABYuzFoFi. Next: Drive sync, after Omer picks the design.
 
 ## Backlog / ideas raised
 
