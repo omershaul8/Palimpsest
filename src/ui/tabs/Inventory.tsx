@@ -103,7 +103,7 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
           c={c}
           initial={form.item}
           isNew={form.isNew}
-          onClose={() => setForm(null)}
+          onClose={() => { if (form.isNew) setAdding(true); setForm(null); }}
           onSave={(it) => {
             replace(form.isNew ? addItem(c, it) : updateItem(c, it));
             setForm(null);

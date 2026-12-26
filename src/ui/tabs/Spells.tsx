@@ -231,7 +231,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
           c={c}
           initial={{ ...form.spell, source: form.spell.source ?? (form.isNew ? 'Added' : undefined) }}
           isNew={form.isNew}
-          onClose={() => setForm(null)}
+          onClose={() => { if (form.isNew) setAdding(true); setForm(null); }}
           onSave={(sp) => {
             if (form.isNew) replace(addSpell(c, sp));
             else edit((d) => { d.spells = d.spells.map((y) => (y.id === sp.id ? sp : y)); });

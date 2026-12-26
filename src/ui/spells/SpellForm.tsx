@@ -4,6 +4,7 @@ import { ABILITIES } from '../../lib/rules';
 import type { Ability, Character, Spell } from '../../lib/types';
 import { Toggle } from '../ItemForm';
 import { useBack } from '../back';
+import { FormPage } from '../FormPage';
 
 const CAST = ['Action', 'Bonus Action', 'Reaction', '1 minute', '10 minutes', '1 hour', '8 hours', '12 hours', '24 hours'];
 const RANGE = ['Self', 'Self (15-foot cone)', 'Self (30-foot radius)', 'Touch', '5 feet', '30 feet', '60 feet', '90 feet', '120 feet', '150 feet', '300 feet', '500 feet', '1 mile', 'Sight', 'Unlimited'];
@@ -77,62 +78,50 @@ export function SpellForm(props: { c: Character; initial: Spell; isNew: boolean;
 
   const name = s.name.trim();
   return (
-    <div className="overlay form-overlay">
-      <div className="item-form" role="dialog" aria-modal="true" aria-label={props.isNew ? 'New spell' : `Edit ${s.name}`}>
-        <header className="form-top row">
-          <button type="button" className="mini" onClick={onClose} aria-label="Back">‹</button>
-          <h3 className="grow sheet-title">{props.isNew ? 'New spell' : 'Edit spell'}</h3>
-          <span className="tag purple">Custom</span>
-        </header>
-        <div className="form-body">
-          <Field label="Name"><input className="text" value={s.name} placeholder="Spell name" onChange={(e) => set({ name: e.target.value })} /></Field>
-          <div className="grid2">
-            <Field label="Level">
-              <select value={s.level} onChange={(e) => { const level = Number(e.target.value); set({ level, prepared: level === 0 ? true : s.prepared }); }}>
-                {LEVEL_LABEL.map((l, i) => <option key={l} value={i}>{i === 0 ? 'Cantrip' : `${l} level`}</option>)}
-              </select>
-            </Field>
-            <Field label="School">
-              <select value={s.school ?? ''} onChange={(e) => set({ school: e.target.value || undefined })}>
-                <option value="">—</option>
-                {SCHOOLS.map((x) => <option key={x} value={x}>{x}</option>)}
-              </select>
-            </Field>
-          </div>
-
-          <SpellSourceFields c={props.c} spell={s} onChange={set} />
-
-          <h4>Casting</h4>
-          <div className="grid2">
-            <Field label="Casting time"><Choice label="Casting time" options={CAST} value={s.castingTime ?? ''} placeholder="1 bonus action, which you take…" onChange={(v) => set({ castingTime: v })} /></Field>
-            <Field label="Range"><Choice label="Range" options={RANGE} value={s.range ?? ''} placeholder="Self (15-foot cone)" onChange={(v) => set({ range: v })} /></Field>
-          </div>
-          <Field label="Duration"><Choice label="Duration" options={DURATION} value={s.duration ?? ''} placeholder="Up to 1 hour" onChange={(v) => set({ duration: v })} /></Field>
-          <div className="row wrap filter-chips" role="group" aria-label="Components">
-            {[['V', 'Verbal'], ['S', 'Somatic'], ['M', 'Material']].map(([k, label]) => (
-              <button key={k} type="button" aria-pressed={comps.includes(k)} className={comps.includes(k) ? 'chip on' : 'chip'} onClick={() => toggleComp(k)}>{label} ({k})</button>
-            ))}
-          </div>
-          {comps.includes('M') && <Field label="Materials"><input className="text" value={s.material ?? ''} placeholder="a pinch of sulfur" onChange={(e) => set({ material: e.target.value })} /></Field>}
-          <div className="row wrap" style={{ gap: 18 }}>
-            <Toggle checked={s.concentration} label="Concentration" onChange={(v) => set({ concentration: v })} />
-            <Toggle checked={s.ritual} label="Ritual" onChange={(v) => set({ ritual: v })} />
-          </div>
-
-          <h4>Text</h4>
-          <label className="area"><span>Description</span>
-            <textarea rows={4} placeholder="What the spell does" value={s.description ?? ''} onChange={(e) => set({ description: e.target.value })} />
-          </label>
-          <label className="area"><span>{s.level === 0 ? 'Cantrip upgrade' : 'At higher levels'}</span>
-            <textarea rows={2} placeholder={s.level === 0 ? 'Damage increases at levels 5, 11 and 17' : 'Extra effect from a higher slot'} value={s.higher ?? ''} onChange={(e) => set({ higher: e.target.value })} />
-          </label>
-        </div>
-        <footer className="form-foot">
-          <button type="button" className="primary big-cta wide" disabled={!name} onClick={() => props.onSave({ ...s, name })}>
-            {props.isNew ? 'Add spell' : 'Save'}
-          </button>
-        </footer>
+    <FormPage title={props.isNew ? 'New spell' : 'Edit spell'} label={props.isNew ? 'New spell' : `Edit ${s.name}`} tag={<span className="tag purple">Custom</span>}
+      back={props.isNew ? 'All spells' : 'Cancel'} action={props.isNew ? 'Add spell' : 'Save'}
+      ready={!!name} onClose={onClose} onSave={() => props.onSave({ ...s, name })}>
+      <Field label="Name"><input className="text" value={s.name} placeholder="Spell name" onChange={(e) => set({ name: e.target.value })} /></Field>
+      <div className="grid2">
+        <Field label="Level">
+          <select value={s.level} onChange={(e) => { const level = Number(e.target.value); set({ level, prepared: level === 0 ? true : s.prepared }); }}>
+            {LEVEL_LABEL.map((l, i) => <option key={l} value={i}>{i === 0 ? 'Cantrip' : `${l} level`}</option>)}
+          </select>
+        </Field>
+        <Field label="School">
+          <select value={s.school ?? ''} onChange={(e) => set({ school: e.target.value || undefined })}>
+            <option value="">—</option>
+            {SCHOOLS.map((x) => <option key={x} value={x}>{x}</option>)}
+          </select>
+        </Field>
       </div>
-    </div>
+
+      <SpellSourceFields c={props.c} spell={s} onChange={set} />
+
+      <h4>Casting</h4>
+      <div className="grid2">
+        <Field label="Casting time"><Choice label="Casting time" options={CAST} value={s.castingTime ?? ''} placeholder="1 bonus action, which you take…" onChange={(v) => set({ castingTime: v })} /></Field>
+        <Field label="Range"><Choice label="Range" options={RANGE} value={s.range ?? ''} placeholder="Self (15-foot cone)" onChange={(v) => set({ range: v })} /></Field>
+      </div>
+      <Field label="Duration"><Choice label="Duration" options={DURATION} value={s.duration ?? ''} placeholder="Up to 1 hour" onChange={(v) => set({ duration: v })} /></Field>
+      <div className="row wrap filter-chips" role="group" aria-label="Components">
+        {[['V', 'Verbal'], ['S', 'Somatic'], ['M', 'Material']].map(([k, label]) => (
+          <button key={k} type="button" aria-pressed={comps.includes(k)} className={comps.includes(k) ? 'chip on' : 'chip'} onClick={() => toggleComp(k)}>{label} ({k})</button>
+        ))}
+      </div>
+      {comps.includes('M') && <Field label="Materials"><input className="text" value={s.material ?? ''} placeholder="a pinch of sulfur" onChange={(e) => set({ material: e.target.value })} /></Field>}
+      <div className="row wrap" style={{ gap: 18 }}>
+        <Toggle checked={s.concentration} label="Concentration" onChange={(v) => set({ concentration: v })} />
+        <Toggle checked={s.ritual} label="Ritual" onChange={(v) => set({ ritual: v })} />
+      </div>
+
+      <h4>Text</h4>
+      <label className="area"><span>Description</span>
+        <textarea rows={4} placeholder="What the spell does" value={s.description ?? ''} onChange={(e) => set({ description: e.target.value })} />
+      </label>
+      <label className="area"><span>{s.level === 0 ? 'Cantrip upgrade' : 'At higher levels'}</span>
+        <textarea rows={2} placeholder={s.level === 0 ? 'Damage increases at levels 5, 11 and 17' : 'Extra effect from a higher slot'} value={s.higher ?? ''} onChange={(e) => set({ higher: e.target.value })} />
+      </label>
+    </FormPage>
   );
 }

@@ -356,11 +356,21 @@ button.add.wide { padding: 12px; border-radius: 16px; font: 600 16px var(--round
 button.accent { color: var(--accent); }
 
 .form-overlay { padding: 0; align-items: stretch; }
-.item-form { width: min(560px, 100%); background: var(--bg); display: flex; flex-direction: column; max-height: 100vh; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
-.form-top { padding: 14px 16px 10px; border-bottom: 1px solid var(--line-strong); background: var(--card); }
-.form-top .mini { font-size: 22px; }
-.form-body { flex: 1; overflow: auto; padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 6px; }
-.form-body h4 { font: 600 12px Inter, sans-serif; color: var(--muted); letter-spacing: .05em; text-transform: uppercase; margin: 12px 0 4px; }
+.item-form { width: min(560px, 100%); background: var(--bg); display: flex; flex-direction: column; height: var(--app-h, 100dvh); border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+/* Custom item and spell: one screen tall, no bars; the fields scroll between head and foot and fade out at both ends. */
+.form-top { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 10px 16px 0; }
+.form-top .mini { justify-self: start; border: 0; background: none; box-shadow: none; font-size: 24px; }
+.form-top .tag { justify-self: end; }
+.item-form .wiz-foot .ghost { white-space: nowrap; }
+.form-wants { text-align: center; font-size: 13px; color: var(--muted); }
+.form-body {
+  flex: 1; min-height: 0; overflow: hidden auto; padding: 12px 18px 30px; display: flex; flex-direction: column; gap: 6px;
+  -webkit-mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 28px), transparent);
+}
+.form-body > * { flex-shrink: 0; }
+.form-body h4 { display: flex; align-items: center; gap: 10px; font: 600 17px var(--round); letter-spacing: 0; text-transform: none; color: var(--accent); margin: 18px 0 4px; }
+:root:not([data-look='pages']) .form-body h4::after { content: ''; flex: 1; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgb(var(--accent-rgb) / .6), transparent); }
+.item-form select { text-overflow: ellipsis; }
 .form-sec { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .form-sec:disabled { opacity: .75; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -375,7 +385,6 @@ button.accent { color: var(--accent); }
 .attack-preview { margin-top: 8px; background: linear-gradient(90deg, rgb(var(--gold-rgb) / .12), rgb(var(--gold-rgb) / .02)); border: 1px solid rgb(var(--gold-rgb) / .45); border-radius: 16px; padding: 10px 12px; }
 .attack-preview small { color: var(--muted); }
 .attack-preview b { font: 700 18px var(--round); color: var(--gold); }
-.form-foot { padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--card-2); border-top: 1px solid var(--line-strong); }
 .charges { gap: 8px; }
 .item-card .row > button { white-space: nowrap; }
 

@@ -478,6 +478,9 @@ artifact build, Pages workflow, version = commit count).
 - v1.154: third UI scan (Omer: "scan the UI for bugs"; six characters through the creator and Level up, every page and pop-up, both looks, 360 and 320 px). Level up's head always shows the levels; the version stays clear of the gear on the table;
   Midnight's slim bar only shows once the header has scrolled away upwards; `itemTitle` (items.ts) shows a magic bonus once; the roll card's buttons stick to its foot and the card is compact on short screens; a new attack scrolls into view; note titles
   grow over lines; words of 14+ letters in names break with a hyphen (`breakable`, Pages.tsx); `Check` with a hidden label has a name for screen readers; several fits for 320 px.
+- v1.155: the custom item and custom spell forms are pages of the book, without bars (Omer picked A + headings 4 from mockups in project files `ui-redesign/fantasy/custom-forms/`; the Add item and Add spell lists stay as they are). `src/ui/FormPage.tsx` is
+  the shared frame: title, scrolling body that fades at both ends, hands at the foot (Midnight: Back and the action as buttons), "needs a name" while the name is empty. In Turning Pages fields are ink lines, switches tick boxes, and section headings
+  start with an illuminated letter over a red line; Midnight headings are teal with a line. Leaving a new form goes back to the Add list. `--desk` holds the leather background.
 
 ## Backlog / ideas raised
 
