@@ -25,11 +25,30 @@ export const storageAvailable = store !== null;
 export function loadCharacters(): Character[] {
   if (!store) return memory;
   try {
-    const raw = store.getItem(KEY);
-    return raw ? (JSON.parse(raw) as unknown[]).map(normalizeCharacter).map(repairLevels) : [];
+    return storedCharacters().map(tidyCharacter);
   } catch {
     return [];
   }
+}
+
+/** Bring a stored sheet from any version of the app up to date. */
+export const tidyCharacter = (raw: unknown): Character => repairLevels(normalizeCharacter(raw));
+
+/** The characters exactly as they are stored. */
+export function storedCharacters(): unknown[] {
+  try {
+    const list = JSON.parse(store?.getItem(KEY) ?? '[]');
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Another tab or the installed app saved characters: call back, so this page never saves an older list over them. */
+export function onSavedElsewhere(fn: () => void): () => void {
+  const on = (e: StorageEvent) => { if (e.key === KEY && e.newValue) fn(); };
+  window.addEventListener('storage', on);
+  return () => window.removeEventListener('storage', on);
 }
 
 /** Everything saved about characters as raw text (also the creator's draft), or null when there is nothing to read. */

@@ -868,3 +868,16 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 :root[data-look='pages'] .app:has(> .sheet)::after { content: none; }
 :root[data-look='pages'] .tomes { --tome-w: min(calc((100% - 18px) / 2), max(118px, calc((var(--app-h, 100dvh) - 280px - var(--leaf-t) - var(--safe-b)) * .375))); }
 :root[data-look='pages'] .app:has(.tomes-page)::after { height: max(0px, calc(var(--safe-b) - 20px)); }
+
+/* ---- Google Drive (Omer's pick B from drive-sync/): a wax seal beside the title ---- */
+:root[data-look='pages'] .app:has(.tomes-page) .topbar .cloud-seal { position: absolute; z-index: 1; left: 14px; font: 600 21px/1 var(--initial); color: #ffe3d0; border: 0; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #e0503c, #a3261a 50%, #5a0f08); box-shadow: 0 2px 5px rgb(0 0 0 / .6); }
+:root[data-look='pages'] .app:has(.tomes-page) .topbar .cloud-seal.off { color: #f3dfb0; background: rgb(30 15 5 / .45); box-shadow: none; }
+:root[data-look='pages'] .cloud-seal i { border-color: #2b180c; }
+:root[data-look='pages'] .app:has(.tomes-page) .topbar h1 { position: relative; padding: 0 0 0 26px; font-size: 37px; }
+:root[data-look='pages'] .app:has(.tomes-page) .topbar h1 small { position: absolute; right: 62px; bottom: -15px; font-size: 13px; }
+:root[data-look='pages'] .app:has(.tomes-page) .topbar + * { margin-top: 8px; }
+:root[data-look='pages'] .cloud-slip { background: var(--parchment-slip); border: 1px solid rgb(var(--line-rgb) / .4); border-radius: 6px; color: var(--ink); }
+:root[data-look='pages'] .cloud-slip h3 { font: 400 21px var(--round); color: var(--accent); }
+:root[data-look='pages'] .cloud-version { border: 1.4px solid rgb(var(--line-rgb) / .55); border-radius: 6px; }
+:root[data-look='pages'] .cloud-version.on { border: 2px solid var(--accent); padding: 9.4px 13.4px; }
+@media (max-width: 350px) { :root[data-look='pages'] .app:has(.tomes-page) .topbar h1 { padding: 0 0 0 14px; font-size: 32px; } }

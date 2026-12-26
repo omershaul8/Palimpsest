@@ -42,9 +42,15 @@ export async function loadLibrary(): Promise<void> {
   } catch { /* previews may block storage */ }
 }
 
+let onRemoved: ((ids: string[]) => void) | null = null;
+/** Hear about books that were removed (for Google Drive). */
+export const whenBooksRemoved = (fn: ((ids: string[]) => void) | null): void => { onRemoved = fn; };
+
 /** Change the Library. Returns false when the books only last until the page closes. */
 export async function saveLibrary(next: Book[]): Promise<boolean> {
+  const removed = books.filter((b) => !next.some((x) => x.id === b.id)).map((b) => b.id);
   applyBooks(next);
+  if (removed.length) onRemoved?.(removed);
   try { await set(KEY, next); return true; } catch { return false; }
 }
 

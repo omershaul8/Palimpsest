@@ -4,6 +4,8 @@ import { APP_LOOKS, useAppLook } from './appLook';
 import { Die, useCritRule, useDiceLook } from './dice/Dice';
 import { bookEntries, booksFromBackup, libraryBooks, saveLibrary } from '../lib/library';
 import { clipIds, clipsForBackup, clipsFromBackup } from '../lib/clips';
+import { CloudCard } from './cloud/CloudBits';
+import type { Cloud } from './cloud/useCloud';
 import { useInstall } from './install';
 import { repairLevels } from '../lib/levelup';
 import { storageAvailable } from '../lib/storage';
@@ -17,6 +19,7 @@ export function Settings(props: {
   characters: Character[];
   onSave: (list: Character[]) => void;
   onLibrary: () => void;
+  cloud: Cloud;
 }) {
   const { characters, onSave } = props;
   const [exportText, setExportText] = useState<string | null>(null);
@@ -59,6 +62,8 @@ export function Settings(props: {
 
   return (
     <div className="page">
+      <CloudCard cloud={props.cloud} />
+
       <section className="card">
         <h3>Look</h3>
         <div className="look-opts" role="radiogroup" aria-label="App look">

@@ -1251,3 +1251,21 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
 .overlay { padding-bottom: max(16px, var(--safe-b)); }
 .overlay.form-overlay { padding-bottom: 0; }
 .item-card { max-height: calc(100vh - max(16px, var(--safe-t)) - max(16px, var(--safe-b))); }
+
+/* ---- Google Drive: the seal in the corner of the characters page, its slip, and the two questions ---- */
+.app:has(.cloud-seal) .topbar { position: relative; z-index: 5; }
+.cloud-seal { position: relative; flex: none; width: 44px; height: 44px; min-height: 0; padding: 0; border: 1px solid rgb(var(--accent-rgb) / .5); border-radius: 50%; display: grid; place-items: center; font: 600 19px var(--round); color: var(--accent); background: rgb(var(--accent-rgb) / .14); box-shadow: none; }
+.cloud-seal.off { color: var(--muted); background-color: transparent; border-color: var(--line-strong); }
+.cloud-seal i { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font: 700 12px/1 Arial, sans-serif; color: #fff; background: #2f7d45; border: 2px solid var(--bg); }
+.cloud-seal i.warn { color: #2b180c; background: #e0a32c; margin: 0; padding: 0; }
+.cloud-slip { position: absolute; left: 14px; top: calc(100% + 6px); z-index: 20; width: min(290px, calc(100vw - 28px)); display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px 16px; background: var(--card-2); border: 1px solid var(--line-strong); border-radius: 16px; box-shadow: 0 14px 34px rgb(0 0 0 / .6); }
+.cloud-slip :is(h3, p), .cloud-card p { margin: 0; }
+.cloud-slip h3 { overflow-wrap: anywhere; }
+.cloud-card { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.cloud-card small { overflow-wrap: anywhere; }
+/* Google's own look for its button, the same in both looks. */
+.google-btn, :root[data-look='pages'] .google-btn { display: inline-flex; align-items: center; gap: 10px; min-height: 42px; padding: 9px 16px; border: 1px solid #747775; border-radius: 21px; background: #fff; color: #1f1f1f; font: 500 14px/20px Roboto, Arial, sans-serif; letter-spacing: .01em; text-transform: none; box-shadow: none; }
+.cloud-versions { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 12px; }
+.cloud-version { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 10px 14px; text-align: left; font: inherit; color: var(--ink); background: transparent; border: 1.5px solid var(--line-strong); border-radius: 12px; }
+.cloud-version.on { border-color: var(--accent); background: rgb(var(--accent-rgb) / .1); }
+.cloud-version small { color: var(--muted); }

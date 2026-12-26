@@ -86,7 +86,7 @@ export async function saveClip(id: string, clip: Blob): Promise<boolean> {
   try { await set(PREFIX + id, clip); return true; } catch { return false; }
 }
 
-async function readClip(id: string): Promise<Blob | null> {
+export async function readClip(id: string): Promise<Blob | null> {
   const here = memory.get(id);
   if (here) return here;
   try { return (await get<Blob>(PREFIX + id)) ?? null; } catch { return null; }

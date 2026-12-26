@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Character } from './lib/types';
-import { loadCharacters, saveCharacters, storageAvailable } from './lib/storage';
+import { loadCharacters, onSavedElsewhere, saveCharacters, storageAvailable } from './lib/storage';
 import { newDraft, type Draft, type StepId } from './lib/creation';
 import { CharacterList } from './ui/CharacterList';
 import { Wizard } from './ui/create/Wizard';
@@ -12,6 +12,8 @@ import { Sheet } from './ui/Sheet';
 import { APP_VERSION } from './version';
 import { InkFilters } from './ui/Pages';
 import { Splash } from './ui/Splash';
+import { CloudQuestions, CloudSeal } from './ui/cloud/CloudBits';
+import { useCloud } from './ui/cloud/useCloud';
 
 type Route = 'characters' | 'sheet' | 'settings' | 'create' | 'library';
 const ROUTES: Route[] = ['characters', 'sheet', 'settings', 'create', 'library'];
@@ -67,17 +69,30 @@ export function App() {
     if (location.hash !== `#${r}`) location.hash = r;
     setRoute(r);
   };
-  const save = (list: Character[]) => {
+  // The latest list, also for things that finish later (Google Drive, mended pictures).
+  const latest = useRef(characters);
+  const commit = useCallback((list: Character[]) => {
+    latest.current = list;
     setCharacters(list);
     saveCharacters(list);
+  }, []);
+  const cloud = useCloud(latest, commit);
+  useEffect(() => onSavedElsewhere(() => { latest.current = loadCharacters(); setCharacters(latest.current); }), []);
+
+  /** Save a list made from the characters on screen, keeping what came in from Google Drive meanwhile. */
+  const save = (list: Character[]) => {
+    const seen = new Map(characters.map((c) => [c.id, c]));
+    const now = new Map(latest.current.map((c) => [c.id, c]));
+    const ids = new Set(list.map((c) => c.id));
+    commit([
+      ...list.flatMap((c) => (seen.get(c.id) === c ? now.get(c.id) ?? [] : c)),
+      ...latest.current.filter((c) => !seen.has(c.id) && !ids.has(c.id)),
+    ]);
+    for (const id of seen.keys()) if (!ids.has(id)) cloud.deleted(id);
   };
   const open = (id: string) => {
     // Work on the latest list: a character just made (creator or blank sheet) is saved right before this runs.
-    setCharacters((list) => {
-      const next = list.map((x) => (x.id === id ? { ...x, openedAt: Date.now() } : x));
-      saveCharacters(next);
-      return next;
-    });
+    commit(latest.current.map((x) => (x.id === id ? { ...x, openedAt: Date.now() } : x)));
     setPrefs((p) => ({ ...p, openId: id }));
     go('sheet');
   };
@@ -96,12 +111,8 @@ export function App() {
   useEffect(() => {
     if (shown !== 'characters') return;
     warmPortraits(characters);
-    void mendStills(characters, (id, fix) => setCharacters((list) => {
-      const next = list.map((x) => (x.id === id && x.portrait ? { ...x, portrait: fix(x.portrait) } : x));
-      saveCharacters(next);
-      return next;
-    }));
-  }, [shown, characters]);
+    void mendStills(characters, (id, fix) => commit(latest.current.map((x) => (x.id === id && x.portrait ? { ...x, portrait: fix(x.portrait) } : x))));
+  }, [shown, characters, commit]);
 
   return (
     <main className="app">
@@ -109,6 +120,7 @@ export function App() {
       <Splash />
       {shown !== 'sheet' && shown !== 'create' && shown !== 'library' && (
         <header className="topbar">
+          {shown === 'characters' && <CloudSeal cloud={cloud} />}
           {shown === 'settings' && <button type="button" className="back" onClick={() => go('characters')}>‹ Characters</button>}
           <h1>{shown === 'settings' ? 'Settings' : 'Palimpsest'} <small>v{APP_VERSION}</small></h1>
           {shown !== 'settings' && <button type="button" className="icon-btn" onClick={() => go('settings')} aria-label="Settings"><Icon name="gear" /></button>}
@@ -130,14 +142,15 @@ export function App() {
           onCreate={(c) => { setWizard(null); blankSheet(c); }}
         />
       )}
-      {shown === 'settings' && <Settings characters={characters} onSave={save} onLibrary={() => go('library')} />}
+      {shown === 'settings' && <Settings characters={characters} onSave={save} cloud={cloud} onLibrary={() => go('library')} />}
+      {(shown === 'characters' || shown === 'settings') && <CloudQuestions cloud={cloud} characters={characters} />}
       {shown === 'library' && <Library onBack={() => go('settings')} />}
       {shown === 'sheet' && current && (
         <Sheet
           key={current.id}
           c={current}
           onBack={() => go('characters')}
-          onChange={(next) => save(characters.map((x) => (x.id === next.id ? { ...next, updatedAt: Date.now() } : x)))}
+          onChange={(next) => commit(latest.current.map((x) => (x.id === next.id ? { ...next, updatedAt: Date.now() } : x)))}
         />
       )}
     </main>
