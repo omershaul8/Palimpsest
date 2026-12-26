@@ -1243,3 +1243,11 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
   .attack-top .dmg { flex-shrink: 1; white-space: normal; text-align: right; }
 }
 .attack-list { display: contents; }
+
+/* v1.157: opened from its icon, the phone shows its own bars (Omer). Newer Androids draw the page behind the bottom one, so a page that scrolls ends above it.
+   Pages with their own foot (Turning Pages' sheet, the creator, Level up) already leave the room. */
+:root { --safe-b: env(safe-area-inset-bottom, 0px); }
+.app:not(:has(> .wizard))::after { content: ''; display: block; height: var(--safe-b); }
+.overlay { padding-bottom: max(16px, var(--safe-b)); }
+.overlay.form-overlay { padding-bottom: 0; }
+.item-card { max-height: calc(100vh - max(16px, var(--safe-t)) - max(16px, var(--safe-b))); }

@@ -863,3 +863,8 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 :root[data-look='pages'] .item-form .hand { white-space: nowrap; }
 :root[data-look='pages'] .item-form .toggle-row { gap: 8px; font-size: 17px; white-space: nowrap; }
 :root[data-look='pages'] .item-form .attack-preview { border-radius: 3px; }
+
+/* v1.157: room for the phone's bottom bar (see the end of styles.css) */
+:root[data-look='pages'] .app:has(> .sheet)::after { content: none; }
+:root[data-look='pages'] .tomes { --tome-w: min(calc((100% - 18px) / 2), max(118px, calc((var(--app-h, 100dvh) - 280px - var(--leaf-t) - var(--safe-b)) * .375))); }
+:root[data-look='pages'] .app:has(.tomes-page)::after { height: max(0px, calc(var(--safe-b) - 20px)); }

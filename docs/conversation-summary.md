@@ -483,6 +483,8 @@ artifact build, Pages workflow, version = commit count).
   start with an illuminated letter over a red line; Midnight headings are teal with a line. Leaving a new form goes back to the Add list. `--desk` holds the leather background.
 - v1.156: fix (Omer's screenshot): a chosen dropdown in the custom item and spell forms filled with repeated red arrows. The Turning Pages focus rule used the `background` shorthand, which
   reset the arrow's no-repeat and position; it now sets only `background-color`. Use `background-color` in any rule that can reach a `select`, and check forms with a field focused.
+- v1.157: the installed app shows the phone's own bars again (Omer: clock and battery at the top, navigation bar at the bottom): manifest `display` is `standalone` (was fullscreen); the status bar takes `theme-color`, which follows the look.
+  `viewport-fit=cover` stays, since newer Androids may draw the page behind the bottom bar: `--safe-b` keeps page ends, cards and the tomes above it. Check with CDP `Emulation.setSafeAreaInsetsOverride` (bottom 48). **Anything new fixed at the bottom needs `--safe-b`.**
 
 ## Backlog / ideas raised
 

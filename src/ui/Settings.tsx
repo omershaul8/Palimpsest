@@ -98,7 +98,7 @@ export function Settings(props: {
       {install !== 'no' && (
         <section className="card">
           <h3>App on your phone</h3>
-          {install === 'done' ? <p className="hint">Installed. Open Palimpsest from its icon to use it full screen.</p> : <p className="hint">Put Palimpsest on your home screen with its own icon. It then opens full screen, without the browser around it.</p>}
+          {install === 'done' ? <p className="hint">Installed. Open Palimpsest from its icon.</p> : <p className="hint">Put Palimpsest on your home screen with its own icon. It then opens like any other app, without the browser around it.</p>}
           {install === 'ask' && <div className="row"><button type="button" onClick={askInstall}>Install the app</button></div>}
           {install === 'by-hand' && <p className="hint">Open your browser’s menu and choose “Add to Home screen” or “Install app”. On an iPhone, use Safari’s Share button; the app starts empty there, so bring your characters over with a backup.</p>}
         </section>
