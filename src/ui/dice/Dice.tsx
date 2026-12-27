@@ -9,6 +9,7 @@ import { paySeeking, seekCost } from '../../lib/metamagic';
 import { canPay, rollSituations, settle, type RollOption } from '../../lib/situations';
 import type { Ability, Character } from '../../lib/types';
 import { extraAttack, held, type ExtraAttack } from '../../lib/hands';
+import { attackBlocked, extraCost, newTurn, spendAttack, type AttackCost } from '../../lib/turn';
 import { payPsi, psiOffers, psiOutcome, psiPools, psiSave, type PowerId, type PsiOffer } from '../../lib/psionics';
 import { sneakFor, sneakLeft, strikeMax, strikesOf, toggleStrike, type Strike } from '../../lib/sneak';
 import type { Edit } from '../types';
@@ -102,6 +103,8 @@ export interface RollRequest {
   skill?: string;
   /** The attack on the sheet being rolled, for its extra damage. */
   attackId?: string;
+  /** What the attack takes of your turn; rolling it spends that. */
+  cost?: AttackCost;
   /** The extra attack with the other hand. */
   offHand?: boolean;
   /** An attack made as a reaction: no off-hand attack after it, and Sneak Attack counts anew, since it is another creature's turn. */
@@ -115,7 +118,7 @@ export interface RollRequest {
 }
 
 /** The roll for the extra attack with the off-hand weapon. */
-export const offHandRoll = (x: ExtraAttack): RollRequest => ({ kind: 'attack', label: `${x.attack.name} (off hand)`, bonus: x.toHit, ability: x.attack.ability, damage: x.damage, damageType: x.attack.damageType, attackId: x.attack.id, offHand: true });
+export const offHandRoll = (x: ExtraAttack): RollRequest => ({ kind: 'attack', label: `${x.attack.name} (off hand)`, bonus: x.toHit, ability: x.attack.ability, damage: x.damage, damageType: x.attack.damageType, attackId: x.attack.id, offHand: true, cost: extraCost(x) });
 
 interface DiceApi { roll: (r: RollRequest) => void; openDrawer: () => void }
 const DiceContext = createContext<DiceApi>({ roll: () => {}, openDrawer: () => {} });
@@ -124,8 +127,13 @@ export const useDice = () => useContext(DiceContext);
 export function DiceProvider({ c, edit, children }: { c: Character; edit: Edit; children: React.ReactNode }) {
   const [req, setReq] = useState<{ r: RollRequest; key: string } | null>(null);
   const [drawer, setDrawer] = useState(false);
+  const latest = useRef(edit);
+  latest.current = edit;
   const api = useMemo<DiceApi>(() => ({
-    roll: (r) => { setDrawer(false); setReq({ r, key: newId() }); },
+    roll: (r) => {
+      spend(latest.current, r);
+      setDrawer(false); setReq({ r, key: newId() });
+    },
     openDrawer: () => { setReq(null); setDrawer(true); },
   }), []);
   return (
@@ -137,6 +145,11 @@ export function DiceProvider({ c, edit, children }: { c: Character; edit: Edit; 
     </DiceContext.Provider>
   );
 }
+
+/** An attack takes the action, bonus action or Nick attack it needs. */
+const spend = (edit: Edit, r: RollRequest) => {
+  if (r.kind === 'attack' && r.cost) edit((d) => { d.turn = spendAttack(d, r.cost!, d.attacks.find((a) => a.id === r.attackId)); });
+};
 
 const log = (edit: Edit, e: Parameters<typeof addToLog>[1]) => edit((d) => { d.rollLog = addToLog(d.rollLog, e); });
 
@@ -341,7 +354,11 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [round, mode, picked, psi, sneaked]);
 
+  /** Rolling a weapon attack again is the next attack, so there has to be one left. Spell attacks roll again for each beam or ray. */
+  const attackAgain = req.kind === 'attack' && !!(req.cost || req.reaction);
+  const canAgain = !attackAgain || (!!req.cost && !attackBlocked(c, req.cost, c.attacks.find((a) => a.id === req.attackId)));
   const again = () => {
+    spend(edit, req);
     const d20 = [rollDie(20), rollDie(20)];
     setRound((r) => ({ n: r.n + 1, d20, ...rollDamage(isCrit(d20, mode)) }));
     nextRoll();
@@ -402,7 +419,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   // After an attack with the main hand, the other hand is one tap away.
   const { roll } = useDice();
   const extra = req.kind === 'attack' && req.attackId && !req.offHand && !req.reaction && !req.who ? extraAttack(c) : null;
-  const next = extra && c.attacks.find((a) => a.id === req.attackId)?.itemId === held(c).main?.id ? extra : null;
+  const next = extra && c.attacks.find((a) => a.id === req.attackId)?.itemId === held(c).main?.id && !attackBlocked(c, extraCost(extra!)) ? extra : null;
 
   useEscape(onClose);
   useBack(onClose);
@@ -515,7 +532,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
         {sneakNow && !sneaked && sneakSpent && (
           <div className="next-off">
             <p className="grow">Sneak Attack is used this turn.</p>
-            <button type="button" className="ghost" onClick={() => edit((d) => { d.turn = { action: false, bonus: false, reaction: false, movement: false }; })}>New turn</button>
+            <button type="button" className="ghost" onClick={() => edit((d) => { d.turn = newTurn(); })}>New turn</button>
           </div>
         )}
         <PsiBlock c={c} edit={edit} attack={req.kind === 'attack'} offers={psiNow} rolled={psi} setRolled={setPsi} />
@@ -523,14 +540,14 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
           <div className="next-off">
             <div className="grow">
               <b>Now your off hand?</b>
-              <p>{next.attack.name} {signed(next.toHit)}, {next.damage} {next.attack.damageType}. {next.nick ? 'Same action (Nick).' : `Bonus action${c.turn.bonus ? ', already used this turn' : ''}.`}</p>
+              <p>{next.attack.name} {signed(next.toHit)}, {next.damage} {next.attack.damageType}. {next.nick ? 'Same action (Nick).' : 'Bonus action.'}</p>
             </div>
             <button type="button" className="primary" onClick={() => roll(offHandRoll(next))}>Roll {next.attack.name}</button>
           </div>
         )}
         <div className="row roll-btns">
           <button type="button" className="grow" onClick={onClose}>Close</button>
-          {isD20 && <button type="button" className="primary grow2" onClick={again}>Roll again</button>}
+          {isD20 && canAgain && <button type="button" className="primary grow2" onClick={again}>{attackAgain ? 'Next attack' : 'Roll again'}</button>}
           {round.dmg && <button type="button" className={isD20 ? 'grow2' : 'primary grow2'} onClick={isD20 ? rollDamageAgain : again}>{isD20 ? 'Damage again' : 'Roll again'}</button>}
         </div>
       </div>

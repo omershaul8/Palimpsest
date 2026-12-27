@@ -6,6 +6,7 @@ import { SRD } from '../../lib/srd';
 import { AddSpellSheet } from '../spells/AddSpell';
 import { SpellCard } from '../spells/SpellCard';
 import { SpellForm } from '../spells/SpellForm';
+import { spellBlocked } from '../../lib/turn';
 import { CastBlock, SorcerySection } from '../spells/Sorcery';
 import { Floating } from '../outside';
 import { INNATE_ADVANTAGE, innateOn, madeSlots, seekCost } from '../../lib/metamagic';
@@ -190,7 +191,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
                     title={conc === s.name ? 'Concentrating' : 'Concentrate on this spell'} onClick={() => concentrate(s.name)}>C</button>
                 )}
                 {s.ritual && <span className="tag mark" title="Ritual">R</span>}
-                <button type="button" className="cast-word" aria-expanded={castId === s.id} onClick={() => setCastId(castId === s.id ? null : s.id)}>✦ cast</button>
+                <button type="button" className={spellBlocked(c, s) && !s.ritual ? 'cast-word spent' : 'cast-word'} aria-expanded={castId === s.id} onClick={() => setCastId(castId === s.id ? null : s.id)}>✦ cast</button>
               </div>
               {castId === s.id && (
                 <Floating reveal className="cast-float" onClose={() => setCastId(null)} keep=".cast-word">

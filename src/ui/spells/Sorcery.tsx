@@ -1,3 +1,4 @@
+import { actionSurge, newTurn, spellBlocked, spellCost, surgeReady } from '../../lib/turn';
 import { useState } from 'react';
 import {
   addPoints, castDC, effectLevel, endInnate, freeOption, hasInnate, INNATE_ADVANTAGE, innateCost, innateHelps, innateOn, metaLines, metaTarget, missingPoints, startInnate, transmutedType, transmuteTypes, castSlots, castSpell, costText, empowerDice, knownMetamagic, metaComboOk, metaCost, metaFits, metaLimit, metaTotal, pointsToSlot,
@@ -155,6 +156,15 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
   const save = spellSave(s);
   const attack = isSpellAttack(s);
   const beams = spellBeams(s, charLevel(c));
+  const spent = spellBlocked(c, s, picked, s.level > 0 ? slot?.key ?? null : null);
+  const surge = spent && c.edition === '2014' && spellCost(s, picked) === 'action' ? surgeReady(c) : null;
+  const spentLine = spent && (
+    <div className="row wrap spent-line">
+      <span className="grow">{spent}</span>
+      {surge && <button type="button" className="ghost" onClick={() => replace(actionSurge(c))}>Action Surge</button>}
+      <button type="button" className="ghost" onClick={() => replace({ ...c, turn: newTurn() })}>New turn</button>
+    </div>
+  );
   const toggle = (name: string) => {
     const next = picked.includes(name) ? picked.filter((n) => n !== name) : [...picked, name];
     // Picking a second normal option replaces the first when only one is allowed.
@@ -181,7 +191,7 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
   ].filter(Boolean).join(' · ');
   const unfit = known.map((o) => ({ o, why: metaFits(o, s, c.edition) }));
   const button = (
-    <button type="button" className="primary" disabled={!canPay || needSlot || needType} onClick={cast}>
+    <button type="button" className="primary" disabled={!canPay || needSlot || needType || !!spent} onClick={cast}>
       Cast{s.level > 0 && slot ? ` · ${slot.label}` : ''}{cost ? ` + ${cost} pt${cost > 1 ? 's' : ''}` : ''}
     </button>
   );
@@ -231,6 +241,7 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
         {meta && extras}
         {(facts || off.length > 0) && <p className="hint">{[facts, ...off.map((u) => `${u.o.name.replace(/ Spell$/, '')}: ${u.why}`)].filter(Boolean).join(' · ')}</p>}
         {!canPay && <p className="hint">Needs {cost} points, you have {pts!.left}.</p>}
+        {spentLine}
         <div className="row"><span className="grow" />{button}</div>
       </div>
     );
@@ -261,6 +272,7 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
         </>
       )}
       {slotRow}
+      {spentLine}
       <div className="row">
         <span className="grow muted small">{!canPay ? `Needs ${cost} points, you have ${pts!.left}.` : dmg ? `Rolls ${dmg}${picked.includes('Empowered Spell') ? `, reroll up to ${empowerDice(c)} dice` : ''}` : attack ? 'Rolls the spell attack' : s.level > 0 && slot && slot.key !== 'ritual' ? 'Spends the slot' : ''}</span>
         {button}

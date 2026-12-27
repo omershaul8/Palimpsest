@@ -202,7 +202,7 @@ describe('metamagic gaps (v1.107)', () => {
     expect(metaLines(sorc('2014', 5), hold, 2, ['Twinned Spell'], {}, '')).toEqual(['Twinned: also targets a second creature']);
     const n = castSpell(c, hold, '2', ['Heightened Spell'], ['x'])!;
     expect(n.spellcasting.metaNote).toEqual({ spell: 'Hold Person', lines: ['x'] });
-    expect(castSpell(n, hold, '2', [])!.spellcasting.metaNote).toBeNull();
+    expect(castSpell({ ...n, turn: c.turn }, hold, '2', [])!.spellcasting.metaNote).toBeNull();
     expect(longRest(n).spellcasting.metaNote).toBeNull();
   });
   it('Innate Sorcery spends a use, then 2 points with Sorcery Incarnate, and helps sorcerer spells only', () => {

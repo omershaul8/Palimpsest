@@ -534,6 +534,10 @@ artifact build, Pages workflow, version = commit count).
   ready reaction spells, and equipped (attuned) items. The free rules' features have their own short lines and rolls (`KNOWN`); for books `reactionIn` reads "When X, you can use your reaction to Y" out of the text, so anything worded otherwise isn't listed. `spendReaction` marks `turn.reaction` and
   `turn.reacted` and spends the feature's use; casting any reaction spell does the same (`castSpell`). Item charges and other dice in a text (Superiority Dice) aren't spent. `RollRequest.reaction`: no off-hand question, and Sneak Attack counts anew. Tap a name for its full text.
   Idea not built: Uncanny Dodge and the like as buttons on the HP pad (mockup `reactions/hp-pad.png`).
+- v1.182: attacks and spells use up the turn (Omer: mark the action or bonus action by itself and prevent more). `src/lib/turn.ts`: `attacksPerAction` (Extra Attack in both editions, Thirsting/Devouring Blade, words from books), `attackBlocked`/`spendAttack` with a cost (action, bonus, nick),
+  `spellCost`/`spellBlocked`/`spendSpell` (Quickened = bonus; rituals and castings of a minute or more cost nothing; a cantrip can replace an attack where a feature says so; reactions too), `actionSurge` (2024: not for a spell). `castSpell` refuses when blocked. Rolling with `RollRequest.cost` spends it;
+  damage-only rolls and followers cost nothing. Combat: a line under Attacks ("2 attacks ready · bonus ready", New turn), blocked to-hit numbers are faded and a tap says why, with Action Surge, "Attack with your bonus action" (Flurry, Frenzy, War Magic…) and New turn (`tabs/AttackButton.tsx`). Hand-added
+  attacks have a "Bonus action" tick. On the roll card "Roll again" is "Next attack" for weapons and only there while one is left. Always reset the turn with `newTurn()`. Not enforced: the rules on two levelled spells in one turn.
 
 ## Backlog / ideas raised
 

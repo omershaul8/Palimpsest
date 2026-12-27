@@ -30,6 +30,8 @@ export interface Attack {
   mastery: string; // 2024 rules only
   /** The inventory item this attack comes from; it changes and goes with the item. */
   itemId?: string;
+  /** Hand-added attacks: made with the bonus action. */
+  bonusAction?: boolean;
 }
 
 export interface Spell {
@@ -259,6 +261,14 @@ export interface Character {
   hands?: { main: string | null; off: string | null };
   defenses: { resistances: string; immunities: string; vulnerabilities: string; acNotes: string };
   turn: { action: boolean; bonus: boolean; reaction: boolean; movement: boolean;
+    /** Attacks made with this turn's Attack action; unset when the action went to something else. */
+    attacks?: number;
+    /** A monk's Unarmed Strikes made with the bonus action. */
+    strikes?: number;
+    /** The extra attack of a Nick weapon is made. */
+    nick?: boolean;
+    /** Action Surge is used this turn. */
+    surged?: boolean;
     /** Arcane Apotheosis (2024 sorcerer 20): this turn's free Metamagic option is used. */
     freeMeta?: boolean;
     /** Psi Warrior: this turn's Psionic Strike is used. */

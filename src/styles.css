@@ -1365,3 +1365,14 @@ button.react-name, button.react-name:is(:hover, :focus, :active) { flex: 1 1 0; 
 .psi-row button.react-go { min-width: 72px; padding-left: 0; padding-right: 0; justify-content: flex-end; text-align: right; }
 .react-item.used .react-go:disabled { opacity: 1; }
 .react-text { margin: 0 0 10px; font-size: 14px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+
+/* v1.182: attacks and spells use up the turn */
+.turn-line { margin: -2px 0 8px; font-size: 13px; color: var(--muted); }
+.turn-line > .grow { white-space: nowrap; }
+.turn-line button { flex: none; padding-inline: 8px 0; }
+@media (max-width: 340px) { .roll-btns button { padding-inline: 8px; } }
+button.tohit.spent, .cast-word.spent { opacity: .4; }
+.spent-pop { display: grid; gap: 8px; max-width: 250px; }
+.spent-pop p { margin: 0; }
+.spent-pop button { min-height: 40px; }
+.spent-line { font-size: 14px; color: var(--rose); }

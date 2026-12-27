@@ -4,6 +4,8 @@ import { itemTitle } from '../../lib/items';
 import { fitHp, signed } from '../../lib/rules';
 import type { Character, Item } from '../../lib/types';
 import { offHandRoll, RollButton, useDice } from '../dice/Dice';
+import { extraCost } from '../../lib/turn';
+import { AttackButton } from './AttackButton';
 import { Floating } from '../outside';
 import type { Replace } from '../types';
 
@@ -42,11 +44,11 @@ export function Hands({ c, replace }: { c: Character; replace: Replace }) {
         <div className="extra-attack">
           <div className="attack-top">
             <span className="grow">Extra attack</span>
-            <RollButton className="tohit" label={`Roll ${x.attack.name} off-hand attack`} onTap={() => roll(offHandRoll(x))}>{signed(x.toHit)}</RollButton>
+            <AttackButton c={c} a={x.attack} cost={extraCost(x)} label={`Roll ${x.attack.name} off-hand attack`} replace={replace} onRoll={() => roll(offHandRoll(x))}>{signed(x.toHit)}</AttackButton>
             <RollButton className="dmg" label={`Roll ${x.attack.name} off-hand damage`} onTap={() => roll({ ...offHandRoll(x), kind: 'damage', label: `${x.attack.name} (off hand) damage` })}>{x.damage} {x.attack.damageType}</RollButton>
           </div>
           <p>
-            {x.nick ? 'Part of the same Attack action (Nick).' : `Costs your bonus action${c.turn.bonus ? ', already used this turn' : ''}.`}
+            {x.nick ? 'Part of the same Attack action (Nick).' : 'Costs your bonus action.'}
             {x.mod > 0 && (x.style ? ` Your fighting style keeps the +${x.mod} damage.` : ` No +${x.mod} to the damage.`)}
             {x.swap && ' Change hands to use Nick and save the bonus action.'}
           </p>

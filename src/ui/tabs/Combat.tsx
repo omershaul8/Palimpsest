@@ -5,7 +5,9 @@ import { RollButton, useDice } from '../dice/Dice';
 import { canPair, notEquipped } from '../../lib/hands';
 import { Hands } from './Hands';
 import { Psionics } from './Psionics';
+import { AttackButton } from './AttackButton';
 import { Reactions } from './Reactions';
+import { attackCost, newTurn, setTurn, turnLine } from '../../lib/turn';
 import { ABILITIES, attackDamage, attackToHit, MASTERIES_2024, signed } from '../../lib/rules';
 import type { Ability, Attack, Character, Feature, Item } from '../../lib/types';
 import { Check, NumInput, Section, TextInput } from '../fields';
@@ -35,16 +37,22 @@ export function CombatTab({ c, edit, replace }: TabProps) {
         })}>+ Attack</button>
       }>
         {c.attacks.length === 0 && <p className="hint">No attacks yet.</p>}
+        {c.attacks.length > 0 && (
+          <div className="row turn-line">
+            <span className="grow" aria-live="polite">{turnLine(c)}</span>
+            <button type="button" className="ghost" disabled={!c.turn.action && !c.turn.bonus} onClick={() => edit((d) => { d.turn = newTurn(); })}>New turn</button>
+          </div>
+        )}
         {canPair(c) && <Hands c={c} replace={replace} />}
         <div className="attack-list" ref={list}>
         {c.attacks.map((a, i) => {
           const item = a.itemId ? c.items.find((x) => x.id === a.itemId) : undefined;
           if (item && putAway.includes(item)) return null;
-          return item?.weapon ? <WeaponAttack key={a.id} c={c} a={a} item={item} i={i} edit={edit} /> : (
+          return item?.weapon ? <WeaponAttack key={a.id} c={c} a={a} item={item} i={i} edit={edit} replace={replace} /> : (
           <div key={a.id} className="attack">
             <div className="attack-top">
               <TextInput className="grow" value={a.name} label="Attack name" onChange={(v) => edit((d) => { d.attacks[i].name = v; })} />
-              <AttackRolls c={c} a={a} />
+              <AttackRolls c={c} a={a} replace={replace} />
               <button type="button" className="mini" aria-label="Remove attack" onClick={() => edit((d) => { d.attacks.splice(i, 1); })}>×</button>
             </div>
             <div className="row wrap small">
@@ -52,6 +60,7 @@ export function CombatTab({ c, edit, replace }: TabProps) {
                 {ABILITIES.map((x) => <option key={x.id} value={x.id}>{x.id.toUpperCase()}</option>)}
               </select>
               <Check label="Proficient" checked={a.proficient} onChange={(v) => edit((d) => { d.attacks[i].proficient = v; })} />
+              <Check label="Bonus action" checked={attackCost(a) === 'bonus'} onChange={(v) => edit((d) => { d.attacks[i].bonusAction = v; })} />
               <label>Bonus <NumInput value={a.bonus} width={36} label="Bonus" onChange={(v) => edit((d) => { d.attacks[i].bonus = v; })} /></label>
               <TextInput value={a.damage} label="Damage dice" placeholder="1d8" onChange={(v) => edit((d) => { d.attacks[i].damage = v; })} />
               <TextInput value={a.damageType} label="Damage type" placeholder="slashing" onChange={(v) => edit((d) => { d.attacks[i].damageType = v; })} />
@@ -97,10 +106,10 @@ export function CombatTab({ c, edit, replace }: TabProps) {
 
       <Reactions c={c} replace={replace} />
 
-      <Section title="This turn" actions={<button type="button" className="ghost" onClick={() => edit((d) => { d.turn = { action: false, bonus: false, reaction: false, movement: false }; })}>New turn</button>}>
+      <Section title="This turn" actions={<button type="button" className="ghost" onClick={() => edit((d) => { d.turn = newTurn(); })}>New turn</button>}>
         <div className="row wrap turn-econ">
-          <Check label="Action" checked={c.turn.action} onChange={(v) => edit((d) => { d.turn.action = v; })} />
-          <Check label="Bonus action" checked={c.turn.bonus} onChange={(v) => edit((d) => { d.turn.bonus = v; })} />
+          <Check label="Action" checked={c.turn.action} onChange={(v) => edit((d) => { d.turn = setTurn(d.turn, 'action', v); })} />
+          <Check label="Bonus action" checked={c.turn.bonus} onChange={(v) => edit((d) => { d.turn = setTurn(d.turn, 'bonus', v); })} />
           <Check label="Reaction" checked={c.turn.reaction} onChange={(v) => edit((d) => { d.turn.reaction = v; delete d.turn.reacted; })} />
           <Check label="Movement" checked={c.turn.movement} onChange={(v) => edit((d) => { d.turn.movement = v; })} />
         </div>
@@ -110,7 +119,7 @@ export function CombatTab({ c, edit, replace }: TabProps) {
 }
 
 /** An attack that comes from a weapon in the bag: its stats come from the weapon, so they are shown, not edited. */
-function WeaponAttack({ c, a, item, i, edit }: { c: Character; a: Attack; item: Item; i: number; edit: TabProps['edit'] }) {
+function WeaponAttack({ c, a, item, i, edit, replace }: { c: Character; a: Attack; item: Item; i: number; edit: TabProps['edit']; replace: TabProps['replace'] }) {
   const w = item.weapon!;
   const srd = SRD[c.edition];
   const finesse = w.properties.includes('Finesse') && !w.ranged;
@@ -121,7 +130,7 @@ function WeaponAttack({ c, a, item, i, edit }: { c: Character; a: Attack; item: 
     <div className="attack weapon-attack">
       <div className="attack-top">
         <span className="grow atk-name">{a.name}</span>
-        <AttackRolls c={c} a={a} />
+        <AttackRolls c={c} a={a} replace={replace} />
       </div>
       {w.versatile && <p className="small muted atk-line">Two-handed: {w.versatile}{flat} {a.damageType}</p>}
       {(item.onHit?.length ?? 0) > 0 && (item.requiresAttunement && !item.attuned
@@ -161,14 +170,14 @@ export function Sometimes({ f, edit }: { f: Feature; edit: TabProps['edit'] }) {
 }
 
 /** To-hit and damage: tap to roll (the attack roll rolls damage too). */
-function AttackRolls({ c, a }: { c: Character; a: Attack }) {
+function AttackRolls({ c, a, replace }: { c: Character; a: Attack; replace: TabProps['replace'] }) {
   const { roll } = useDice();
   const toHit = attackToHit(c, a.id);
   const dmg = attackDamage(c, a.id);
   const extra = steadyExtra(c, a.id);
   return (
     <>
-      <RollButton className="tohit" label={`Roll ${a.name} attack`} onTap={() => roll({ kind: 'attack', label: a.name, bonus: toHit, ability: a.ability, damage: dmg, damageType: a.damageType, attackId: a.id })}>{signed(toHit)}</RollButton>
+      <AttackButton c={c} a={a} cost={attackCost(a)} label={`Roll ${a.name} attack`} replace={replace} onRoll={(cost) => roll({ kind: 'attack', label: a.name, bonus: toHit, ability: a.ability, damage: dmg, damageType: a.damageType, attackId: a.id, cost })}>{signed(toHit)}</AttackButton>
       <RollButton className="dmg" label={`Roll ${a.name} damage`} onTap={() => roll({ kind: 'damage', label: `${a.name} damage`, damage: dmg, damageType: a.damageType, attackId: a.id })}>{dmg} {a.damageType}{extra && <small> + {extra}</small>}</RollButton>
     </>
   );
