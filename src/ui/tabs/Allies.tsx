@@ -10,7 +10,7 @@ import { FOLLOWER_KINDS, type BlockAction, type BlockEntry, type Character, type
 import { RollButton, useDice } from '../dice/Dice';
 import { Area, NumInput, TextInput } from '../fields';
 import { Icon } from '../icons';
-import { Cropper, PickImage } from '../Portrait';
+import { Cropper, PickFromFiles, PickImage } from '../Portrait';
 import type { Edit, TabProps } from '../types';
 import { BookTag, SourceFilter } from '../library/BookTag';
 import { scrimClose } from '../outside';
@@ -115,6 +115,7 @@ function FollowerCard({ f, edition, languages, editF, onClose, onHp, onRemove }:
         </div>
         <button type="button" className="mini" onClick={onClose} aria-label="Close">×</button>
       </div>
+      <PickFromFiles text="Picture from Drive or files…" what={`Choose ${f.name}'s picture`} onPick={setPhotoFile} />
 
       {b && (
         <>

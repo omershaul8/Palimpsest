@@ -12,7 +12,7 @@ import { bookLine } from '../library/BookTag';
 import type { FeatAnswers } from '../../lib/featPicks';
 import { FeatAsk, RaisePick } from './FeatAsk';
 import { CardChoice, ChipPick, Rule } from './parts';
-import { Cropper, PickImage } from '../Portrait';
+import { Cropper, PickFromFiles, PickImage } from '../Portrait';
 
 export interface StepProps {
   d: Draft;
@@ -47,7 +47,10 @@ export function BasicsStep({ d, set }: StepProps) {
           <input className={d.name.length > 14 ? 'text big long' : 'text big'} value={d.name} placeholder="e.g. Brannoc Ironfoot" onChange={(e) => set({ ...d, name: e.target.value })} />
         </label>
       </div>
-      {d.portrait && <button type="button" className="ghost small-btn" onClick={() => set({ ...d, portrait: undefined, portraitClip: undefined })}>Remove portrait</button>}
+      <div className="row wrap pick-more">
+        <PickFromFiles text="Picture from Drive or files…" what={d.portrait ? 'Change portrait' : 'Add portrait'} onPick={setFile} />
+        {d.portrait && <button type="button" className="ghost small-btn" onClick={() => set({ ...d, portrait: undefined, portraitClip: undefined })}>Remove portrait</button>}
+      </div>
       <div className="field"><span>Rules</span>
         <div className="row wrap">
           {(['2024', '2014'] as Edition[]).map((e) => (

@@ -494,6 +494,8 @@ artifact build, Pages workflow, version = commit count).
   just fetched is lost. Test with `npm run dev` and `?fakeDrive` (`window.__fakeDrive`). Live at https://palimpsest-tome.web.app (Firebase project palimpsest-68269) since v1.160.
 - v1.161: Drive errors say Google's reason (`explain` in drive.ts): Drive full, Drive access off for the Google project, permission missing, or Google's own words. Omer's first real sign-in got a 403 from Drive.
 - v1.162: new Google client ID, from project palimpsest-68269 (number 411254107481; same project as the hosting). The first one belonged to palimpsest-519007, which Omer set for deletion, the likely cause of the 403.
+- v1.163: "From Drive or files…" next to every picture button on Android (Omer, Galaxy S26: the photo picker has no way to Google Drive). `src/lib/picked.ts`: Chrome opens the photo picker for fields that take only pictures and videos; one that takes
+  `application/octet-stream` opens Android's file screen, without asking for the camera (read in Chromium's SelectFileDialog.java; not tried on a phone or in Samsung Internet). `PickFromFiles` in Portrait.tsx; `withKind` fills in a missing file kind.
 
 ## Backlog / ideas raised
 

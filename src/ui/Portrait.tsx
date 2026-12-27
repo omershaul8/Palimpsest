@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { conditionLook, cropRect, drawnConditions, healthStage, portraitView, PORTRAIT_PX, STAGE_INFO } from '../lib/portrait';
 import { CLIP_MAX, clipCrop, clipUrl, cropStyle, isAnimatedImage, isBlackPicture, knownClipUrl, newClipId, portraitClip, saveClip, setPicture, videoStill } from '../lib/clips';
 import { shownPortrait } from '../lib/defaultPortraits';
+import { ANY_FILE, needsFilesButton, withKind } from '../lib/picked';
 import { maxHp } from '../lib/rules';
 import { HEALTH_STAGES, type Character, type Clip, type HealthStage, type Portrait } from '../lib/types';
 import type { Edit } from './types';
@@ -272,15 +273,21 @@ export function Cropper({ file, onDone, onCancel, arch = false, clips = false }:
   );
 }
 
-/** A button that opens the file picker for images, and videos where `clips` can be used. */
-export function PickImage({ onPick, className, children, label, clips = false }: { onPick: (f: File) => void; className?: string; children: React.ReactNode; label: string; clips?: boolean }) {
+/** A button that opens the file picker for images, and videos where `clips` can be used. `files` opens Android's file screen instead of its photo picker. */
+export function PickImage({ onPick, className, children, label, clips = false, files = false }: { onPick: (f: File) => void; className?: string; children: React.ReactNode; label: string; clips?: boolean; files?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
       <button type="button" className={className} aria-label={label} onClick={() => input.current?.click()}>{children}</button>
-      <input ref={input} type="file" accept={clips ? 'image/*,video/*' : 'image/*'} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) onPick(f); e.target.value = ''; }} />
+      <input ref={input} type="file" accept={files ? ANY_FILE : clips ? 'image/*,video/*' : 'image/*'} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) onPick(withKind(f)); e.target.value = ''; }} />
     </>
   );
+}
+
+/** "From Drive or files…", on Android only: its photo picker doesn't reach Google Drive. */
+export function PickFromFiles({ what, onPick, className = 'small-btn files-btn', text = 'From Drive or files…' }: { what: string; onPick: (f: File) => void; className?: string; text?: string }) {
+  if (!needsFilesButton(navigator.userAgent)) return null;
+  return <PickImage files className={className} label={`${what} from Drive or files`} onPick={onPick}>{text}</PickImage>;
 }
 
 /** Bottom sheet: main photo, one optional photo per health stage, effects switch, remove. */
@@ -321,6 +328,7 @@ export function PortraitSheet({ c, edit, onClose }: { c: Character; edit: Edit; 
               <PortraitImg c={c} className="big" play />
               <div className="grow col-gap">
                 <PickImage clips className="primary" label="Choose photo" onPick={(file) => setCropping({ file, target: 'main' })}>{p ? 'Change photo…' : 'Choose photo…'}</PickImage>
+                <PickFromFiles className="" what="Choose portrait" onPick={(file) => setCropping({ file, target: 'main' })} />
                 {p && (confirm
                   ? <div className="row"><button type="button" className="danger grow" onClick={() => { edit((d) => { d.portrait = null; }); setConfirm(false); }}>Remove all</button><button type="button" className="ghost" onClick={() => setConfirm(false)}>Keep</button></div>
                   : <button type="button" className="ghost danger-text" onClick={() => setConfirm(true)}>Remove portrait</button>)}
@@ -350,6 +358,7 @@ export function PortraitSheet({ c, edit, onClose }: { c: Character; edit: Edit; 
                   <div className="row slot-actions">
                     <span className="grow small">{STAGE_INFO[slot].name}:</span>
                     <PickImage clips className="small-btn" label={`Choose ${STAGE_INFO[slot].name} picture`} onPick={(file) => setCropping({ file, target: slot })}>{p.stages?.[slot] ? 'Replace picture…' : 'Use my own picture…'}</PickImage>
+                    <PickFromFiles what={`Choose ${STAGE_INFO[slot].name} picture`} onPick={(file) => setCropping({ file, target: slot })} />
                     {p.stages?.[slot] && <button type="button" className="small-btn ghost" onClick={() => { edit((d) => { if (d.portrait?.stages) delete d.portrait.stages[slot]; if (d.portrait?.clips) delete d.portrait.clips[slot]; }); setSlot(null); }}>Use automatic</button>}
                   </div>
                 )}

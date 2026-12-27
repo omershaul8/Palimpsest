@@ -1269,3 +1269,8 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
 .cloud-version { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 10px 14px; text-align: left; font: inherit; color: var(--ink); background: transparent; border: 1.5px solid var(--line-strong); border-radius: 12px; }
 .cloud-version.on { border-color: var(--accent); background: rgb(var(--accent-rgb) / .1); }
 .cloud-version small { color: var(--muted); }
+
+/* v1.163: "From Drive or files…" (Android) */
+.files-btn { align-self: flex-start; white-space: nowrap; }
+.slot-actions .files-btn { margin-left: auto; }
+.pick-more:empty { display: none; }
