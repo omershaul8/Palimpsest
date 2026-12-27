@@ -496,6 +496,8 @@ artifact build, Pages workflow, version = commit count).
 - v1.162: new Google client ID, from project palimpsest-68269 (number 411254107481; same project as the hosting). The first one belonged to palimpsest-519007, which Omer set for deletion, the likely cause of the 403.
 - v1.163: "From Drive or files…" next to every picture button on Android (Omer, Galaxy S26: the photo picker has no way to Google Drive). `src/lib/picked.ts`: Chrome opens the photo picker for fields that take only pictures and videos; one that takes
   `application/octet-stream` opens Android's file screen, without asking for the camera (read in Chromium's SelectFileDialog.java; not tried on a phone or in Samsung Internet). `PickFromFiles` in Portrait.tsx; `withKind` fills in a missing file kind.
+- v1.164: "New version · Update to v1.N" button (Omer) under the title on the characters page and in Settings, website only. `src/ui/update.tsx` looks at `version.json` when the app opens, comes back to the front and every 15 minutes, and shows the button once the new
+  page itself is there too; a tap loads the page again. Its look at the page uses `?look=…`, which `public/sw.js` leaves alone: a new page saved before its script would break opening offline. Not shown on a sheet or in the creator, so nothing half-typed is lost.
 
 ## Backlog / ideas raised
 

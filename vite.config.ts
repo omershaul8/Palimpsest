@@ -26,7 +26,7 @@ const version = appVersion();
 export default defineConfig({
   plugins: [
     react(),
-    // version.json next to the page: open pages check it to offer "New version · Reload" (browsers may keep an old page).
+    // version.json next to the page: open pages check it to offer "Update to v1.N" (src/ui/update.tsx).
     {
       name: 'version-file',
       apply: 'build',

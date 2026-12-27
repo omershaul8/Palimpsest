@@ -1274,3 +1274,6 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
 .files-btn { align-self: flex-start; white-space: nowrap; }
 .slot-actions .files-btn { margin-left: auto; }
 .pick-more:empty { display: none; }
+
+/* v1.164: a newer version is on the site */
+.update-btn { display: block; width: fit-content; max-width: calc(100% - 32px); min-height: 44px; margin: 8px auto 0; padding: 8px 18px; border-radius: 999px; background: var(--accent-soft); border: 1px solid rgb(var(--accent-rgb) / .6); color: var(--accent-line); }

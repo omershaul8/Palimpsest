@@ -12,6 +12,7 @@ import { Sheet } from './ui/Sheet';
 import { APP_VERSION } from './version';
 import { InkFilters } from './ui/Pages';
 import { Splash } from './ui/Splash';
+import { UpdateButton } from './ui/update';
 import { CloudQuestions, CloudSeal } from './ui/cloud/CloudBits';
 import { useCloud } from './ui/cloud/useCloud';
 
@@ -126,6 +127,7 @@ export function App() {
           {shown !== 'settings' && <button type="button" className="icon-btn" onClick={() => go('settings')} aria-label="Settings"><Icon name="gear" /></button>}
         </header>
       )}
+      <UpdateButton shown={shown === 'characters' || shown === 'settings'} />
       {!storageAvailable && shown === 'characters' && (
         <p className="warn banner">Saving is off in this preview: changes last until the page closes. Use Settings › Backup to keep them.</p>
       )}

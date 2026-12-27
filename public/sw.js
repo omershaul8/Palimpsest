@@ -10,7 +10,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
   const own = url.href.startsWith(self.registration.scope);
-  if (req.method !== 'GET' || req.headers.has('range') || !(own || FONTS.includes(url.origin)) || url.pathname.endsWith('/version.json')) return;
+  if (req.method !== 'GET' || req.headers.has('range') || !(own || FONTS.includes(url.origin)) || url.pathname.endsWith('/version.json') || url.searchParams.has('look')) return;
   // Every page address (with or without "?…") is the same page, kept once.
   const key = req.mode === 'navigate' ? self.registration.scope : req;
   e.respondWith((async () => {

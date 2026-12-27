@@ -881,3 +881,12 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 :root[data-look='pages'] .cloud-version { border: 1.4px solid rgb(var(--line-rgb) / .55); border-radius: 6px; }
 :root[data-look='pages'] .cloud-version.on { border: 2px solid var(--accent); padding: 9.4px 13.4px; }
 @media (max-width: 350px) { :root[data-look='pages'] .app:has(.tomes-page) .topbar h1 { padding: 0 0 0 14px; font-size: 32px; } }
+
+/* v1.164: a newer version: a slip of parchment on the table, in the place of the hint */
+:root[data-look='pages'] .update-btn, :root[data-look='pages'] .update-btn:is(:hover, :focus, :active) {
+  margin: 16px auto 8px; font: italic 18px var(--text); color: #5a3a1c; background: linear-gradient(#f3e6c6, #dcc79a); border: 0; border-radius: 3px;
+  box-shadow: 0 4px 10px rgb(0 0 0 / .55), inset 0 0 0 1px rgb(142 27 18 / .35), inset 0 0 0 5px transparent, inset 0 0 0 6px rgb(142 27 18 / .25);
+}
+:root[data-look='pages'] .update-btn b { font-weight: 400; color: var(--accent); }
+:root[data-look='pages'] .app:has(.update-btn) .table-hint { display: none; }
+:root[data-look='pages'] .app:has(.update-btn) .tomes { --tome-w: min(calc((100% - 18px) / 2), max(118px, calc((var(--app-h, 100dvh) - 326px - var(--leaf-t) - var(--safe-b)) * .375))); }
