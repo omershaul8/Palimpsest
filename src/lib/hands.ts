@@ -23,30 +23,34 @@ export function pairKind(c: Character, main: Item, off: Item): 'light' | 'feat' 
 
 const carried = (c: Character): Item[] => c.items.filter((i) => i.weapon && i.qty > 0 && c.attacks.some((a) => a.itemId === i.id));
 
-function firstPair(c: Character): [Item, Item] | null {
-  const all = carried(c);
+function firstPair(c: Character, all: Item[]): [Item, Item] | null {
   // Two different weapons before a stack of the same one.
   for (const same of [false, true]) for (const a of all) for (const b of all) if ((a.id === b.id) === same && pairKind(c, a, b)) return [a, b];
   return null;
 }
 
 /** Whether the bag has two weapons that can be used together, so the hands are worth showing. */
-export const canPair = (c: Character): boolean => !!firstPair(c);
+export const canPair = (c: Character): boolean => !!firstPair(c, carried(c));
 
 export interface Held { main: Item | null; off: Item | null; /** The off hand carries the equipped shield. */ shield: Item | null; /** The main weapon takes both hands. */ both: boolean }
 
-/** What each hand holds. Until the player picks, the first two weapons that go together. */
+/**
+ * What each hand holds. Only equipped weapons can be in a hand, so the Bag's tick boxes and the hands always agree.
+ * Until the player picks, the first two equipped weapons that go together; a weapon ticked in the Bag fills an empty hand.
+ */
 export function held(c: Character): Held {
-  const all = carried(c);
+  const all = carried(c).filter((i) => i.equipped);
   const shield = c.items.find((i) => i.equipped && isShield(i)) ?? null;
-  const find = (id?: string | null) => all.find((i) => i.id === id) ?? null;
-  const pair = c.hands ? null : firstPair(c);
-  const main = c.hands ? find(c.hands.main) ?? all[0] ?? null : pair?.[0] ?? all[0] ?? null;
+  const pair = c.hands || shield ? null : firstPair(c, all);
+  let main = all.find((i) => i.id === c.hands?.main) ?? pair?.[0] ?? null;
+  let off = all.find((i) => i.id === c.hands?.off) ?? pair?.[1] ?? null;
+  main ??= all.find((i) => i.id !== off?.id) ?? null;
   const both = !!main && twoHanded(main);
-  let off = both || shield ? null : c.hands ? find(c.hands.off) : pair?.[1] ?? null;
+  if (both || shield) return { main, off: null, shield: both ? null : shield, both };
   // One dagger can't be in both hands, for example after the other one was thrown away.
   if (off && off.id === main?.id && off.qty < 2) off = null;
-  return { main, off, shield: both ? null : shield, both };
+  off ??= all.find((i) => oneHanded(i) && i.id !== main?.id) ?? null;
+  return { main, off, shield: null, both };
 }
 
 /** Weapons for the main hand. */
@@ -57,8 +61,9 @@ export const offChoices = (c: Character): Item[] => {
   return [...carried(c).filter((i) => oneHanded(i) && (i.id !== main?.id || i.qty > 1)), ...c.items.filter(isShield)];
 };
 
-const equip = (items: Item[], ids: (string | null | undefined)[], shieldId: string | null): Item[] =>
-  items.map((i) => { const on = isShield(i) ? i.id === shieldId : i.equipped || ids.includes(i.id); return on === i.equipped ? i : { ...i, equipped: on }; });
+/** Weapons and shields are equipped when they are in a hand, and put away when they aren't. Other items stay as they are. */
+const equip = (c: Character, ids: (string | null | undefined)[]): Item[] =>
+  c.items.map((i) => { const on = i.weapon || isShield(i) ? ids.includes(i.id) : i.equipped; return on === i.equipped ? i : { ...i, equipped: on }; });
 
 /** Take a weapon in the main hand. The off-hand weapon changes places with it; a two-handed one needs both hands. */
 export function holdMain(c: Character, id: string): Character {
@@ -68,7 +73,7 @@ export function holdMain(c: Character, id: string): Character {
   const both = twoHanded(next);
   const swap = now.off?.id === id && next.qty < 2;
   const off = both ? null : swap ? now.main?.id ?? null : now.off?.id ?? null;
-  return { ...c, hands: { main: id, off }, items: equip(c.items, [id, off], both ? null : now.shield?.id ?? null) };
+  return { ...c, hands: { main: id, off }, items: equip(c, [id, off, both ? null : now.shield?.id]) };
 }
 
 /** Take a weapon or shield in the off hand, or nothing. Holding something else puts the shield away. */
@@ -77,8 +82,23 @@ export function holdOff(c: Character, id: string | null): Character {
   const next = c.items.find((i) => i.id === id);
   // A hand on a two-handed weapon has to let go of it first.
   const main = now.both && next ? carried(c).find((i) => oneHanded(i) && i.id !== id)?.id ?? null : now.main?.id ?? null;
-  if (next && isShield(next)) return { ...c, hands: { main, off: null }, items: equip(c.items, [main], next.id) };
-  return { ...c, hands: { main, off: next?.id ?? null }, items: equip(c.items, [main, next?.id], null) };
+  if (next && isShield(next)) return { ...c, hands: { main, off: null }, items: equip(c, [main, next.id]) };
+  return { ...c, hands: { main, off: next?.id ?? null }, items: equip(c, [main, next?.id]) };
+}
+
+/**
+ * Equip a weapon or shield from the Bag, for a character whose hands were chosen: it goes in a free hand, or changes
+ * places with what is there. Null when it isn't something to hold, or the hands were never chosen.
+ */
+export function takeUp(ticked: Character, id: string): Character | null {
+  // Look at the hands as they were before this tick.
+  const c = { ...ticked, items: ticked.items.map((i) => (i.id === id ? { ...i, equipped: false } : i)) };
+  const it = c.items.find((i) => i.id === id);
+  if (!c.hands || !it || !canPair(c)) return null;
+  if (isShield(it)) return holdOff(c, id);
+  if (!carried(c).includes(it)) return null;
+  const now = held(c);
+  return twoHanded(it) || !now.main || now.both || now.shield ? holdMain(c, id) : holdOff(c, id);
 }
 
 export interface ExtraAttack {
@@ -111,7 +131,8 @@ export function extraAttack(c: Character): ExtraAttack | null {
 
 /** Why the two weapons in hand give no extra attack; empty when they do or when a hand is free. */
 export function noExtraWhy(c: Character): string {
-  const { main, off } = held(c);
+  const { main, off, shield } = held(c);
+  if (!main && !off && !shield) return 'Choose the weapons you hold to see the extra attack.';
   if (!main || !off || pairKind(c, main, off)) return '';
   const odd = [main, off].filter((i) => !light(c, i));
   const one = odd.map((i) => i.name).join(' and ');

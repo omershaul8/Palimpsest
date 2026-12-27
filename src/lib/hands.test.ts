@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { newCharacter } from './character';
-import { canPair, extraAttack, held, holdMain, holdOff, noExtraWhy, offChoices } from './hands';
+import { canPair, extraAttack, held, holdMain, holdOff, noExtraWhy, offChoices, takeUp } from './hands';
 import { addSrdItem } from './items';
 import { SRD } from './srd';
 import type { Character, Edition } from './types';
 
 function hero(names: string[], over: Partial<Character> = {}, edition: Edition = '2024'): Character {
   const start: Character = { ...newCharacter(edition), abilities: { str: 10, dex: 16, con: 10, int: 10, wis: 10, cha: 10 }, ...over };
-  return names.reduce((c, n) => { const [name, qty] = n.split(' x'); return addSrdItem(c, SRD[edition], SRD[edition].gear.find((g) => g.name === name)!.id, Number(qty ?? 1)); }, start);
+  const c = names.reduce((c, n) => { const [name, qty] = n.split(' x'); return addSrdItem(c, SRD[edition], SRD[edition].gear.find((g) => g.name === name)!.id, Number(qty ?? 1)); }, start);
+  // Like the creator: weapons start out equipped.
+  return { ...c, items: c.items.map((i) => ({ ...i, equipped: !!i.weapon })) };
 }
 const id = (c: Character, name: string) => c.items.find((i) => i.name === name)!.id;
 const feature = (name: string) => ({ id: name, name, source: 'x', description: '', usesMax: 0, usesUsed: 0, recharge: '' }) as unknown as Character['features'][number];
@@ -71,12 +73,36 @@ describe('off hand', () => {
     expect(offChoices(c).map((i) => i.name)).toEqual(['Dagger', 'Longsword', 'Shield']);
   });
 
+  it('keeps the equipped ticks and the hands the same', () => {
+    const c = hero(['Shortsword', 'Dagger', 'Longsword', 'Longbow', 'Shield']);
+    const ticked = (x: Character) => x.items.filter((i) => i.equipped).map((i) => i.name);
+    const pick = holdOff(c, id(c, 'Dagger'));
+    expect(ticked(pick)).toEqual(['Shortsword', 'Dagger']);
+    expect(ticked(holdMain(pick, id(c, 'Longsword')))).toEqual(['Dagger', 'Longsword']);
+    expect(ticked(holdMain(pick, id(c, 'Longbow')))).toEqual(['Longbow']);
+    expect(ticked(holdOff(pick, null))).toEqual(['Shortsword']);
+    // The other way round: from the Bag.
+    const untick = { ...pick, items: pick.items.map((i) => (i.name === 'Dagger' ? { ...i, equipped: false } : i)) };
+    expect(now(untick)).toEqual(['Shortsword', undefined]);
+    expect(now(takeUp(untick, id(c, 'Longsword'))!)).toEqual(['Shortsword', 'Longsword']);
+    // The Bag has already ticked the box when it asks.
+    const tick = (x: Character, name: string) => takeUp({ ...x, items: x.items.map((i) => (i.name === name ? { ...i, equipped: true } : i)) }, id(c, name))!;
+    const noMain = { ...pick, items: pick.items.map((i) => (i.name === 'Shortsword' ? { ...i, equipped: false } : i)) };
+    expect([now(noMain), now(tick(noMain, 'Shortsword')), ticked(tick(untick, 'Dagger'))]).toEqual([[undefined, 'Dagger'], ['Shortsword', 'Dagger'], ['Shortsword', 'Dagger']]);
+    expect(ticked(takeUp(pick, id(c, 'Longbow'))!)).toEqual(['Longbow']);
+    expect(ticked(takeUp(pick, id(c, 'Shield'))!)).toEqual(['Shortsword', 'Shield']);
+    expect(takeUp(c, id(c, 'Longbow'))).toBeNull();
+    const none = { ...c, items: c.items.map((i) => ({ ...i, equipped: false })) };
+    expect([now(none), noExtraWhy(none)]).toEqual([[undefined, undefined], 'Choose the weapons you hold to see the extra attack.']);
+  });
+
   it('holds two of a stack, and lets go of what is gone', () => {
     const two = hero(['Dagger x2']);
     expect(now(two)).toEqual(['Dagger', 'Dagger']);
     const picked = holdOff(two, two.items[0].id);
     expect(now({ ...picked, items: picked.items.map((i) => ({ ...i, qty: 1 })) })).toEqual(['Dagger', undefined]);
     const c = hero(['Shortsword', 'Dagger']);
-    expect(now({ ...c, hands: { main: 'gone', off: 'gone' } })).toEqual(['Shortsword', undefined]);
+    expect(now({ ...c, hands: { main: 'gone', off: 'gone' } })).toEqual(['Shortsword', 'Dagger']);
+    expect(now({ ...c, hands: { main: 'gone', off: 'gone' }, items: c.items.filter((i) => i.name === 'Dagger') })).toEqual(['Dagger', undefined]);
   });
 });

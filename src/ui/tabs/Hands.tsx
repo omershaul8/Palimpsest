@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { extraAttack, held, holdMain, holdOff, mainChoices, noExtraWhy, offChoices, pairKind } from '../../lib/hands';
 import { itemTitle } from '../../lib/items';
-import { signed } from '../../lib/rules';
+import { fitHp, signed } from '../../lib/rules';
 import type { Character, Item } from '../../lib/types';
 import { offHandRoll, RollButton, useDice } from '../dice/Dice';
 import { Floating } from '../outside';
@@ -14,7 +14,7 @@ export function Hands({ c, replace }: { c: Character; replace: Replace }) {
   const now = held(c);
   const x = extraAttack(c);
   const why = noExtraWhy(c);
-  const pick = (next: Character) => { replace(next); setOpen(null); };
+  const pick = (next: Character) => { replace(fitHp(next)); setOpen(null); };
   const slot = (hand: 'main' | 'off', label: string, name: string) => (
     <button type="button" className={`hand-slot${open === hand ? ' open' : ''}`} aria-haspopup="menu" aria-expanded={open === hand} onClick={() => setOpen(open === hand ? null : hand)}>
       <small>{label}</small><b>{name}</b><i aria-hidden>▾</i>

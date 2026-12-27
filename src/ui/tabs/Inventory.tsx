@@ -3,6 +3,7 @@ import { newId } from '../../lib/character';
 import { SRD } from '../../lib/srd';
 import { attunedCount, carriedWeight, carryingCapacity, fitHp, MAX_ATTUNED } from '../../lib/rules';
 import { addItem, addSrdItem, canEquip, itemTitle, syncItemAttack, toggleStudy, updateItem } from '../../lib/items';
+import { takeUp } from '../../lib/hands';
 import { AddItemSheet } from '../AddItem';
 import { ExchangeSheet, PaySheet } from '../Money';
 import { gpText, valueCp } from '../../lib/coins';
@@ -18,6 +19,9 @@ export function setEquipped(d: Character, index: number, v: boolean) {
   const kind = it.armor && (it.armor.category === 'Shield' ? 'shield' : 'armor');
   if (v && kind) d.items.forEach((x) => { if (x.armor && (x.armor.category === 'Shield' ? 'shield' : 'armor') === kind) x.equipped = false; });
   it.equipped = v;
+  // Once the player has chosen what each hand holds (Combat), the ticks and the hands stay the same.
+  const hands = v ? takeUp(d, it.id) : null;
+  if (hands) { d.items = hands.items; d.hands = hands.hands; }
   d.hp = fitHp(d).hp;
 }
 
