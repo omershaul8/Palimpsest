@@ -493,6 +493,7 @@ artifact build, Pages workflow, version = commit count).
   two-versions questions). State per account in localStorage `palimpsest.drive.v1`. The client ID is in `src/config.ts` (since v1.160; the new address also belongs in `GOOGLE_ORIGINS`). In App, change characters through `commit(latest.current…)`, never a list from an older render, or something
   just fetched is lost. Test with `npm run dev` and `?fakeDrive` (`window.__fakeDrive`). Live at https://palimpsest-tome.web.app (Firebase project palimpsest-68269) since v1.160.
 - v1.161: Drive errors say Google's reason (`explain` in drive.ts): Drive full, Drive access off for the Google project, permission missing, or Google's own words. Omer's first real sign-in got a 403 from Drive.
+- v1.162: new Google client ID, from project palimpsest-68269 (number 411254107481; same project as the hosting). The first one belonged to palimpsest-519007, which Omer set for deletion, the likely cause of the 403.
 
 ## Backlog / ideas raised
 
