@@ -504,6 +504,7 @@ artifact build, Pages workflow, version = commit count).
   (`installGuide`) picks the steps by browser: Safari 27, 26 and older, Chrome/Firefox/Edge on iPhone, Samsung Internet, Chrome and Firefox on Android, pages opened inside another app, and computers. Also shown in Settings. The steps come from help pages (December 2026), not tried on phones.
 - v1.167: install texts from Omer's summary file: "iPhone" is written normally in the card's title (no small caps), Safari's menu icon has a shorter last line, plainer hints, and the note says "Install Palimpsest". The closing line says the characters are still in Safari and should be moved soon:
   Safari can delete a site's data after 7 days of browsing without a tap on it (MDN), so don't write that they stay there for good.
+- v1.168: the humanizer skill (blader/humanizer 5.0.2, MIT, copied unchanged) is in `.claude/skills/humanizer/`, so every session on this repo can use it (Omer). Nothing in the app changed.
 
 ## Backlog / ideas raised
 
