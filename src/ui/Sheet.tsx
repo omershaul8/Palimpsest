@@ -19,9 +19,9 @@ import { PageTurner, RunningHead, useSwipe } from './Pages';
 
 const TABS: { id: string; name: string; icon: IconName; View: (p: TabProps) => JSX.Element }[] = [
   { id: 'abilities', name: 'Abilities', icon: 'shield', View: AbilitiesTab },
+  { id: 'inventory', name: 'Bag', icon: 'bag', View: InventoryTab },
   { id: 'combat', name: 'Combat', icon: 'swords', View: CombatTab },
   { id: 'spells', name: 'Spells', icon: 'star', View: SpellsTab },
-  { id: 'inventory', name: 'Bag', icon: 'bag', View: InventoryTab },
   { id: 'features', name: 'Features', icon: 'scroll', View: FeaturesTab },
   { id: 'allies', name: 'Allies', icon: 'paw', View: AlliesTab },
   { id: 'notes', name: 'Notes', icon: 'note', View: NotesTab },

@@ -516,6 +516,7 @@ artifact build, Pages workflow, version = commit count).
   Fighting style keeps it, and what it costs (a bonus action, or nothing with a mastered Nick weapon in the off hand). After a main-hand attack the roll card asks "Now your off hand?" with a button. Choosing here equips the weapon or shield. This turn is not ticked by itself.
 - v1.173: the hands and the Bag's equipped ticks always agree (Omer). Only equipped weapons can be in a hand (`held`); choosing in the boxes ticks what is held and unticks every other weapon and shield; once the hands were chosen, ticking a weapon or shield in the Bag puts it in a hand
   (`takeUp`: a free hand first, else it changes places), and unticking empties that hand.
+- v1.174: the Bag page comes before Combat (Omer): Abilities, Bag, Combat, Spells, Features, Allies, Notes, in both looks. The order is the `TABS` list in `Sheet.tsx`; page numbers, Contents, swiping and the tab bar all follow it.
 
 ## Backlog / ideas raised
 
