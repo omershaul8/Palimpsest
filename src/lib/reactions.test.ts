@@ -3,7 +3,7 @@ import { newCharacter } from './character';
 import { addSrdItem } from './items';
 import { castSpell } from './metamagic';
 import { payPsi, psiPools } from './psionics';
-import { noReactions, reactionIn, reactionsOf, spendReaction } from './reactions';
+import { afterCut, damageCuts, noReactions, reactionIn, reactionsOf, spendReaction } from './reactions';
 import { addSpell } from './spells';
 import { SRD } from './srd';
 import type { Character, Edition, Feature } from './types';
@@ -83,6 +83,16 @@ describe('reactions', () => {
     const down = { ...c, hp: { ...c.hp, current: 0 } };
     expect(noReactions(down)).toBe('not at 0 HP');
     expect(spendReaction(down, reactionsOf(down)[0])).toBe(down);
+  });
+
+  it('knows which ones lower damage, for the HP pad', () => {
+    const c = hero('Monk', 5, { features: [feat('Uncanny Dodge'), feat('Deflect Attacks'), feat('Slow Fall'), feat('Retaliation', 'When you take damage, you can take a Reaction to make one melee attack.'),
+      feat('Kelp Skin', 'When you take damage, you can use your reaction to give yourself resistance to that damage.'), feat('Reef Guard', 'When another creature near you is hit, you can use your reaction to halve the damage.'),
+      feat('Shell Gloves', 'When an arrow hits you, you can use your reaction to reduce the damage by 1d10 + your Dexterity modifier.')] });
+    const cuts = damageCuts(c);
+    expect(cuts.map((r) => [r.name, r.cut])).toEqual([['Uncanny Dodge', 'half'], ['Deflect Attacks', { dice: '1d10+8' }], ['Slow Fall', 25], ['Kelp Skin', 'half'], ['Shell Gloves', { dice: '1d10+3' }]]);
+    expect([afterCut(cuts[0], 15), afterCut(cuts[0], 1), afterCut(cuts[1], 15, 9), afterCut(cuts[1], 5, 9), afterCut(cuts[2], 30)]).toEqual([7, 0, 6, 0, 5]);
+    expect(damageCuts({ ...c, conditions: ['Stunned'] })).toEqual([]);
   });
 
   it('offers Protective Field for a Psionic die', () => {

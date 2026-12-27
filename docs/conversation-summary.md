@@ -533,11 +533,13 @@ artifact build, Pages workflow, version = commit count).
 - v1.181: Reactions on Combat, right above This turn (Omer picked A from mockups in project files `reactions/`). `src/lib/reactions.ts` `reactionsOf(c)`: the opportunity attack (main-hand melee weapon, else the first equipped one, else an Unarmed Strike), features, Protective Field,
   ready reaction spells, and equipped (attuned) items. The free rules' features have their own short lines and rolls (`KNOWN`); for books `reactionIn` reads "When X, you can use your reaction to Y" out of the text, so anything worded otherwise isn't listed. `spendReaction` marks `turn.reaction` and
   `turn.reacted` and spends the feature's use; casting any reaction spell does the same (`castSpell`). Item charges and other dice in a text (Superiority Dice) aren't spent. `RollRequest.reaction`: no off-hand question, and Sneak Attack counts anew. Tap a name for its full text.
-  Idea not built: Uncanny Dodge and the like as buttons on the HP pad (mockup `reactions/hp-pad.png`).
 - v1.182: attacks and spells use up the turn (Omer: mark the action or bonus action by itself and prevent more). `src/lib/turn.ts`: `attacksPerAction` (Extra Attack in both editions, Thirsting/Devouring Blade, words from books), `attackBlocked`/`spendAttack` with a cost (action, bonus, nick),
   `spellCost`/`spellBlocked`/`spendSpell` (Quickened = bonus; rituals and castings of a minute or more cost nothing; a cantrip can replace an attack where a feature says so; reactions too), `actionSurge` (2024: not for a spell). `castSpell` refuses when blocked. Rolling with `RollRequest.cost` spends it;
   damage-only rolls and followers cost nothing. Combat: a line under Attacks ("2 attacks ready · bonus ready", New turn), blocked to-hit numbers are faded and a tap says why, with Action Surge, "Attack with your bonus action" (Flurry, Frenzy, War Magic…) and New turn (`tabs/AttackButton.tsx`). Hand-added
   attacks have a "Bonus action" tick. On the roll card "Roll again" is "Next attack" for weapons and only there while one is left. Always reset the turn with `newTurn()`. Not enforced: the rules on two levelled spells in one turn.
+- v1.183: reactions that lower damage are in the HP menu too (Omer; mockup in project files `reactions/hp-pad.png`). `Reaction.cut` (half, a number, or dice), `damageCuts`/`afterCut` in reactions.ts: Uncanny Dodge, Deflect Attacks/Missiles, Stone's Endurance, Slow Fall, Protective Field, and book features and
+  items that say "halve the damage", "give yourself resistance" or "reduce the damage by 1d10 + your Dexterity modifier". Halves apply at once ("Take 7"); rolls lower the typed amount, which then waits for Damage. The concentration DC uses the lowered damage. With the reaction used, one line says so with New turn.
+  Not covered: spells such as Absorb Elements and Superiority Dice.
 
 ## Backlog / ideas raised
 

@@ -1,3 +1,7 @@
+import { newId } from '../lib/character';
+import { addToLog, diceDetail, rollDice } from '../lib/dice';
+import { afterCut, damageCuts, spendReaction, type Reaction } from '../lib/reactions';
+import { newTurn } from '../lib/turn';
 import { acSituations } from '../lib/situations';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -194,7 +198,26 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
   const n = Number(amount);
   const ready = amount !== '' && n > 0;
   const sheet = useRef<HTMLDivElement>(null);
+  /** A reaction that rolled to lower the damage: what it did, while the rest waits for the Damage button. */
+  const [rolled, setRolled] = useState<string | null>(null);
+  const cuts = damageCuts(c);
   const apply = (next: typeof c) => { replace(next); setAmount(''); };
+  const hurt = (from: typeof c, damage: number) => {
+    const next = applyDamage(from, damage);
+    const spell = from.spellcasting.concentration;
+    // A concentration save still needs answering here; otherwise close at once.
+    if (spell && damage > 0) { apply(next); setCheck({ dc: concentrationDC(c.edition, damage), spell, damage, ended: !next.spellcasting.concentration }); }
+    else applyClose(next);
+  };
+  const react = (r: Reaction) => {
+    const after = spendReaction(c, r);
+    if (typeof r.cut !== 'object') { hurt(after, afterCut(r, n)); return; }
+    const roll = rollDice(r.cut.dice);
+    const left = afterCut(r, n, roll.total);
+    replace({ ...after, rollLog: addToLog(after.rollLog, { id: newId(), label: r.name, total: roll.total, detail: diceDetail(roll) }) });
+    setRolled(`${r.name}: ${n - left} less damage, ${left ? `${left} left to take` : 'nothing left to take'}.`);
+    setAmount(left ? String(left) : '');
+  };
   /** Apply and close, so the portrait's reaction is in view. */
   const applyClose = (next: typeof c) => { apply(next); onClose(); };
 
@@ -225,6 +248,20 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
             ? <button key={key} type="button" className="key temp" disabled={!ready} onClick={() => applyClose(gainTempHp(c, n))} title="Gain this many temporary HP">{label}</button>
             : <button key={key} type="button" className="key" onClick={() => setAmount((a) => pressKey(a, key))} aria-label={key === 'back' ? 'Delete digit' : label}>{label}</button>)}
         </div>
+        {!check && rolled && <p className="pad-react" aria-live="polite">{rolled}</p>}
+        {!check && !rolled && cuts.length > 0 && (c.turn.reaction ? (
+          <div className="psi-row pad-react">
+            <div className="grow"><small>Your reaction is used until your next turn ({cuts.map((r) => r.name).join(', ')}).</small></div>
+            <button type="button" className="ghost" onClick={() => edit((d) => { d.turn = newTurn(); })}>New turn</button>
+          </div>
+        ) : cuts.map((r) => (
+          <div key={r.id} className={r.blocked ? 'psi-row pad-react off' : 'psi-row pad-react'}>
+            <div className="grow"><b>{r.name}</b><small>{r.hint.replace(/: [^:]*less damage/, '').replace(/: half damage$/, '')}{cuts.length < 3 && '; uses your reaction'}{r.blocked && ` (${r.blocked})`}</small></div>
+            <button type="button" className="ghost accent" disabled={!ready || !!r.blocked} onClick={() => react(r)}>
+              {typeof r.cut === 'object' ? `Roll ${r.cut.dice}` : ready ? `Take ${afterCut(r, n)}` : r.cut === 'half' ? 'Take half' : `Take ${r.cut} less`}
+            </button>
+          </div>
+        )))}
         {check ? (
           check.ended ? (
             <div className="conc-check" role="alert">
@@ -240,13 +277,7 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
           </div>
         ) : (
           <div className="pad-go">
-            <button type="button" className="hurt" disabled={!ready} onClick={() => {
-              const next = applyDamage(c, n);
-              const spell = c.spellcasting.concentration;
-              // A concentration save still needs answering here; otherwise close at once.
-              if (spell) { apply(next); setCheck({ dc: concentrationDC(c.edition, n), spell, damage: n, ended: !next.spellcasting.concentration }); }
-              else applyClose(next);
-            }}>Damage</button>
+            <button type="button" className="hurt" disabled={!ready} onClick={() => hurt(c, n)}>Damage</button>
             <button type="button" className="heal" disabled={!ready} onClick={() => applyClose(applyHealing(c, n))}>Heal</button>
           </div>
         )}

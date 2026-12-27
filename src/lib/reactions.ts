@@ -24,6 +24,8 @@ export interface Reaction {
   unarmed?: Unarmed;
   spell?: Spell;
   roll?: { dice: string; type: string };
+  /** How it lowers damage you take: by half, by a number, or by a roll. The HP pad offers these. */
+  cut?: 'half' | number | { dice: string };
   /** The feature whose use it spends. */
   pay?: string;
   psi?: { pool: string; power: PowerId; dice: string };
@@ -85,10 +87,10 @@ const bardDie = (level: number): number => (level >= 15 ? 12 : level >= 10 ? 10 
 
 /** Features of the free rules with a roll or a number the app can work out. */
 const KNOWN: Record<string, (c: Character) => Partial<Reaction> & { hint: string }> = {
-  'uncanny dodge': () => ({ hint: 'when an attacker you can see hits you: half damage' }),
+  'uncanny dodge': () => ({ hint: 'when an attacker you can see hits you: half damage', cut: 'half' }),
   'deflect attacks': (c) => ({ hint: 'when an attack hits you: less damage', roll: { dice: `1d10${plus(abilityMod(c, 'dex') + levelOf(c, 'monk'))}`, type: 'less damage' } }),
   'deflect missiles': (c) => ({ hint: 'when a ranged weapon hits you: less damage', roll: { dice: `1d10${plus(abilityMod(c, 'dex') + levelOf(c, 'monk'))}`, type: 'less damage' } }),
-  'slow fall': (c) => ({ hint: `when you fall: ${5 * levelOf(c, 'monk')} less damage` }),
+  'slow fall': (c) => ({ hint: `when you fall: ${5 * levelOf(c, 'monk')} less damage`, cut: 5 * levelOf(c, 'monk') }),
   'cutting words': (c) => ({ hint: 'when a creature within 60 ft attacks, checks or rolls damage: take the roll off it', roll: { dice: `1d${bardDie(levelOf(c, 'bard'))}`, type: 'off the roll' } }),
   "giant ancestry: stone's endurance": (c) => ({ hint: 'when you take damage: less damage', roll: { dice: `1d12${plus(abilityMod(c, 'con'))}`, type: 'less damage' } }),
   "stone's endurance": (c) => ({ hint: 'when you take damage: less damage', roll: { dice: `1d12${plus(abilityMod(c, 'con'))}`, type: 'less damage' } }),
@@ -100,6 +102,19 @@ function payer(c: Character, f: Feature): Feature | null {
   if (f.usesMax > 0 && !f.pool) return f;
   const named = c.features.find((x) => x !== f && x.usesMax > 0 && !x.pool && new RegExp(`\\buses? of (?:your |the )?${baseName(x.name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(f.description));
   return named ?? (/^giant ancestry:/i.test(f.name) ? c.features.find((x) => /^giant ancestry$/i.test(baseName(x.name)) && x.usesMax > 0) ?? null : null);
+}
+
+/** Damage you take that a feature or item lowers, from its words: "halve the damage", "reduce the damage by 1d10 + your Dexterity modifier". */
+function cutIn(c: Character, text: string): Reaction['cut'] {
+  for (const s of text.replace(/\s+/g, ' ').split(/(?<=[.!])\s+(?=[A-Z])/)) {
+    if (!/\breaction\b/i.test(s)) continue;
+    // Something that only helps someone else.
+    if (/\b(?:another|other) (?:creature|target)|\bally\b|\bother than (?:you|yourself)\b/i.test(s) && !/\byou or\b/i.test(s)) continue;
+    if (/\bhalve (?:the|that) (?:attack['’]s )?damage|\bhalve that attack['’]s damage|\bgive yourself resistance to (?:that|the)\b/i.test(s)) return 'half';
+    const m = s.match(/\breduce the (?:attack['’]s )?damage (?:you take |taken )?by (\d+d\d+)(?:\s*(?:\+|plus)\s*your (Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) modifier)?/i);
+    if (m) return { dice: `${m[1]}${m[2] ? plus(abilityMod(c, m[2].slice(0, 3).toLowerCase() as Ability)) : ''}` };
+  }
+  return undefined;
 }
 
 const isMelee = (c: Character, a: Attack): boolean => {
@@ -150,10 +165,12 @@ export function reactionsOf(c: Character): Reaction[] {
     const pay = payer(c, f);
     const left = pay ? pay.usesMax - pay.usesUsed : 0;
     const strikes = !known && /\bmake (?:a|one) melee (?:weapon )?attack|\battack that creature\b/i.test(f.description);
+    const cut = known ? known.cut ?? (known.roll?.type === 'less damage' ? { dice: known.roll.dice } : undefined) : cutIn(c, f.description);
     out.push({
       id: `feature:${f.id}`, name: name.replace(/^Giant Ancestry: /, ''), hint: pay && !pay.unlimited ? `${hint} · ${left} left` : hint, text: f.description,
       ...(strikes ? withAttack(c, melee) : { button: known?.roll ? `Roll ${known.roll.dice}` : 'Use' }),
       ...(known?.roll ? { roll: known.roll } : {}),
+      ...(cut ? { cut } : {}),
       ...(pay && !pay.unlimited ? { pay: pay.id, ...(left <= 0 ? { blocked: 'no uses left' } : {}) } : {}),
     });
   }
@@ -161,7 +178,7 @@ export function reactionsOf(c: Character): Reaction[] {
   for (const pool of psiPools(c)) {
     for (const p of psiPowers(c, pool)) {
       if (p.id !== 'field') continue;
-      out.push({ id: `psi:${pool.id}:${p.id}`, name: p.name, hint: `when you or a creature within 30 ft takes damage: less damage · ${pool.left} dice left`, button: `Roll d${pool.sides}`, psi: { pool: pool.id, power: p.id, dice: p.dice }, ...(p.blocked ? { blocked: p.blocked } : {}) });
+      out.push({ id: `psi:${pool.id}:${p.id}`, name: p.name, hint: `when you or a creature within 30 ft takes damage: less damage · ${pool.left} dice left`, button: `Roll d${pool.sides}`, psi: { pool: pool.id, power: p.id, dice: p.dice }, cut: { dice: p.dice }, ...(p.blocked ? { blocked: p.blocked } : {}) });
     }
   }
 
@@ -176,7 +193,9 @@ export function reactionsOf(c: Character): Reaction[] {
   for (const i of c.items) {
     if (!i.equipped || (i.requiresAttunement && !i.attuned) || !i.description) continue;
     const hint = reactionIn(i.description);
-    if (hint) out.push({ id: `item:${i.id}`, name: itemTitle(i), hint, text: i.description, button: 'Use' });
+    if (!hint) continue;
+    const cut = cutIn(c, i.description);
+    out.push({ id: `item:${i.id}`, name: itemTitle(i), hint, text: i.description, button: 'Use', ...(cut ? { cut } : {}) });
   }
   return out;
 }
@@ -189,4 +208,15 @@ export function spendReaction(c: Character, r: Reaction): Character {
   if (pool) next = payPsi(c, pool, r.psi!.power);
   if (r.pay) next = { ...next, features: next.features.map((f) => (f.id === r.pay ? { ...f, usesUsed: f.usesUsed + 1 } : f)) };
   return { ...next, turn: { ...next.turn, reaction: true, reacted: r.id } };
+}
+
+/** Reactions that lower damage you take, for the HP pad. */
+export const damageCuts = (c: Character): Reaction[] => (noReactions(c) ? [] : reactionsOf(c).filter((r) => r.cut));
+
+/** The damage left after a cut; `rolled` is what the dice showed. */
+export function afterCut(r: Reaction, damage: number, rolled = 0): number {
+  if (r.cut === 'half') return Math.floor(damage / 2);
+  // Protective Field always takes off at least 1.
+  const off = typeof r.cut === 'number' ? r.cut : r.psi ? Math.max(1, rolled) : rolled;
+  return Math.max(0, damage - Math.max(0, off));
 }
