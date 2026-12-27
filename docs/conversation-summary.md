@@ -490,7 +490,7 @@ artifact build, Pages workflow, version = commit count).
   https://claude.ai/artifact/Jxb46AqMRqBVEABYuzFoFi.
 - v1.159: Google sign-in and Drive sync (Omer chose B, a wax seal in the corner, from mockups in project files `drive-sync/`). `src/lib/cloud/`: `googleAuth.ts` (token about an hour, then Reconnect; sign-out doesn't revoke), `drive.ts` + `fakeDrive.ts` (from battlegrounds),
   `sync.ts` (the rules are in its header: here / there / base fingerprints, a missing file or character is never a delete, `pdel` marks real ones). `src/ui/cloud/`: `useCloud.ts` (10 s beat, looks at Drive every minute while visible), `CloudBits.tsx` (seal, Settings card, first-upload and
-  two-versions questions). State per account in localStorage `palimpsest.drive.v1`. The client ID goes in `src/config.ts` (empty until Omer sends it; the new address also in `GOOGLE_ORIGINS`). In App, change characters through `commit(latest.current…)`, never a list from an older render, or something
+  two-versions questions). State per account in localStorage `palimpsest.drive.v1`. The client ID is in `src/config.ts` (since v1.160; the new address also belongs in `GOOGLE_ORIGINS`). In App, change characters through `commit(latest.current…)`, never a list from an older render, or something
   just fetched is lost. Test with `npm run dev` and `?fakeDrive` (`window.__fakeDrive`). Real Google sign-in not tried yet.
 
 ## Backlog / ideas raised
