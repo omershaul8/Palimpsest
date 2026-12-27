@@ -2,6 +2,7 @@
 // proficiency bonus. Applied by the creator, by Level up and when a sheet is loaded. Pure logic, no React.
 import { modifier, proficiencyBonus, totalLevel } from './rules';
 import { usesNow } from './effects';
+import { psiDice } from './psionics';
 import { keyOf, SRD, type SrdClass } from './srd';
 import type { Ability, Character, ClassEntry, Edition, Feature } from './types';
 
@@ -81,6 +82,9 @@ const classOf = (edition: Edition, k: ClassEntry): SrdClass | undefined =>
 
 /** The limit the rules give a feature on this sheet, or null when it has none (or isn't a rules feature). */
 export function featureLimit(c: Character, f: Feature): Limit | null {
+  // Psionic Energy dice: books can't say what a short rest gives back, and may have a level missing.
+  const psi = psiDice(c, f);
+  if (psi) return { max: psi, recharge: 'long', ...(c.edition === '2024' ? { short: 1 } : {}) };
   if (f.uses) {
     const n = usesNow(c, f, f.uses);
     return n === 'unlimited' ? { max: 0, recharge: f.uses.recharge, unlimited: true } : { max: n, recharge: f.uses.recharge };

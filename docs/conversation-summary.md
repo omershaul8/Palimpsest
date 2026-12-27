@@ -518,6 +518,10 @@ artifact build, Pages workflow, version = commit count).
   (`takeUp`: a free hand first, else it changes places), and unticking empties that hand.
 - v1.174: the Bag page comes before Combat (Omer): Abilities, Bag, Combat, Spells, Features, Allies, Notes, in both looks. The order is the `TABS` list in `Sheet.tsx`; page numbers, Contents, swiping and the tab bar all follow it.
 - v1.175: Combat lists the attacks of equipped weapons only (Omer), plus attacks added by hand; a line under the list names the weapons that aren't equipped (`notEquipped` in hands.ts). The attacks themselves stay in `Character.attacks`, so STR/DEX and Proficient choices are kept.
+- v1.176: Psionic Energy dice for the Soulknife (rogue) and Psi Warrior (fighter), subclasses that come from books (Omer picked A + B from mockups in project files `psionic/`, covering checks, attacks and damage). `src/lib/psionics.ts`: the dice are the uses of
+  the subclass's "Psionic Power" feature; the app sets their number, size and the short rest die itself (`psiDice` in `featureLimit`), since books can't say that. `payPsi` pays for a power, `psiOffers` says which ones fit a roll. Combat has a "Psionic dice" section (`tabs/Psionics.tsx`: tap a die to spend
+  it or get it back, a line per power). The roll card (`PsiBlock` in Dice.tsx) offers a die on proficient skill checks and plain ability checks (tools), Psychic Blade attacks from level 9 (known by "Psychic Blade" in the name), and once a turn on a Psi Warrior's weapon hit (`turn.psiStrike`). A die added to a failed
+  roll is only spent after "Yes". Uses without a feature of their own are kept in `Feature.psi`. A Soulknife without blades gets "Add them" (1d6, and 1d4 for the bonus action).
 
 ## Backlog / ideas raised
 

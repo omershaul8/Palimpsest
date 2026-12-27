@@ -46,7 +46,7 @@ export interface RestLine { label: string; detail: string }
 /** What a limited feature's uses are called, one and many; the rest are plain "uses". */
 const UNITS: Record<string, [string, string]> = {
   'Font of Magic': ['sorcery point', 'sorcery points'], Ki: ['ki point', 'ki points'], "Monk's Focus": ['focus point', 'focus points'],
-  Rage: ['rage', 'rages'], 'Bardic Inspiration': ['die', 'dice'],
+  Rage: ['rage', 'rages'], 'Bardic Inspiration': ['die', 'dice'], 'Psionic Power': ['die', 'dice'],
 };
 
 /** "1 → 5 sorcery points": what a feature has left and will have after getting `back` uses. */

@@ -1328,3 +1328,23 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
 .next-off b { font: 600 16px var(--round); }
 .next-off p { margin: 0; font-size: 13px; color: var(--muted); }
 .next-off button { max-width: 46%; }
+
+/* v1.176: Psionic Energy dice, on Combat and on the roll card. */
+:root { --psi: #c4a5ff; }
+:root[data-look='pages'] { --psi: #5b3a8c; }
+.die.tone-psi .die-face { fill: color-mix(in srgb, var(--psi) 14%, transparent); stroke: var(--psi); } .die.tone-psi .die-line { stroke: var(--psi); } .die.tone-psi b, .psi-ink { color: var(--psi); font-style: normal; }
+.psi-dice { display: grid; grid-template-columns: repeat(6, 1fr); justify-items: center; gap: 6px 0; margin: 2px 0 8px; }
+.psi-die { position: relative; display: block; min-height: 0; padding: 2px; border: 0; background: none; border-radius: 8px; line-height: 0; }
+.psi-x { position: absolute; inset: 4px; width: 38px; height: 38px; fill: none; stroke: var(--bad); stroke-width: 2.6; stroke-linecap: round; }
+.psi-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+.psi-row:last-child { padding-bottom: 0; }
+.psi-row > .grow { min-width: 0; }
+.psi-row b { display: block; font: 600 16px/1.25 var(--round); }
+.psi-row small { display: block; font-size: 13px; line-height: 1.35; color: var(--muted); }
+.psi-row button { flex: none; white-space: nowrap; }
+.next-psi button { flex: none; white-space: nowrap; }
+.psi-ask { display: flex; gap: 6px; flex: none; }
+.psi-ask button { min-width: 48px; }
+.psi-sum { align-items: baseline; flex-wrap: wrap; }
+.psi-sum b { color: var(--psi); }
+@media (max-width: 345px) { .psi-die { padding: 0; } .psi-x { inset: 2px; } }

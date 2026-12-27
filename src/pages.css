@@ -923,3 +923,7 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 :root[data-look='pages'] .hand-menu { scroll-margin-bottom: 96px; background: var(--parchment-slip); border: 1.4px solid var(--ink); border-radius: 8px; box-shadow: 0 8px 20px rgb(30 15 5 / .4); }
 :root[data-look='pages'] .extra-attack .attack-top > .grow { font: italic 18px var(--text); }
 @media (max-width: 345px) { :root[data-look='pages'] .hand-slot b { font-size: 15.5px; } }
+
+/* v1.176: Psionic Energy dice, written on the page. */
+:root[data-look='pages'] .psi-row b { font: 700 17px/1.2 var(--round); font-variant: small-caps; }
+:root[data-look='pages'] .psi-row small { font: italic 15px/1.3 var(--text); }

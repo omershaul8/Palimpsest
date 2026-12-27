@@ -4,6 +4,7 @@ import { SRD } from '../../lib/srd';
 import { RollButton, useDice } from '../dice/Dice';
 import { canPair, notEquipped } from '../../lib/hands';
 import { Hands } from './Hands';
+import { Psionics } from './Psionics';
 import { ABILITIES, attackDamage, attackToHit, MASTERIES_2024, signed } from '../../lib/rules';
 import type { Ability, Attack, Character, Feature, Item } from '../../lib/types';
 import { Check, NumInput, Section, TextInput } from '../fields';
@@ -74,6 +75,8 @@ export function CombatTab({ c, edit, replace }: TabProps) {
           </label>
         )}
       </Section>
+
+      <Psionics c={c} replace={replace} />
 
       {sometimes(c).length > 0 && (
         <Section title="Only sometimes">

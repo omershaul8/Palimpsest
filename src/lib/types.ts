@@ -219,6 +219,8 @@ export interface Feature {
   spellAbility?: Ability;
   /** Scores a feat from Lessons of the First Ones raised, to take back when it goes. */
   raised?: Partial<Record<Ability, number>>;
+  /** Psionic Power: powers used since the last rest that have no feature of their own to count them (psionics.ts). */
+  psi?: { used: string[] };
   /** The feature (id) this one came with, such as a feat's chosen option. */
   from?: string;
 }
@@ -258,7 +260,9 @@ export interface Character {
   defenses: { resistances: string; immunities: string; vulnerabilities: string; acNotes: string };
   turn: { action: boolean; bonus: boolean; reaction: boolean; movement: boolean;
     /** Arcane Apotheosis (2024 sorcerer 20): this turn's free Metamagic option is used. */
-    freeMeta?: boolean };
+    freeMeta?: boolean;
+    /** Psi Warrior: this turn's Psionic Strike is used. */
+    psiStrike?: boolean };
   spellcasting: {
     ability: Ability | '';
     slots: Slot[]; // index 0 = 1st level … index 8 = 9th level

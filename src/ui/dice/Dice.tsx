@@ -9,6 +9,7 @@ import { paySeeking, seekCost } from '../../lib/metamagic';
 import { canPay, rollSituations, settle, type RollOption } from '../../lib/situations';
 import type { Ability, Character } from '../../lib/types';
 import { extraAttack, held, type ExtraAttack } from '../../lib/hands';
+import { payPsi, psiOffers, psiOutcome, psiPools, psiSave, type PowerId, type PsiOffer } from '../../lib/psionics';
 import type { Edit } from '../types';
 import { useBack } from '../back';
 import { useEscape } from '../outside';
@@ -106,6 +107,8 @@ export interface RollRequest {
   spell?: boolean;
   /** Roll for someone else (a follower): their conditions set advantage/disadvantage instead of yours. */
   who?: { conditions: string[]; exhaustion?: number };
+  /** A Psionic Energy die rolled for one of its powers (`damage` holds the dice), already paid for unless it is a bonus to a failed roll. */
+  psi?: { pool: string; power: PowerId; bonus: boolean; note?: string };
 }
 
 /** The roll for the extra attack with the off-hand weapon. */
@@ -125,7 +128,8 @@ export function DiceProvider({ c, edit, children }: { c: Character; edit: Edit; 
   return (
     <DiceContext.Provider value={api}>
       {children}
-      {req && <RollCard key={req.key} c={c} edit={edit} req={req.r} onClose={() => setReq(null)} />}
+      {req?.r.psi && <PsiCard key={req.key} c={c} edit={edit} req={req.r} psi={req.r.psi} onClose={() => setReq(null)} />}
+      {req && !req.r.psi && <RollCard key={req.key} c={c} edit={edit} req={req.r} onClose={() => setReq(null)} />}
       {drawer && <DiceDrawer c={c} edit={edit} onClose={() => setDrawer(false)} />}
     </DiceContext.Provider>
   );
@@ -156,7 +160,7 @@ const DRAWINGS: Record<number, DieDrawing> = {
 const drawingOf = (sides: number): DieDrawing => DRAWINGS[sides === 100 ? 10 : sides] ?? DRAWINGS[20];
 
 /** A die drawn with its facets and its number on the front face. */
-export function Die(props: { sides: number; value: number | string; tone?: 'teal' | 'gold' | 'dim' | 'rose'; size?: number; spin?: boolean }) {
+export function Die(props: { sides: number; value: number | string; tone?: 'teal' | 'gold' | 'dim' | 'rose' | 'psi'; size?: number; spin?: boolean }) {
   const { sides, value, tone = 'teal', size = 76 } = props;
   const { outline, face, edges, at, font = [0.34, 0.34, 0.26] } = drawingOf(sides);
   return (
@@ -289,10 +293,14 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const isOn = (o: RollOption) => picked[o.id] ?? (o.on && (!o.nat20 || crit));
   const ticked = offered.filter(isOn);
   const bonus = (req.bonus ?? 0) + effects.penalty + ticked.reduce((n, o) => n + (o.bonus ?? 0), 0);
-  const test = isD20 ? d20From(round.d20, bonus, mode) : null;
+  // Psionic Energy dice (Soulknife, Psi Warrior) rolled on this card.
+  const [psi, setPsi] = useState<PsiRolled[]>([]);
+  const psiBonus = psi.filter((x) => x.offer.power.type === 'bonus').reduce((n, x) => n + x.total, 0);
+  const psiDamage = psi.filter((x) => x.offer.power.id === 'strike');
+  const test = isD20 ? d20From(round.d20, bonus + psiBonus, mode) : null;
   const extras = round.dmg ? ticked.filter((o) => o.dice).map((o) => ({ o, roll: round.extra[o.id] })) : [];
   const dmgFlat = (round.dmg?.flat ?? 0) + ticked.reduce((n, o) => n + (o.damageBonus ?? 0), 0);
-  const dmgTotal = (round.dmg?.total ?? 0) - (round.dmg?.flat ?? 0) + dmgFlat + extras.reduce((n, e) => n + e.roll.total, 0);
+  const dmgTotal = (round.dmg?.total ?? 0) - (round.dmg?.flat ?? 0) + dmgFlat + extras.reduce((n, e) => n + e.roll.total, 0) + psiDamage.reduce((n, x) => n + x.total, 0);
   const [tumbling, setTumbling] = useState(look === '3d');
   const pickMode = (m: RollMode) => {
     setMode(m);
@@ -316,15 +324,16 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   useEffect(() => {
     edit((d) => {
       if (test) d.rollLog = addToLog(d.rollLog, { id: ids.test, label: req.label, total: test.total, detail: d20Detail(test), crit: test.kept === 20, fumble: test.kept === 1 });
-      if (round.dmg) d.rollLog = addToLog(d.rollLog, { id: ids.dmg, label: req.kind === 'damage' ? req.label : `${req.label} damage`, total: dmgTotal, detail: [diceDetail({ ...round.dmg, flat: dmgFlat }), ...extras.map((e) => `+ ${e.roll.total} ${e.o.type}`), crit ? '· crit' : ''].filter(Boolean).join(' '), crit });
+      if (round.dmg) d.rollLog = addToLog(d.rollLog, { id: ids.dmg, label: req.kind === 'damage' ? req.label : `${req.label} damage`, total: dmgTotal, detail: [diceDetail({ ...round.dmg, flat: dmgFlat }), ...extras.map((e) => `+ ${e.roll.total} ${e.o.type}`), ...psiDamage.map((x) => `+ ${x.total} force`), crit ? '· crit' : ''].filter(Boolean).join(' '), crit });
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [round, mode, picked]);
+  }, [round, mode, picked, psi]);
 
   const again = () => {
     const d20 = [rollDie(20), rollDie(20)];
     setRound((r) => ({ n: r.n + 1, d20, ...rollDamage(isCrit(d20, mode)) }));
     nextRoll();
+    setPsi([]);
     setEmp({ sel: [], done: [] });
     if (look === '3d') setTumbling(true);
   };
@@ -358,6 +367,10 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const dmgDice = round.dmg?.dice ?? [];
   const dmgShown = useFlicker(dmgDice.map((d) => d.value), dmgDice.map((d) => d.sides), flickerMs, [round.dmg]);
   const done = useCallback(() => setTumbling(false), []);
+
+  // A natural 1 always misses and a natural 20 always hits, so a die changes neither.
+  const psiNow = psiOffers(c, req).filter((o) => !psi.some((x) => x.offer.power.id === o.power.id)
+    && (req.kind !== 'attack' || !(test?.kept === 1 || (o.power.type === 'bonus' && test?.kept === 20))));
 
   // After an attack with the main hand, the other hand is one tap away.
   const { roll } = useDice();
@@ -396,7 +409,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
             {mode !== 'normal' && <p className="muted small center-text">{MODE_NAME[mode]}: {round.d20.join(' and ')}, the {mode === 'adv' ? 'higher' : 'lower'} counts</p>}
             {test.kept === 20 && <p className="crit-text">Natural 20{req.kind === 'attack' ? ' · critical hit' : ''}</p>}
             {test.kept === 1 && <p className="fumble-text">Natural 1{req.kind === 'attack' ? ' · miss' : ''}</p>}
-            <div className="roll-sum"><span>{test.kept} {bonus < 0 ? '−' : '+'} {Math.abs(bonus)} =</span><b className={test.kept === 20 ? 'gold' : ''}>{test.total}</b></div>
+            <div className="roll-sum"><span>{test.kept} {bonus < 0 ? '−' : '+'} {Math.abs(bonus)}{psiBonus > 0 && <em className="psi-ink"> + {psiBonus}</em>} =</span><b className={test.kept === 20 ? 'gold' : ''}>{test.total}</b></div>
             <div className="seg" role="radiogroup" aria-label="Advantage">
               {(['normal', 'adv', 'dis'] as const).map((m) => <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onClick={() => pickMode(m)}>{MODE_NAME[m]}</button>)}
             </div>
@@ -428,6 +441,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
               {extras.map(({ o, roll }) => (
                 <span key={o.id} className="dmg-extra"><span className="muted">+</span>{roll.max && <><span className="crit-max">{roll.max}<small> max</small></span><span className="muted">+</span></>}{roll.dice.map((d, i) => <Die key={i} sides={d.sides} value={d.value} size={isD20 ? 34 : 44} tone="rose" />)}<span>{roll.dice.length > 1 || roll.flat || roll.max ? `${roll.total} ` : ''}{o.type}</span></span>
               ))}
+              {psiDamage.map((x) => <span key={x.offer.pool.id} className="dmg-extra"><span className="muted">+</span><Die sides={x.offer.pool.sides} value={x.face} size={isD20 ? 34 : 44} tone="psi" />{x.total !== x.face && <span>{x.total}</span>}<span>force</span></span>)}
               <span className="muted">=</span><b className="dmg-total">{dmgTotal}</b>
             </div>
           </div>
@@ -445,6 +459,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
             <button type="button" className="ghost accent" onClick={seek}>Seeking · {seekFor ? '1 pt' : 'free'}</button>
           </div>
         )}
+        <PsiBlock c={c} edit={edit} attack={req.kind === 'attack'} offers={psiNow} rolled={psi} setRolled={setPsi} />
         {next && (
           <div className="next-off">
             <div className="grow">
@@ -458,6 +473,111 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
           <button type="button" className="grow" onClick={onClose}>Close</button>
           {isD20 && <button type="button" className="primary grow2" onClick={again}>Roll again</button>}
           {round.dmg && <button type="button" className={isD20 ? 'grow2' : 'primary grow2'} onClick={isD20 ? rollDamageAgain : again}>{isD20 ? 'Damage again' : 'Roll again'}</button>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------- Psionic Energy dice ----------
+
+/** A die rolled for an offer: what it showed, and what it adds. `ask` = waiting for the player to say whether it was enough. */
+interface PsiRolled { offer: PsiOffer; face: number; total: number; state: 'ask' | 'spent' | 'kept' }
+
+const payFor = (edit: Edit, pool: string, id: PowerId) => edit((d) => {
+  const p = psiPools(d).find((x) => x.id === pool);
+  if (p) Object.assign(d, payPsi(d, p, id));
+});
+const leftText = (c: Character, pool: string) => { const p = psiPools(c).find((x) => x.id === pool); return p ? `${p.left} of ${p.max} left` : ''; };
+/** From level 7 a Psionic Strike can also push or topple. */
+const thrustText = (c: Character, level: number) => (level >= 7 ? `Telekinetic Thrust: STR save DC ${psiSave(c, 'int')}, or prone or moved 10 ft.` : '');
+
+/** Offers a die for this roll. One that adds to a failed roll is only spent when the player says it was enough. */
+function PsiBlock({ c, edit, attack, offers, rolled, setRolled }: { c: Character; edit: Edit; attack: boolean; offers: PsiOffer[]; rolled: PsiRolled[]; setRolled: React.Dispatch<React.SetStateAction<PsiRolled[]>> }) {
+  const [look] = useDiceLook();
+  const [tumble, setTumble] = useState<{ sides: number; value: number } | null>(null);
+  const stop = useCallback(() => setTumble(null), []);
+  const add = (offer: PsiOffer) => {
+    const r = rollDice(offer.dice);
+    const bonus = offer.power.type === 'bonus';
+    if (!bonus) payFor(edit, offer.pool.id, offer.power.id);
+    setRolled((x) => [...x, { offer, face: r.dice[0].value, total: psiOutcome(offer.power.id, r.total).total, state: bonus ? 'ask' : 'spent' }]);
+    if (look === '3d') setTumble({ sides: offer.pool.sides, value: r.dice[0].value });
+  };
+  const answer = (x: PsiRolled, enough: boolean) => {
+    if (enough) payFor(edit, x.offer.pool.id, x.offer.power.id);
+    setRolled((all) => all.map((y) => (y === x ? { ...y, state: enough ? 'spent' : 'kept' } : y)));
+  };
+  return (
+    <>
+      {tumble && <Tumble dice={[tumble]} onDone={stop} />}
+      {rolled.map((x) => {
+        const bonus = x.offer.power.type === 'bonus';
+        return (
+          <div key={x.offer.power.id} className="next-off next-psi" aria-live="polite">
+            <Die sides={x.offer.pool.sides} value={x.face} size={40} tone="psi" />
+            <div className="grow">
+              <b>{x.state !== 'ask' ? x.offer.power.name : attack ? 'Does it hit now?' : 'Enough now?'}</b>
+              <p>{x.state === 'ask' ? `+${x.total} from ${x.offer.power.name}.` : x.state === 'kept' ? `Die kept, ${leftText(c, x.offer.pool.id)}.` : `${bonus ? `+${x.total}` : `${x.total} force damage`}. ${leftText(c, x.offer.pool.id)}. ${bonus ? '' : thrustText(c, x.offer.pool.level)}`}</p>
+            </div>
+            {x.state === 'ask' && (
+              <div className="psi-ask">
+                <button type="button" className="primary" aria-label="Yes, spend the die" onClick={() => answer(x, true)}>Yes</button>
+                <button type="button" aria-label="No, keep the die" onClick={() => answer(x, false)}>No</button>
+              </div>
+            )}
+          </div>
+        );
+      })}
+      {offers.map((o) => {
+        const bonus = o.power.type === 'bonus';
+        return (
+          <div key={o.power.id} className="next-off next-psi">
+            <Die sides={o.pool.sides} value={o.pool.sides} size={40} tone="psi" />
+            <div className="grow">
+              <b>{!bonus ? `${o.power.name}?` : attack ? 'Missed?' : 'Failed?'}</b>
+              <p>{bonus ? `${o.power.name} adds a die, spent only if it helps.` : `Force damage${attack ? ' if it hit' : ''}, once a turn.`} {o.pool.left} of {o.pool.max} left.</p>
+            </div>
+            <button type="button" className="primary" onClick={() => add(o)}>Add {o.dice}</button>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+/** A power rolled from the Psionic dice section: the die and what it comes to. */
+function PsiCard({ c, edit, req, psi, onClose }: { c: Character; edit: Edit; req: RollRequest; psi: NonNullable<RollRequest['psi']>; onClose: () => void }) {
+  const [look] = useDiceLook();
+  const [r] = useState(() => rollDice(req.damage!));
+  const [id] = useState(newId);
+  const [tumbling, setTumbling] = useState(look === '3d');
+  const [answer, setAnswer] = useState<boolean | null>(null);
+  const die = r.dice[0];
+  const [shown] = useFlicker([die.value], [die.sides], look === 'simple' ? 450 : 0, []);
+  const out = psiOutcome(psi.power, r.total);
+  const pool = psiPools(c).find((p) => p.id === psi.pool);
+  useEffect(() => log(edit, { id, label: req.label, total: out.total, detail: psi.power === 'teleport' ? `${diceDetail(r)} × 10 ft` : diceDetail(r) }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []);
+  const done = useCallback(() => setTumbling(false), []);
+  useEscape(onClose);
+  useBack(onClose);
+  if (tumbling) return <Tumble dice={[die]} onDone={done} />;
+  const say = (enough: boolean) => { if (enough) payFor(edit, psi.pool, psi.power); setAnswer(enough); };
+  return (
+    <div className="roll-backdrop" onClick={onClose}>
+      <div className="roll-card" role="dialog" aria-label={`${req.label} roll`} onClick={(e) => e.stopPropagation()}>
+        <div className="grab" />
+        <div className="row"><b className="roll-title grow">{req.label}</b><span className="muted small">{leftText(c, psi.pool)}</span></div>
+        <div className="roll-dice"><Die sides={die.sides} value={shown} spin={look === 'simple'} tone="psi" /></div>
+        <div className="roll-sum psi-sum">{r.flat !== 0 && <span>{die.value} {r.flat < 0 ? '−' : '+'} {Math.abs(r.flat)} =</span>}<b>{psi.bonus ? `+${out.total}` : out.total}</b><span>{out.text}</span></div>
+        {psi.power === 'strike' && pool && pool.level >= 7 && <p className="muted small center-text">{thrustText(c, pool.level)}</p>}
+        {psi.bonus && <p className="muted small center-text">{answer === null ? 'Does the roll succeed with it?' : answer ? 'Die spent.' : 'Die kept.'}</p>}
+        <div className="row roll-btns">
+          {psi.bonus && answer === null
+            ? <><button type="button" className="grow" onClick={() => say(false)}>No, keep the die</button><button type="button" className="primary grow" onClick={() => say(true)}>Yes, spend it</button></>
+            : <button type="button" className="primary grow" onClick={onClose}>Close</button>}
         </div>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { restPsi } from './psionics';
 import type { Ability, Attack, Character, Edition, Item, ItemModifier, ProfLevel } from './types';
 
 export interface Part { label: string; value: number }
@@ -210,7 +211,7 @@ export function shortRest(c: Character): Character {
   return {
     ...c,
     spellcasting: { ...c.spellcasting, pact: { ...c.spellcasting.pact, used: 0 }, innate: false, metaNote: null },
-    features: c.features.map((f) => (f.recharge === 'short' ? { ...f, usesUsed: 0 } : f.shortRegain ? { ...f, usesUsed: Math.max(0, f.usesUsed - f.shortRegain) } : f)),
+    features: c.features.map((f) => restPsi(f.recharge === 'short' ? { ...f, usesUsed: 0 } : f.shortRegain ? { ...f, usesUsed: Math.max(0, f.usesUsed - f.shortRegain) } : f, false)),
     items: regainCharges(c.items, ['short rest', 'short or long rest']),
     turn: { action: false, bonus: false, reaction: false, movement: false },
   };
@@ -250,7 +251,7 @@ export function longRest(c: Character): Character {
       made: undefined,
       restoreUsed: false,
     },
-    features: c.features.map((f) => ({ ...f, usesUsed: 0 })),
+    features: c.features.map((f) => restPsi({ ...f, usesUsed: 0 }, true)),
     // A long rest stands in for a night: dawn, dusk and midnight items recharge too.
     items: regainCharges(s.items, ['long rest', 'dawn', 'dusk', 'midnight']),
     // Allies rest with you.
