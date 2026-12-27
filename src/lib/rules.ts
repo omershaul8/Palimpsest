@@ -152,10 +152,12 @@ export function attackToHit(c: Character, attackId: string): number {
   return abilityMod(c, atk.ability) + (proficient ? profBonus(c) : 0) + atk.bonus + bonusFor(c, 'attack', weapon);
 }
 
-export function attackDamage(c: Character, attackId: string): string {
+/** `extra`: the attack with the other hand, which leaves out the ability modifier unless it is negative. */
+export function attackDamage(c: Character, attackId: string, extra = false): string {
   const atk = c.attacks.find((x) => x.id === attackId);
   if (!atk) throw new Error(`Unknown attack ${attackId}`);
-  const flat = abilityMod(c, atk.ability) + atk.bonus + bonusFor(c, 'damage', attackWeapon(c, atk));
+  const mod = abilityMod(c, atk.ability);
+  const flat = (extra ? Math.min(0, mod) : mod) + atk.bonus + bonusFor(c, 'damage', attackWeapon(c, atk));
   const dice = atk.damage.trim() || '0';
   return flat === 0 ? dice : `${dice}${flat > 0 ? '+' : ''}${flat}`;
 }

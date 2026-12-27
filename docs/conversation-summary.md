@@ -511,6 +511,9 @@ artifact build, Pages workflow, version = commit count).
 - v1.171: magic weapons from books count as their ordinary weapon (Omer's screenshot: Dagger +1, +2 and +3 were listed under Weapon Mastery). `src/lib/weaponKinds.ts`: `isMagicWeapon` (bonus, rarity, attunement or "+1" in the name), `ordinaryWeapon` (by name, else by stats
   when only one weapon has them) sets `SrdWeapon.base` and the item's `baseId` in compileBooks, so mastery and training follow the ordinary weapon; `masteryKinds` is the list for the creator and Level up, each kind once. A magic weapon that matches nothing stays its own kind.
   "Any simple weapon" in starting equipment leaves magic ones out too. Older characters are corrected on load.
+- v1.172: the off-hand weapon (Omer picked A + C from mockups in project files `off-hand/`). `src/lib/hands.ts`: `Character.hands` {main, off} (bag item ids; unset = the first two weapons that go together), an equipped shield is the off hand, a two-handed weapon takes both. Combat shows
+  "Main hand" / "Off hand" boxes (`tabs/Hands.tsx`) only when the bag has a pair that gives the extra attack (`canPair`: both Light, 2014 also melee; or the Dual Wielder feat from a book). Under them the extra attack, without the ability modifier unless it is negative or the Two-Weapon
+  Fighting style keeps it, and what it costs (a bonus action, or nothing with a mastered Nick weapon in the off hand). After a main-hand attack the roll card asks "Now your off hand?" with a button. Choosing here equips the weapon or shield. This turn is not ticked by itself.
 
 ## Backlog / ideas raised
 

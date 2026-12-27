@@ -1303,3 +1303,28 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
 .install-steps h4 { margin: 10px 0 0; text-transform: none; }
 .install-steps .hint { margin: 8px 0 0; }
 .info-pop:has(.install-steps) { max-height: calc(var(--app-h, 100vh) - 20px); }
+
+/* What each hand holds (Combat), and the off-hand button on the roll card */
+.hands { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; margin-bottom: 10px; }
+.hand-slot { position: relative; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; min-height: 56px; padding: 8px 10px 9px 12px; text-align: left; border-radius: 14px; background: var(--card-2); border: 1px solid var(--line-strong); }
+.hand-slot.open { border-color: var(--accent); }
+.hand-slot small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.hand-slot b { max-width: 100%; font: 600 16px/1.2 var(--round); overflow-wrap: break-word; }
+.hand-slot i { position: absolute; right: 11px; top: 8px; font-style: normal; font-size: 12px; color: var(--accent); }
+.hand-menu { position: absolute; z-index: 6; top: 100%; margin-top: 4px; width: min(230px, 80%); max-height: 46vh; overflow: auto; background: var(--card-2); border: 1px solid var(--line-strong); border-radius: 14px; padding: 4px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.hands:has(.extra-attack) .hand-menu { top: 60px; }
+.hand-menu { scroll-margin: 70px 0 170px; }
+.hand-menu.off { right: 0; }
+.hand-menu button { display: block; width: 100%; padding: 9px 0; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+.hand-menu button:last-child { border-bottom: 0; }
+.hand-menu button b { display: block; font: 600 16px/1.2 var(--round); overflow-wrap: break-word; }
+.hand-menu button small { color: var(--muted); font-size: 13px; font-weight: 400; }
+.hand-menu button.on b { color: var(--accent); }
+.extra-attack { grid-column: 1 / -1; margin: 0; }
+.extra-attack .attack-top > .grow { font-weight: 600; color: var(--accent); }
+.extra-attack p, p.extra-attack { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.next-off { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+.next-off > .grow { min-width: 0; }
+.next-off b { font: 600 16px var(--round); }
+.next-off p { margin: 0; font-size: 13px; color: var(--muted); }
+.next-off button { max-width: 46%; }

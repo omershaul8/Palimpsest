@@ -1,0 +1,119 @@
+// What the character holds in each hand, and the extra attack a second Light weapon gives. Pure logic, no React.
+import { abilityMod, attackDamage, attackToHit } from './rules';
+import type { Attack, Character, Item } from './types';
+
+const twoHanded = (i: Item): boolean => !!i.weapon?.properties.includes('Two-Handed');
+const oneHanded = (i: Item): boolean => !!i.weapon && !twoHanded(i);
+const isShield = (i: Item): boolean => i.armor?.category === 'Shield';
+const hasFeature = (c: Character, name: RegExp): boolean => c.features.some((f) => name.test(f.name));
+
+/** Light in the way the extra attack needs: 2014 also asks for a melee weapon. */
+const light = (c: Character, i: Item): boolean => !!i.weapon?.properties.includes('Light') && (c.edition === '2024' || !i.weapon.ranged);
+
+/**
+ * Why these two weapons give an extra attack: both are Light, or the Dual Wielder feat allows it. Null when they don't.
+ * Two of the same item need a stack of at least two.
+ */
+export function pairKind(c: Character, main: Item, off: Item): 'light' | 'feat' | null {
+  if (!oneHanded(main) || !oneHanded(off) || (main.id === off.id && main.qty < 2)) return null;
+  if (light(c, main) && light(c, off)) return 'light';
+  if (!hasFeature(c, /^dual wielder\b/i) || off.weapon!.ranged) return null;
+  return (c.edition === '2024' ? light(c, main) : !main.weapon!.ranged) ? 'feat' : null;
+}
+
+const carried = (c: Character): Item[] => c.items.filter((i) => i.weapon && i.qty > 0 && c.attacks.some((a) => a.itemId === i.id));
+
+function firstPair(c: Character): [Item, Item] | null {
+  const all = carried(c);
+  // Two different weapons before a stack of the same one.
+  for (const same of [false, true]) for (const a of all) for (const b of all) if ((a.id === b.id) === same && pairKind(c, a, b)) return [a, b];
+  return null;
+}
+
+/** Whether the bag has two weapons that can be used together, so the hands are worth showing. */
+export const canPair = (c: Character): boolean => !!firstPair(c);
+
+export interface Held { main: Item | null; off: Item | null; /** The off hand carries the equipped shield. */ shield: Item | null; /** The main weapon takes both hands. */ both: boolean }
+
+/** What each hand holds. Until the player picks, the first two weapons that go together. */
+export function held(c: Character): Held {
+  const all = carried(c);
+  const shield = c.items.find((i) => i.equipped && isShield(i)) ?? null;
+  const find = (id?: string | null) => all.find((i) => i.id === id) ?? null;
+  const pair = c.hands ? null : firstPair(c);
+  const main = c.hands ? find(c.hands.main) ?? all[0] ?? null : pair?.[0] ?? all[0] ?? null;
+  const both = !!main && twoHanded(main);
+  let off = both || shield ? null : c.hands ? find(c.hands.off) : pair?.[1] ?? null;
+  // One dagger can't be in both hands, for example after the other one was thrown away.
+  if (off && off.id === main?.id && off.qty < 2) off = null;
+  return { main, off, shield: both ? null : shield, both };
+}
+
+/** Weapons for the main hand. */
+export const mainChoices = (c: Character): Item[] => carried(c);
+/** Weapons and shields for the off hand; the main weapon only when there are two of it. */
+export const offChoices = (c: Character): Item[] => {
+  const { main } = held(c);
+  return [...carried(c).filter((i) => oneHanded(i) && (i.id !== main?.id || i.qty > 1)), ...c.items.filter(isShield)];
+};
+
+const equip = (items: Item[], ids: (string | null | undefined)[], shieldId: string | null): Item[] =>
+  items.map((i) => { const on = isShield(i) ? i.id === shieldId : i.equipped || ids.includes(i.id); return on === i.equipped ? i : { ...i, equipped: on }; });
+
+/** Take a weapon in the main hand. The off-hand weapon changes places with it; a two-handed one needs both hands. */
+export function holdMain(c: Character, id: string): Character {
+  const now = held(c);
+  const next = c.items.find((i) => i.id === id);
+  if (!next) return c;
+  const both = twoHanded(next);
+  const swap = now.off?.id === id && next.qty < 2;
+  const off = both ? null : swap ? now.main?.id ?? null : now.off?.id ?? null;
+  return { ...c, hands: { main: id, off }, items: equip(c.items, [id, off], both ? null : now.shield?.id ?? null) };
+}
+
+/** Take a weapon or shield in the off hand, or nothing. Holding something else puts the shield away. */
+export function holdOff(c: Character, id: string | null): Character {
+  const now = held(c);
+  const next = c.items.find((i) => i.id === id);
+  // A hand on a two-handed weapon has to let go of it first.
+  const main = now.both && next ? carried(c).find((i) => oneHanded(i) && i.id !== id)?.id ?? null : now.main?.id ?? null;
+  if (next && isShield(next)) return { ...c, hands: { main, off: null }, items: equip(c.items, [main], next.id) };
+  return { ...c, hands: { main, off: next?.id ?? null }, items: equip(c.items, [main, next?.id], null) };
+}
+
+export interface ExtraAttack {
+  attack: Attack;
+  toHit: number;
+  damage: string;
+  /** Part of the Attack action (Nick) instead of a bonus action. */
+  nick: boolean;
+  /** The main weapon has Nick and this one doesn't, so changing hands would save the bonus action. */
+  swap: boolean;
+  /** The ability modifier: left out of the damage, or kept thanks to the fighting style. 0 when it makes no difference. */
+  mod: number;
+  style: boolean;
+}
+
+/** The extra attack with the off-hand weapon, or null when these hands don't give one. */
+export function extraAttack(c: Character): ExtraAttack | null {
+  const { main, off } = held(c);
+  const kind = main && off ? pairKind(c, main, off) : null;
+  const attack = kind ? c.attacks.find((a) => a.itemId === off!.id) : undefined;
+  if (!attack) return null;
+  const style = hasFeature(c, /two[- ]weapon fighting/i);
+  const hasNick = (i: Item) => c.edition === '2024' && c.attacks.some((a) => a.itemId === i.id && a.mastery === 'Nick');
+  const nick = kind === 'light' && hasNick(off!);
+  return {
+    attack, toHit: attackToHit(c, attack.id), damage: attackDamage(c, attack.id, !style), nick,
+    swap: !nick && kind === 'light' && hasNick(main!), mod: Math.max(0, abilityMod(c, attack.ability)), style,
+  };
+}
+
+/** Why the two weapons in hand give no extra attack; empty when they do or when a hand is free. */
+export function noExtraWhy(c: Character): string {
+  const { main, off } = held(c);
+  if (!main || !off || pairKind(c, main, off)) return '';
+  const odd = [main, off].filter((i) => !light(c, i));
+  const one = odd.map((i) => i.name).join(' and ');
+  return `No extra attack: ${one} ${odd.length > 1 ? 'aren’t' : 'isn’t'} ${c.edition === '2024' ? 'Light' : `${odd.length > 1 ? '' : 'a '}Light melee weapon${odd.length > 1 ? 's' : ''}`}.`;
+}

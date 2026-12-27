@@ -1094,6 +1094,7 @@ export function undoLevelUp(c: Character): Character {
     name: c.name,
     items: c.items,
     attacks: c.attacks,
+    hands: c.hands,
     coins: c.coins,
     notes: c.notes,
     journal: c.journal,

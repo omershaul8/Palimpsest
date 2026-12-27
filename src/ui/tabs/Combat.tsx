@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { newId } from '../../lib/character';
 import { SRD } from '../../lib/srd';
 import { RollButton, useDice } from '../dice/Dice';
+import { canPair } from '../../lib/hands';
+import { Hands } from './Hands';
 import { ABILITIES, attackDamage, attackToHit, MASTERIES_2024, signed } from '../../lib/rules';
 import type { Ability, Attack, Character, Feature, Item } from '../../lib/types';
 import { Check, NumInput, Section, TextInput } from '../fields';
@@ -13,7 +15,7 @@ import { Popover } from '../Popover';
 import { addHandDefense, DEFENSE_KINDS, defenseList, defenseNotes, removeHandDefense, type DefenseEntry, type DefenseKind } from '../../lib/defenses';
 
 
-export function CombatTab({ c, edit }: TabProps) {
+export function CombatTab({ c, edit, replace }: TabProps) {
   const is2024 = c.edition === '2024';
   // A new attack lands at the end of the list, which can be below the screen: bring it into view.
   const list = useRef<HTMLDivElement>(null);
@@ -30,6 +32,7 @@ export function CombatTab({ c, edit }: TabProps) {
         })}>+ Attack</button>
       }>
         {c.attacks.length === 0 && <p className="hint">No attacks yet.</p>}
+        {canPair(c) && <Hands c={c} replace={replace} />}
         <div className="attack-list" ref={list}>
         {c.attacks.map((a, i) => {
           const item = a.itemId ? c.items.find((x) => x.id === a.itemId) : undefined;

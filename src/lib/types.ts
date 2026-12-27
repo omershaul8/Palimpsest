@@ -253,6 +253,8 @@ export interface Character {
   deathSaves: { successes: number; failures: number };
   attacks: Attack[];
   masteries: string;
+  /** The weapons (bag items) the player put in each hand; unset until they pick. An equipped shield takes the off hand. */
+  hands?: { main: string | null; off: string | null };
   defenses: { resistances: string; immunities: string; vulnerabilities: string; acNotes: string };
   turn: { action: boolean; bonus: boolean; reaction: boolean; movement: boolean;
     /** Arcane Apotheosis (2024 sorcerer 20): this turn's free Metamagic option is used. */

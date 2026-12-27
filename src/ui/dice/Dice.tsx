@@ -8,6 +8,7 @@ import { signed } from '../../lib/rules';
 import { paySeeking, seekCost } from '../../lib/metamagic';
 import { canPay, rollSituations, settle, type RollOption } from '../../lib/situations';
 import type { Ability, Character } from '../../lib/types';
+import { extraAttack, held, type ExtraAttack } from '../../lib/hands';
 import type { Edit } from '../types';
 import { useBack } from '../back';
 import { useEscape } from '../outside';
@@ -99,11 +100,16 @@ export interface RollRequest {
   skill?: string;
   /** The attack on the sheet being rolled, for its extra damage. */
   attackId?: string;
+  /** The extra attack with the other hand. */
+  offHand?: boolean;
   /** A spell attack. */
   spell?: boolean;
   /** Roll for someone else (a follower): their conditions set advantage/disadvantage instead of yours. */
   who?: { conditions: string[]; exhaustion?: number };
 }
+
+/** The roll for the extra attack with the off-hand weapon. */
+export const offHandRoll = (x: ExtraAttack): RollRequest => ({ kind: 'attack', label: `${x.attack.name} (off hand)`, bonus: x.toHit, ability: x.attack.ability, damage: x.damage, damageType: x.attack.damageType, attackId: x.attack.id, offHand: true });
 
 interface DiceApi { roll: (r: RollRequest) => void; openDrawer: () => void }
 const DiceContext = createContext<DiceApi>({ roll: () => {}, openDrawer: () => {} });
@@ -353,6 +359,11 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const dmgShown = useFlicker(dmgDice.map((d) => d.value), dmgDice.map((d) => d.sides), flickerMs, [round.dmg]);
   const done = useCallback(() => setTumbling(false), []);
 
+  // After an attack with the main hand, the other hand is one tap away.
+  const { roll } = useDice();
+  const extra = req.kind === 'attack' && req.attackId && !req.offHand && !req.who ? extraAttack(c) : null;
+  const next = extra && c.attacks.find((a) => a.id === req.attackId)?.itemId === held(c).main?.id ? extra : null;
+
   useEscape(onClose);
   useBack(onClose);
 
@@ -432,6 +443,15 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
           <div className="row emp-row">
             <span className="grow muted small">Missed? Seeking Spell rerolls the d20.</span>
             <button type="button" className="ghost accent" onClick={seek}>Seeking · {seekFor ? '1 pt' : 'free'}</button>
+          </div>
+        )}
+        {next && (
+          <div className="next-off">
+            <div className="grow">
+              <b>Now your off hand?</b>
+              <p>{next.attack.name} {signed(next.toHit)}, {next.damage} {next.attack.damageType}. {next.nick ? 'Same action (Nick).' : `Bonus action${c.turn.bonus ? ', already used this turn' : ''}.`}</p>
+            </div>
+            <button type="button" className="primary" onClick={() => roll(offHandRoll(next))}>Roll {next.attack.name}</button>
           </div>
         )}
         <div className="row roll-btns">
