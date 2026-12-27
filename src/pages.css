@@ -930,3 +930,7 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 /* v1.176: Psionic Energy dice, written on the page. */
 :root[data-look='pages'] .psi-row b { font: 700 17px/1.2 var(--round); font-variant: small-caps; }
 :root[data-look='pages'] .psi-row small { font: italic 15px/1.3 var(--text); }
+
+/* v1.181: reactions on Combat */
+:root[data-look='pages'] .react-item.used b { color: var(--accent); }
+:root[data-look='pages'] .react-text { font: 400 16px/1.4 var(--text); }

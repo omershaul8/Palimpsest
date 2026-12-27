@@ -51,5 +51,8 @@ export function spellLine(s: Pick<Spell, 'level' | 'school'>, edition: Character
   return edition === '2024' ? `Level ${s.level} ${school}`.trim() : `${LEVEL_LABEL[s.level]}-level ${school.toLowerCase()}`.trim();
 }
 
+/** Spells cast as a reaction ("1 reaction" in 2014, "Reaction, which you take when…" in 2024). */
+export const isReactionSpell = (s: { castingTime?: string }): boolean => /^\s*(1 )?reaction\b/i.test(s.castingTime ?? '');
+
 /** The casting time for a list row: "Reaction, which you take when…" is just "Reaction" there; the card has the rest. */
 export const shortTime = (time = ''): string => time.replace(/^((?:1 )?reaction),.*$/is, '$1');

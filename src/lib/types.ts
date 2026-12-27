@@ -264,7 +264,9 @@ export interface Character {
     /** Psi Warrior: this turn's Psionic Strike is used. */
     psiStrike?: boolean;
     /** Rogue: this turn's Sneak Attack is used. */
-    sneak?: boolean };
+    sneak?: boolean;
+    /** Which reaction was used (its id in reactions.ts). */
+    reacted?: string };
   spellcasting: {
     ability: Ability | '';
     slots: Slot[]; // index 0 = 1st level … index 8 = 9th level

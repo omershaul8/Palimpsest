@@ -1353,3 +1353,15 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
 .psi-sum { align-items: baseline; flex-wrap: wrap; }
 .psi-sum b { color: var(--psi); }
 @media (max-width: 345px) { .psi-die { padding: 0; } .psi-x { inset: 2px; } }
+
+/* v1.181: reactions on Combat */
+.react-item:first-child > .psi-row { border-top: 0; padding-top: 0; }
+.react-item:last-child > .psi-row:last-child { padding-bottom: 0; }
+.reactions .psi-row:last-child { padding-bottom: 9px; }
+.react-item.off :is(b, small) { opacity: .5; }
+.react-item.used b { color: var(--accent-line); }
+button.react-name, button.react-name:is(:hover, :focus, :active) { flex: 1 1 0; display: block; min-height: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; white-space: normal; box-shadow: none; }
+/* As wide as "✓ Used", so the words don't move when it's used. */
+.psi-row button.react-go { min-width: 72px; padding-left: 0; padding-right: 0; justify-content: flex-end; text-align: right; }
+.react-item.used .react-go:disabled { opacity: 1; }
+.react-text { margin: 0 0 10px; font-size: 14px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }

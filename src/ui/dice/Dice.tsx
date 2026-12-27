@@ -104,6 +104,8 @@ export interface RollRequest {
   attackId?: string;
   /** The extra attack with the other hand. */
   offHand?: boolean;
+  /** An attack made as a reaction: no off-hand attack after it, and Sneak Attack counts anew, since it is another creature's turn. */
+  reaction?: boolean;
   /** A spell attack. */
   spell?: boolean;
   /** Roll for someone else (a follower): their conditions set advantage/disadvantage instead of yours. */
@@ -387,10 +389,11 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const missed = req.kind === 'attack' && test?.kept === 1;
   // Not with disadvantage: neither advantage nor an ally helps then.
   const sneakNow = !!sneak && (sneaked || (!missed && mode !== 'dis'));
+  const sneakSpent = !!c.turn.sneak && !req.reaction;
   const [sneakTumble, setSneakTumble] = useState(false);
   const sneakDone = useCallback(() => setSneakTumble(false), []);
   const addSneak = () => {
-    edit((d) => { d.turn = { ...d.turn, sneak: true }; });
+    if (!req.reaction) edit((d) => { d.turn = { ...d.turn, sneak: true }; });
     // Rolled now: effects may have taken some of the dice.
     setRound((r) => ({ ...r, sneak: rollDice(sneakRest, { crit: crit && critRule }) }));
     setSneaked(true);
@@ -398,7 +401,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   };
   // After an attack with the main hand, the other hand is one tap away.
   const { roll } = useDice();
-  const extra = req.kind === 'attack' && req.attackId && !req.offHand && !req.who ? extraAttack(c) : null;
+  const extra = req.kind === 'attack' && req.attackId && !req.offHand && !req.reaction && !req.who ? extraAttack(c) : null;
   const next = extra && c.attacks.find((a) => a.id === req.attackId)?.itemId === held(c).main?.id ? extra : null;
 
   useEscape(onClose);
@@ -484,7 +487,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
           </div>
         )}
         {sneakTumble && round.sneak && <Tumble dice={round.sneak.dice} onDone={sneakDone} />}
-        {sneakNow && (sneaked || !c.turn.sneak) && (
+        {sneakNow && (sneaked || !sneakSpent) && (
           <div className="next-off" aria-live="polite">
             <div className="grow">
               <b>{sneaked ? 'Sneak Attack' : 'Sneak Attack?'}</b>
@@ -493,7 +496,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
             {!sneaked && <button type="button" className="primary" onClick={addSneak}>{sneakRest === '0' ? 'Use effects' : `Add ${crit ? critText(sneakRest, critRule) : sneakRest}`}</button>}
           </div>
         )}
-        {sneakNow && !sneaked && !c.turn.sneak && strikes.length > 0 && (
+        {sneakNow && !sneaked && !sneakSpent && strikes.length > 0 && (
           <div className="roll-opts strikes">
             <small className="muted">Cunning Strike: give up dice for {strikeMax(c) > 1 ? 'up to two effects' : 'an effect'}</small>
             <div className="row wrap filter-chips">
@@ -509,7 +512,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
             <div className="grow"><b>{s.name}</b><p>{s.text}</p></div>
           </div>
         ))}
-        {sneakNow && !sneaked && c.turn.sneak && (
+        {sneakNow && !sneaked && sneakSpent && (
           <div className="next-off">
             <p className="grow">Sneak Attack is used this turn.</p>
             <button type="button" className="ghost" onClick={() => edit((d) => { d.turn = { action: false, bonus: false, reaction: false, movement: false }; })}>New turn</button>

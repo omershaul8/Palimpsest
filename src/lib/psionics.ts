@@ -140,6 +140,7 @@ export function payPsi(c: Character, pool: PsiPool, id: PowerId): Character {
   if (id === 'regain') return remember(spendPsi(c, pool, -1), pool, id);
   const paid = power.cost ? spendPsi(c, pool, power.cost) : c;
   if (id === 'whispers') return remember(paid, pool, id);
+  if (id === 'field') return { ...paid, turn: { ...paid.turn, reaction: true, reacted: `psi:${pool.id}:field` } };
   if (id === 'strike') return { ...paid, turn: { ...paid.turn, psiStrike: true } };
   if (id === 'mind') return { ...paid, conditions: paid.conditions.filter((x) => x !== 'Charmed' && x !== 'Frightened') };
   if (def.type !== 'uses' || power.cost) return paid; // the dice bought this use; its own stays spent
@@ -167,20 +168,20 @@ export function restPsi(f: Feature, long: boolean): Feature {
 export interface PsiOffer { pool: PsiPool; power: PsiPower; dice: string }
 
 /** The powers a die can be used for on this roll, when there is a die for them. */
-export function psiOffers(c: Character, r: { kind: string; skill?: string; attackId?: string; spell?: boolean; who?: unknown }): PsiOffer[] {
+export function psiOffers(c: Character, r: { kind: string; skill?: string; attackId?: string; spell?: boolean; who?: unknown; reaction?: boolean }): PsiOffer[] {
   if (r.who || r.spell) return [];
   const attack = r.attackId ? c.attacks.find((a) => a.id === r.attackId) : undefined;
   const ids: PowerId[] = [];
   // A plain ability check may be one with a tool; the player knows.
   if (r.kind === 'check' && (!r.skill || (c.skills[r.skill] ?? 0) > 0)) ids.push('knack');
   if (r.kind === 'attack' && attack && isPsychicBlade(c, attack)) ids.push('homing');
-  if ((r.kind === 'attack' || r.kind === 'damage') && attack) ids.push('strike');
+  if ((r.kind === 'attack' || r.kind === 'damage') && attack && !r.reaction) ids.push('strike'); // only on your own turn
   return ids.length ? psiPools(c).flatMap((pool) => psiPowers(c, pool).filter((p) => ids.includes(p.id) && !p.blocked).map((power) => ({ pool, power, dice: power.dice }))) : [];
 }
 
 // ---------- Psychic Blades ----------
 
-const isPsychicBlade = (c: Character, a: Attack): boolean => /psychic blade/i.test(`${a.name} ${c.items.find((i) => i.id === a.itemId)?.name ?? ''}`);
+export const isPsychicBlade = (c: Character, a: Attack): boolean => /psychic blade/i.test(`${a.name} ${c.items.find((i) => i.id === a.itemId)?.name ?? ''}`);
 
 /** A Soulknife without a Psychic Blade among the attacks. */
 export const lacksBlades = (c: Character): boolean => psiPools(c).some((p) => p.kind === 'soulknife') && !c.attacks.some((a) => isPsychicBlade(c, a));

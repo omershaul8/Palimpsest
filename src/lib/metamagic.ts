@@ -1,5 +1,6 @@
 // Sorcerer: sorcery points (kept as the uses of the Font of Magic feature), Font of Magic swaps between slots and
 // points, the Metamagic options a sorcerer knows, and casting a spell with metamagic. Pure logic, no React.
+import { isReactionSpell } from './spells';
 import DATA from '../data/metamagic.json';
 import { newId } from './character';
 import { abilityMod, spellSaveDC, totalLevel } from './rules';
@@ -327,6 +328,8 @@ export function castSpell(c: Character, s: Spell, slotKey: string | null, metas:
   if (metas.length && freeOption(c)) next = { ...next, turn: { ...next.turn, freeMeta: true } };
   if (lines.length || sc.metaNote) next = { ...next, spellcasting: { ...next.spellcasting, metaNote: lines.length ? { spell: s.name, lines } : null } };
   if (s.concentration) next = { ...next, spellcasting: { ...next.spellcasting, concentration: s.name } };
+  // A reaction spell uses up the reaction.
+  if (isReactionSpell(s)) next = { ...next, turn: { ...next.turn, reaction: true, reacted: `spell:${s.id}` } };
   return next;
 }
 

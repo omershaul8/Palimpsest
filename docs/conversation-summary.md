@@ -530,6 +530,10 @@ artifact build, Pages workflow, version = commit count).
 - v1.179: Cunning Strike on the roll card (Omer: yes to the mockup in project files `sneak-attack/cunning-strike/`). `strikesOf` in sneak.ts: Poison, Trip, Withdraw (rogue 5), Daze, Obscure, Knock Out (14), the Thief's Stealth Attack, and effects of book
   subclasses, read from their text ("Name (Cost: 1d6). …"). Chips under "Sneak Attack?" lower the dice on the button (`sneakLeft`); one effect, two from level 11 (`strikeMax`), a pick without room replaces the earliest. After adding, the card says what each does, with the save DC. The app doesn't roll the target's save.
 - v1.180: the C and R marks on spell rows (`.tag.mark`) are one size, also in Add spell (Omer's screenshot: C was larger, since it is a button). C no longer grows while concentrating; it is only filled.
+- v1.181: Reactions on Combat, right above This turn (Omer picked A from mockups in project files `reactions/`). `src/lib/reactions.ts` `reactionsOf(c)`: the opportunity attack (main-hand melee weapon, else the first equipped one, else an Unarmed Strike), features, Protective Field,
+  ready reaction spells, and equipped (attuned) items. The free rules' features have their own short lines and rolls (`KNOWN`); for books `reactionIn` reads "When X, you can use your reaction to Y" out of the text, so anything worded otherwise isn't listed. `spendReaction` marks `turn.reaction` and
+  `turn.reacted` and spends the feature's use; casting any reaction spell does the same (`castSpell`). Item charges and other dice in a text (Superiority Dice) aren't spent. `RollRequest.reaction`: no off-hand question, and Sneak Attack counts anew. Tap a name for its full text.
+  Idea not built: Uncanny Dodge and the like as buttons on the HP pad (mockup `reactions/hp-pad.png`).
 
 ## Backlog / ideas raised
 
