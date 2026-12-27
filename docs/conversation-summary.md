@@ -526,7 +526,9 @@ artifact build, Pages workflow, version = commit count).
   The damage button is as wide as its words (the attack line is a grid that keeps the columns). Sneak Attack's text ends with its dice for every level (`growSneakAttack` in srd-fixes); older sheets get the longer text on load (`longerTexts` in levelup.ts), unless the player rewrote it.
 - v1.178: Sneak Attack on the roll card (Omer picked A from mockups in project files `sneak-attack/`). `src/lib/sneak.ts`: `sneakDice` (1d6, one more at every odd rogue level, only with the Sneak Attack feature), `sneakFor` (finesse or ranged
   weapons, also hand-added attacks; not spells or followers). Under the damage the card asks "Sneak Attack?" with "Add 3d6"; the player decides, since the app can't see allies. Not offered with disadvantage or on a natural 1; a critical hit grows the dice by the
-  critical hits setting. Once a turn (`turn.sneak`); after that the line says so and has a New turn button. Cunning Strike (2024) giving up dice is not built.
+  critical hits setting. Once a turn (`turn.sneak`); after that the line says so and has a New turn button.
+- v1.179: Cunning Strike on the roll card (Omer: yes to the mockup in project files `sneak-attack/cunning-strike/`). `strikesOf` in sneak.ts: Poison, Trip, Withdraw (rogue 5), Daze, Obscure, Knock Out (14), the Thief's Stealth Attack, and effects of book
+  subclasses, read from their text ("Name (Cost: 1d6). …"). Chips under "Sneak Attack?" lower the dice on the button (`sneakLeft`); one effect, two from level 11 (`strikeMax`), a pick without room replaces the earliest. After adding, the card says what each does, with the save DC. The app doesn't roll the target's save.
 
 ## Backlog / ideas raised
 

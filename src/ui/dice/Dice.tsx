@@ -10,7 +10,7 @@ import { canPay, rollSituations, settle, type RollOption } from '../../lib/situa
 import type { Ability, Character } from '../../lib/types';
 import { extraAttack, held, type ExtraAttack } from '../../lib/hands';
 import { payPsi, psiOffers, psiOutcome, psiPools, psiSave, type PowerId, type PsiOffer } from '../../lib/psionics';
-import { sneakFor } from '../../lib/sneak';
+import { sneakFor, sneakLeft, strikeMax, strikesOf, toggleStrike, type Strike } from '../../lib/sneak';
 import type { Edit } from '../types';
 import { useBack } from '../back';
 import { useEscape } from '../outside';
@@ -280,11 +280,15 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   // Sneak Attack is rolled along with the damage and counts once the player adds it.
   const sneak = dmgExpr ? sneakFor(c, req) : null;
   const [sneaked, setSneaked] = useState(false);
+  // Cunning Strike: effects paid for with Sneak Attack dice, which are then not rolled.
+  const strikes = sneak ? strikesOf(c) : [];
+  const [picks, setPicks] = useState<Strike[]>([]);
+  const sneakRest = sneak ? sneakLeft(sneak, picks) : '0';
   const isCrit = (d20: number[], m: RollMode) => req.kind === 'attack' && d20From(d20, 0, m).kept === 20;
   /** The weapon's dice, and those of every extra that can apply (shown and added when ticked). Extras of a natural 20 don't grow on a crit. */
   const rollDamage = (crit: boolean) => ({
     dmg: dmgExpr ? rollDice(dmgExpr, { crit: crit && critRule }) : null,
-    sneak: sneak ? rollDice(sneak, { crit: crit && critRule }) : null,
+    sneak: sneak ? rollDice(sneakRest, { crit: crit && critRule }) : null,
     extra: Object.fromEntries(options.filter((o) => o.dice).map((o) => [o.id, rollDice(o.dice!, { crit: crit && !o.nat20 && critRule })])) as Record<string, DiceRoll>,
   });
   const [round, setRound] = useState(() => {
@@ -304,7 +308,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const psiDamage = psi.filter((x) => x.offer.power.id === 'strike');
   const test = isD20 ? d20From(round.d20, bonus + psiBonus, mode) : null;
   const extras: { o: Pick<RollOption, 'id' | 'type'>; roll: DiceRoll }[] = round.dmg ? ticked.filter((o) => o.dice).map((o) => ({ o, roll: round.extra[o.id] })) : [];
-  if (round.dmg && sneaked && round.sneak) extras.push({ o: { id: 'sneak', type: 'sneak' }, roll: round.sneak });
+  if (round.dmg && sneaked && round.sneak?.dice.length) extras.push({ o: { id: 'sneak', type: 'sneak' }, roll: round.sneak });
   const dmgFlat = (round.dmg?.flat ?? 0) + ticked.reduce((n, o) => n + (o.damageBonus ?? 0), 0);
   const dmgTotal = (round.dmg?.total ?? 0) - (round.dmg?.flat ?? 0) + dmgFlat + extras.reduce((n, e) => n + e.roll.total, 0) + psiDamage.reduce((n, x) => n + x.total, 0);
   const [tumbling, setTumbling] = useState(look === '3d');
@@ -330,7 +334,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   useEffect(() => {
     edit((d) => {
       if (test) d.rollLog = addToLog(d.rollLog, { id: ids.test, label: req.label, total: test.total, detail: d20Detail(test), crit: test.kept === 20, fumble: test.kept === 1 });
-      if (round.dmg) d.rollLog = addToLog(d.rollLog, { id: ids.dmg, label: req.kind === 'damage' ? req.label : `${req.label} damage`, total: dmgTotal, detail: [diceDetail({ ...round.dmg, flat: dmgFlat }), ...extras.map((e) => `+ ${e.roll.total} ${e.o.type}`), ...psiDamage.map((x) => `+ ${x.total} force`), crit ? '· crit' : ''].filter(Boolean).join(' '), crit });
+      if (round.dmg) d.rollLog = addToLog(d.rollLog, { id: ids.dmg, label: req.kind === 'damage' ? req.label : `${req.label} damage`, total: dmgTotal, detail: [diceDetail({ ...round.dmg, flat: dmgFlat }), ...extras.map((e) => `+ ${e.roll.total} ${e.o.type}`), ...psiDamage.map((x) => `+ ${x.total} force`), ...(sneaked ? picks.map((s) => `· ${s.name}`) : []), crit ? '· crit' : ''].filter(Boolean).join(' '), crit });
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [round, mode, picked, psi, sneaked]);
@@ -341,6 +345,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
     nextRoll();
     setPsi([]);
     setSneaked(false);
+    setPicks([]);
     setEmp({ sel: [], done: [] });
     if (look === '3d') setTumbling(true);
   };
@@ -386,8 +391,10 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const sneakDone = useCallback(() => setSneakTumble(false), []);
   const addSneak = () => {
     edit((d) => { d.turn = { ...d.turn, sneak: true }; });
+    // Rolled now: effects may have taken some of the dice.
+    setRound((r) => ({ ...r, sneak: rollDice(sneakRest, { crit: crit && critRule }) }));
     setSneaked(true);
-    if (look === '3d') setSneakTumble(true);
+    if (look === '3d' && sneakRest !== '0') setSneakTumble(true);
   };
   // After an attack with the main hand, the other hand is one tap away.
   const { roll } = useDice();
@@ -481,11 +488,27 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
           <div className="next-off" aria-live="polite">
             <div className="grow">
               <b>{sneaked ? 'Sneak Attack' : 'Sneak Attack?'}</b>
-              <p>{sneaked ? `+${round.sneak!.total} damage. Used this turn.` : `${mode === 'adv' ? 'You have advantage.' : 'With advantage, or an ally next to the target.'} Once a turn.`}</p>
+              <p>{sneaked ? `${sneakRest === '0' ? 'All dice given up.' : `+${round.sneak!.total} damage.`} Used this turn.` : `${mode === 'adv' ? 'You have advantage.' : 'With advantage, or an ally next to the target.'} Once a turn.`}</p>
             </div>
-            {!sneaked && <button type="button" className="primary" onClick={addSneak}>Add {crit ? critText(sneak!, critRule) : sneak}</button>}
+            {!sneaked && <button type="button" className="primary" onClick={addSneak}>{sneakRest === '0' ? 'Use effects' : `Add ${crit ? critText(sneakRest, critRule) : sneakRest}`}</button>}
           </div>
         )}
+        {sneakNow && !sneaked && !c.turn.sneak && strikes.length > 0 && (
+          <div className="roll-opts strikes">
+            <small className="muted">Cunning Strike: give up dice for {strikeMax(c) > 1 ? 'up to two effects' : 'an effect'}</small>
+            <div className="row wrap filter-chips">
+              {strikes.map((s) => {
+                const on = picks.some((x) => x.id === s.id);
+                return <button key={s.id} type="button" className={on ? 'chip on' : 'chip'} aria-pressed={on} disabled={s.cost > parseInt(sneak!, 10)} onClick={() => setPicks(toggleStrike(c, sneak!, picks, s))}>{s.name} <small>−{s.cost}d6</small></button>;
+              })}
+            </div>
+          </div>
+        )}
+        {sneaked && picks.map((s) => (
+          <div key={s.id} className="next-off">
+            <div className="grow"><b>{s.name}</b><p>{s.text}</p></div>
+          </div>
+        ))}
         {sneakNow && !sneaked && c.turn.sneak && (
           <div className="next-off">
             <p className="grow">Sneak Attack is used this turn.</p>
