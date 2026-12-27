@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Book } from '../bookFile';
 import { newCharacter, normalizeCharacter } from '../character';
 import type { Character } from '../types';
-import { AuthError, Drive } from './drive';
+import { AuthError, Drive, DriveError, explain } from './drive';
 import { createFakeDrive, type FakeDrive } from './fakeDrive';
 import { deviceName, DriveSync, fingerprint, freshState, keyOf } from './sync';
 
@@ -273,4 +273,25 @@ it('names devices', () => {
   expect(deviceName('Mozilla/5.0 (Linux; Android 16; SM-X710) AppleWebKit Safari')).toBe('Tablet');
   expect(deviceName('Mozilla/5.0 (Macintosh; Intel Mac OS X)', true)).toBe('iPad');
   expect(deviceName('Mozilla/5.0 (Windows NT 10.0)')).toBe('Computer');
+});
+
+describe('what Google answered', () => {
+  const answer = async (status: number, body: string) => {
+    const e = await new Drive(async () => new Response(body, { status }), () => 'token').find('x').catch((x) => x);
+    return e as DriveError;
+  };
+  const google = (reason: string, message: string) => JSON.stringify({ error: { code: 403, message, errors: [{ reason, message }] } });
+
+  it('says why in plain words', async () => {
+    expect(explain(await answer(403, google('storageQuotaExceeded', 'x')))).toBe('Your Google Drive is full.');
+    expect(explain(await answer(403, google('accessNotConfigured', 'Google Drive API has not been used in project 123 before or it is disabled.')))).toContain('(Google project 123)');
+    expect(explain(await answer(403, google('insufficientPermissions', 'x')))).toContain('isn’t allowed');
+    expect(explain(await answer(403, google('odd', 'Something odd. See https://a.b/c')))).toBe('Google Drive says: Something odd. See (403, odd)');
+    expect(explain(await answer(404, 'nope'))).toBe('Google Drive says: nope (404)');
+  });
+
+  it('too many requests is not an error, it is tried again', async () => {
+    expect((await answer(403, google('userRateLimitExceeded', 'x'))).passing).toBe(true);
+    expect((await answer(403, google('storageQuotaExceeded', 'x'))).passing).toBe(false);
+  });
 });

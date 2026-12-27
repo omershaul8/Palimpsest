@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import type { Book } from '../../lib/bookFile';
 import { readClip, saveClip } from '../../lib/clips';
-import { AuthError, Drive, DriveError } from '../../lib/cloud/drive';
+import { AuthError, Drive, DriveError, explain } from '../../lib/cloud/drive';
 import { currentToken, driveFetch, dropToken, preloadSignIn, savedUser, signIn as googleSignIn, signInBlocked, signOut as googleSignOut, type GoogleUser } from '../../lib/cloud/googleAuth';
 import { deviceName, DriveSync, freshState, keyOf, type Conflict, type SyncState } from '../../lib/cloud/sync';
 import { libraryBooks, saveLibrary, whenBooksRemoved } from '../../lib/library';
@@ -110,8 +110,8 @@ export function useCloud(list: MutableRefObject<Character[]>, commit: (next: Cha
       if (e instanceof AuthError) { dropToken(); setState('reconnect'); return; }
       l.fails += 1;
       l.retryAt = Date.now() + Math.min(120_000, BEAT * 2 ** (l.fails - 1));
-      const away = e instanceof DriveError && (e.status === 0 || e.status === 429 || e.status >= 500);
-      setMessage(away ? '' : e instanceof DriveError && e.status === 403 ? 'Google Drive refused. It may be full, or the app may not be allowed to use it.' : 'Something went wrong while saving to your Drive.');
+      const away = e instanceof DriveError && e.passing;
+      setMessage(away ? '' : explain(e));
       if (!away) console.error('Drive:', e);
       setState(away ? 'offline' : 'error');
     } finally {

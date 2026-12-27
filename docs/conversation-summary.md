@@ -491,7 +491,8 @@ artifact build, Pages workflow, version = commit count).
 - v1.159: Google sign-in and Drive sync (Omer chose B, a wax seal in the corner, from mockups in project files `drive-sync/`). `src/lib/cloud/`: `googleAuth.ts` (token about an hour, then Reconnect; sign-out doesn't revoke), `drive.ts` + `fakeDrive.ts` (from battlegrounds),
   `sync.ts` (the rules are in its header: here / there / base fingerprints, a missing file or character is never a delete, `pdel` marks real ones). `src/ui/cloud/`: `useCloud.ts` (10 s beat, looks at Drive every minute while visible), `CloudBits.tsx` (seal, Settings card, first-upload and
   two-versions questions). State per account in localStorage `palimpsest.drive.v1`. The client ID is in `src/config.ts` (since v1.160; the new address also belongs in `GOOGLE_ORIGINS`). In App, change characters through `commit(latest.current…)`, never a list from an older render, or something
-  just fetched is lost. Test with `npm run dev` and `?fakeDrive` (`window.__fakeDrive`). Real Google sign-in not tried yet.
+  just fetched is lost. Test with `npm run dev` and `?fakeDrive` (`window.__fakeDrive`). Live at https://palimpsest-tome.web.app (Firebase project palimpsest-68269) since v1.160.
+- v1.161: Drive errors say Google's reason (`explain` in drive.ts): Drive full, Drive access off for the Google project, permission missing, or Google's own words. Omer's first real sign-in got a 403 from Drive.
 
 ## Backlog / ideas raised
 

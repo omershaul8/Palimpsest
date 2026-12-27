@@ -25,8 +25,38 @@ export class AuthError extends Error {
 
 /** Drive answered with an error (or couldn't be reached: status 0). */
 export class DriveError extends Error {
-  constructor(public status: number, message: string) {
+  /** Google's short name for the cause, such as "storageQuotaExceeded". */
+  constructor(public status: number, message: string, public reason = '') {
     super(message);
+  }
+  /** Nothing is wrong, it just can't be done right now: no connection, too many requests, or trouble at Google. */
+  get passing(): boolean {
+    return this.status === 0 || this.status === 429 || this.status >= 500 || /rateLimitExceeded/i.test(this.reason);
+  }
+}
+
+/** Google's own words and reason from an error answer. */
+async function errorFrom(res: Response): Promise<DriveError> {
+  const text = await res.text().catch(() => '');
+  try {
+    const { error } = JSON.parse(text) as { error: { message?: string; errors?: { reason?: string }[] } };
+    return new DriveError(res.status, error.message ?? '', error.errors?.[0]?.reason ?? '');
+  } catch {
+    return new DriveError(res.status, text.slice(0, 200));
+  }
+}
+
+/** What to tell the user about an error that won't pass by itself. */
+export function explain(e: unknown): string {
+  if (!(e instanceof DriveError)) return 'Something went wrong while saving to your Drive.';
+  switch (e.reason) {
+    case 'storageQuotaExceeded': return 'Your Google Drive is full.';
+    case 'accessNotConfigured': {
+      const project = /project (\d+)/.exec(e.message)?.[1];
+      return `Google Drive access is switched off for this app${project ? ` (Google project ${project})` : ''}.`;
+    }
+    case 'insufficientPermissions': return 'Palimpsest isn’t allowed to use your Drive. Sign out, sign in again, and keep the Google Drive box ticked.';
+    default: return `Google Drive says: ${e.message.replace(/https?:\S+/g, '').trim() || 'no reason given'} (${[e.status, e.reason].filter(Boolean).join(', ')})`;
   }
 }
 
@@ -50,7 +80,7 @@ export class Drive {
       throw new DriveError(0, e instanceof Error ? e.message : 'Network error');
     }
     if (res.status === 401) throw new AuthError();
-    if (!res.ok) throw new DriveError(res.status, `Google Drive: ${res.status} ${await res.text().catch(() => '')}`.trim());
+    if (!res.ok) throw await errorFrom(res);
     return res;
   }
 
