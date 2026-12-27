@@ -524,6 +524,9 @@ artifact build, Pages workflow, version = commit count).
   roll is only spent after "Yes". Uses without a feature of their own are kept in `Feature.psi`. A Soulknife without blades gets "Add them" (1d6, and 1d4 for the bonus action).
 - v1.177: the dashed box round an attack's damage (Omer's screenshot) was the mouse-over style that stays after a tap on a phone, as wide as the whole column. Hover styles of the roll buttons, skill rows, main buttons and a few more now sit under `@media (hover: hover)`; **put new hover styles there too**.
   The damage button is as wide as its words (the attack line is a grid that keeps the columns). Sneak Attack's text ends with its dice for every level (`growSneakAttack` in srd-fixes); older sheets get the longer text on load (`longerTexts` in levelup.ts), unless the player rewrote it.
+- v1.178: Sneak Attack on the roll card (Omer picked A from mockups in project files `sneak-attack/`). `src/lib/sneak.ts`: `sneakDice` (1d6, one more at every odd rogue level, only with the Sneak Attack feature), `sneakFor` (finesse or ranged
+  weapons, also hand-added attacks; not spells or followers). Under the damage the card asks "Sneak Attack?" with "Add 3d6"; the player decides, since the app can't see allies. Not offered with disadvantage or on a natural 1; a critical hit grows the dice by the
+  critical hits setting. Once a turn (`turn.sneak`); after that the line says so and has a New turn button. Cunning Strike (2024) giving up dice is not built.
 
 ## Backlog / ideas raised
 

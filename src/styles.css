@@ -418,7 +418,8 @@ button.accent { color: var(--accent); }
 .roll-opts { display: flex; flex-direction: column; gap: 6px; }
 .roll-opts .chip { text-align: left; }
 .roll-opts .chip small { opacity: .75; }
-.dmg-extra { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; }
+.dmg-sum { white-space: nowrap; }
+.dmg-extra { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 14px; }
 .mod-row select { width: auto; }
 .mod-row select:first-child { width: 100%; }
 .add-sheet .tag, .item-form .tag, .item .tag { border-radius: 99px; padding: 1px 8px; font-weight: 600; font-size: 12px; border-color: var(--line-strong); }

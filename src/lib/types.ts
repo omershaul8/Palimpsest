@@ -262,7 +262,9 @@ export interface Character {
     /** Arcane Apotheosis (2024 sorcerer 20): this turn's free Metamagic option is used. */
     freeMeta?: boolean;
     /** Psi Warrior: this turn's Psionic Strike is used. */
-    psiStrike?: boolean };
+    psiStrike?: boolean;
+    /** Rogue: this turn's Sneak Attack is used. */
+    sneak?: boolean };
   spellcasting: {
     ability: Ability | '';
     slots: Slot[]; // index 0 = 1st level … index 8 = 9th level
