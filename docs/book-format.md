@@ -5,7 +5,7 @@ This is how rules content is written in JSON, so that Palimpsest can import it a
 The quickest start is the template (Settings › Library › Get the template): a small made-up book with one of everything.
 
 - The kinds of element and their fields follow how the official books lay them out: classes, species, backgrounds, feats, spells and equipment in the *Player's Handbook*, magic items in the *Dungeon Master's Guide*, and stat blocks in the *Monster Manual*.
-- The examples use the free rules (SRD 5.1 and 5.2.1), because the full text of the books is copyrighted. Long texts are shortened here with "…". The full versions are in `example-database.json`.
+- The examples use the free rules (SRD 5.1 and 5.2.1), because the full text of the books is copyrighted. Long texts are shortened here with "…".
 
 ## 1. The whole file
 
@@ -439,7 +439,7 @@ For a feat with a set version, write `{ "feat": "magic-initiate", "list": "cleri
 }
 ```
 
-`level` is 0 for a cantrip. `classes` decides which spell lists it's on. Subclass spells are listed on the subclass, not here. Damage and saves are read from `text`, as the app does today.
+`level` is 0 for a cantrip. `classes` decides which spell lists it's on. Subclass spells are listed on the subclass, not here. The app reads damage and saves from `text`.
 
 ## 10. Items
 
@@ -579,16 +579,12 @@ These work by themselves once a book is switched on:
 - **Classes** to level 20 in the creator and in Level up: hit points, training, equipment, features, limited uses, choices, spell slots and spells, weapon masteries, multiclassing.
 - **Subclasses** in Level up, or in the creator when they come at level 1. They can belong to a built-in class or to one from another book.
 - **Species** with lineages, trait choices, resistances and spells at later levels, and **backgrounds** with their feat and equipment.
-- **Feats** where the rules offer them, with what they give and what they let you pick, what they need, and the scores they raise, also when a feat is picked inside another one.
+- **Feats** where the rules offer them, with what they give, the picks they ask for, their requirements and the scores they raise. This includes a feat picked inside another one.
 - **Bonuses that only count sometimes** (`"when"`): a switch on the Combat and Features pages adds them to the numbers while they apply. Resistances with `when` always show, with the condition next to them.
 - **Spells** on the lists of their classes, **items** with their bonuses, extra damage and charges, **creatures** as followers.
 - **Invocations** and **Metamagic** join the built-in ones. Other options are offered by the feature that names their `kind`.
 
-These are shown but not worked out, so set them by hand:
-
-- What a feature's text says but `gives` doesn't.
-
-The check screen points out most of these for each entry.
+If a feature's text says something that `gives` doesn't, the app shows it but doesn't work it out, so set it by hand. The check screen points out most of these for each entry.
 
 ## 14. How the app shows it by source
 

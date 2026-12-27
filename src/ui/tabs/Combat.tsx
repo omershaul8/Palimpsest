@@ -72,7 +72,7 @@ export function CombatTab({ c, edit }: TabProps) {
       {sometimes(c).length > 0 && (
         <Section title="Only sometimes">
           {sometimes(c).map((f) => <Sometimes key={f.id} f={f} edit={edit} />)}
-          <p className="hint">Tick one while it applies: its bonuses then count in your numbers.</p>
+          <p className="hint">Tick one while it applies to count its bonuses in your numbers.</p>
         </Section>
       )}
 

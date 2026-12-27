@@ -12,7 +12,7 @@ export function FreeRules() {
   const found = useMemo(() => searchSections(all, q), [all, q]);
   return (
     <>
-      <p className="hint">Built into the app, always on, and only to read.</p>
+      <p className="hint">These are built into the app and always on. You can read them here but not change them.</p>
       <div className="seg" role="group" aria-label="Rules">
         {(['2024', '2014'] as const).map((e) => <button key={e} type="button" aria-pressed={edition === e} className={edition === e ? 'on' : ''} onClick={() => setEdition(e)}>{e} rules</button>)}
       </div>

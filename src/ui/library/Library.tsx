@@ -41,7 +41,7 @@ export function Library({ onBack }: { onBack: () => void }) {
         {!kept && <p className="warn">This page can’t save to the browser here, so your books are gone when it closes.</p>}
         {view.name === 'shelf' || (view.name === 'book' && !book) ? (
           <>
-            <p className="hint">Books of your own content. Switched-on books appear everywhere in the app.</p>
+            <p className="hint">Books with your own content. The ones you switch on appear everywhere in the app.</p>
             {message && <p className="lib-said" role="status">{message}</p>}
             <ul className="shelf">
               <li>
@@ -63,7 +63,7 @@ export function Library({ onBack }: { onBack: () => void }) {
               <button type="button" className="ghost" onClick={() => show({ name: 'text', title: 'Template', text: template, file: 'tidewrack-coast.json', hint: 'A small made-up book with one filled-in example of everything. Change the words, then import it.' })}>Get the template</button>
               <button type="button" className="ghost" onClick={() => show({ name: 'text', title: 'Format guide', text: guide, file: 'book-format.md', hint: 'Explains every field of a book file.' })}>Format guide</button>
             </div>
-            <p className="hint">The template is a file with one filled-in example of everything. Copy an example, change the words, import it.</p>
+            <p className="hint">The template is a file with one filled-in example of everything. Copy an example, change the words and import the file.</p>
           </>
         ) : view.name === 'free' ? (
           <FreeRules />
@@ -168,7 +168,7 @@ function CheckView({ books, file, from, onFile, onCancel, onAdd }: { books: Book
                   <button type="button" className={replace.includes(b.id) ? '' : 'on'} onClick={() => setReplace(replace.filter((x) => x !== b.id))}>Add to it</button>
                   <button type="button" className={replace.includes(b.id) ? 'on' : ''} onClick={() => setReplace([...replace, b.id])}>Replace it</button>
                 </div>
-                <p className="hint">{replace.includes(b.id) ? 'Everything in the old book goes; only this file’s entries stay.' : 'New entries join it. Entries with the same id are updated.'}</p>
+                <p className="hint">{replace.includes(b.id) ? 'The old book’s entries are removed, and only the ones in this file stay.' : 'New entries join it. Entries with the same id are updated.'}</p>
               </div>
             )}
             <ul className="lib-list">
@@ -260,7 +260,7 @@ function BookView({ book, onSave, onDelete, onText }: { book: Book; onSave: (b: 
       {sure === 'book' ? (
         <section className="card">
           <b>Delete {book.name}?</b>
-          <p className="hint">Characters keep what they already have.{users.length ? ` ${users.join(' and ')} can’t level up without this book.` : ''} Switching the book off instead keeps it on the shelf.</p>
+          <p className="hint">Characters keep what they already have.{users.length ? ` ${users.join(' and ')} can’t level up without this book.` : ''} If you switch the book off instead, it stays on the shelf.</p>
           <div className="row"><button type="button" className="danger" onClick={onDelete}>Delete</button><button type="button" className="ghost" onClick={() => setSure(null)}>Keep</button></div>
         </section>
       ) : (

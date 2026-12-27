@@ -130,7 +130,7 @@ export function App() {
       )}
       <UpdateButton shown={shown === 'characters' || shown === 'settings'} />
       {!storageAvailable && shown === 'characters' && (
-        <p className="warn banner">Saving is off in this preview: changes last until the page closes. Use Settings › Backup to keep them.</p>
+        <p className="warn banner">This preview can’t save, so changes are lost when the page closes. To keep them, export a backup under Settings › Backup.</p>
       )}
       {shown === 'characters' && (
         <CharacterList characters={characters} onOpen={open} onSave={save} onCreate={startCreate} onBlank={blankSheet} draftName={wizard ? wizard.draft.name || 'Unnamed' : null} />

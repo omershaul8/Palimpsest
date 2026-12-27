@@ -61,7 +61,7 @@ export function ItemCard(props: {
           {study && (
             <div className="row wrap study">
               <button type="button" className={read ? 'ghost' : 'ghost accent'} onClick={props.onStudy}>{read ? 'Take it back' : `Study it: +2 ${study.name}`}</button>
-              <small className="muted">{read ? `Studied: +2 ${study.name} for good, also without the book.` : 'After 48 hours of study over 6 days.'}</small>
+              <small className="muted">{read ? `Studied. You keep the +2 ${study.name} even without the book.` : 'After 48 hours of study over 6 days.'}</small>
             </div>
           )}
         </ItemFacts>

@@ -62,7 +62,7 @@ function LockedFeatures({ c, edit }: Pick<TabProps, 'c' | 'edit'>) {
   const toggle = (id: string) => setOpen((o) => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   return (
     <Section title="Features and traits">
-      <p className="hint">Set by your class, species, background and feats. Tap a name to read it, a use to mark it spent; rests refill them.</p>
+      <p className="hint">Set by your class, species, background and feats. Tap a name to read it, or a use to mark it spent. Rests bring uses back.</p>
       {groupBySource(c.features).map(({ source, items }) => (
         <div key={source} className="feat-group">
           <h4 className="feat-source">{source}</h4>

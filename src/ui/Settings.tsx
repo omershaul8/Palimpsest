@@ -45,7 +45,7 @@ export function Settings(props: {
       const byId = new Map(characters.map((c) => [c.id, c]));
       for (const c of incoming) byId.set(c.id, c);
       onSave([...byId.values()]);
-      setMessage(`Imported ${incoming.length} character${incoming.length === 1 ? '' : 's'}. Ones with the same id were replaced.${read.length ? ` Library: ${read.map((b) => b.name).join(', ')}.` : ''}`);
+      setMessage(`Imported ${incoming.length} character${incoming.length === 1 ? '' : 's'}. Characters you already had were replaced by the ones in the backup.${read.length ? ` Library: ${read.map((b) => b.name).join(', ')}.` : ''}`);
       setImportText('');
     } catch (e) {
       setMessage(`Could not read that backup: ${(e as Error).message}`);
@@ -112,7 +112,7 @@ export function Settings(props: {
 
       <section className="card">
         <h3>Library</h3>
-        <p className="hint">Import books with your own classes, species, spells, items and more, next to the free rules.</p>
+        <p className="hint">Import books with your own classes, species, spells, items and more, to use alongside the free rules.</p>
         {books.length > 0 && <p>{books.map((b) => `${b.name}${b.on ? '' : ' (off)'}`).join(', ')} <span className="muted">· {books.reduce((n, b) => n + bookEntries(b).reduce((m, x) => m + x.list.length, 0), 0)} entries</span></p>}
         <div className="row"><button type="button" onClick={props.onLibrary}>Open the library</button></div>
       </section>

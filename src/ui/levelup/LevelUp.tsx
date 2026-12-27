@@ -353,7 +353,7 @@ function Review({ c, d }: StepProps) {
           </div>
         ))}
       </section>
-      <p className="hint">After leveling, the Level up menu on the sheet offers “Undo” until you level again.</p>
+      <p className="hint">You can undo this from the Level up menu on the sheet until you level up again.</p>
       <p className="hint credit">{SRD_CREDIT}</p>
     </div>
   );

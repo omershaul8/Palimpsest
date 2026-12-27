@@ -536,7 +536,7 @@ function HirelingForm({ onAdd }: { onAdd: (f: Follower) => void }) {
   const [pay, setPay] = useState('');
   return (
     <div className="ally-form">
-      <p className="hint">Hirelings have no stat block: just who they are, their job and their pay. Need stats? Add them as a creature (Guard, Scout, Commoner…) instead.</p>
+      <p className="hint">A hireling has a name, a job and pay, but no stat block. If you need stats, add a creature instead (Guard, Scout, Commoner…).</p>
       <label className="field"><span>Name</span><TextInput label="Name" value={name} onChange={setName} placeholder="Bram" /></label>
       <label className="field"><span>Job</span><TextInput label="Job" value={role} onChange={setRole} placeholder="Torchbearer, guard, porter…" /></label>
       <label className="field"><span>Pay</span><TextInput label="Pay" value={pay} onChange={setPay} placeholder="2 sp/day" /></label>
@@ -559,7 +559,7 @@ function EmptyAllies({ onAdd }: { onAdd: () => void }) {
       <p className="allies-empty-title">No companions yet</p>
       <p className="hint center-text">Familiars, steeds, summoned spirits, beasts and hirelings who travel with you.</p>
       <button type="button" className="primary allies-empty-add" onClick={onAdd}>+ Add a follower</button>
-      <p className="hint center-text small">From a spell, any SRD creature, or one of your own.</p>
+      <p className="hint center-text small">Add one from a spell, pick any SRD creature, or make your own.</p>
     </div>
   );
 }

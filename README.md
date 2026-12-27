@@ -14,7 +14,7 @@ npm run build:artifact   # one-file build in dist/palimpsest-artifact.html
 
 ## Rules content
 
-The character creator ships the free D&D rules content from the System Reference Document 5.1 (2014 rules) and 5.2
+The character creator comes with the free D&D rules content from the System Reference Document 5.1 (2014 rules) and 5.2
 (2024 rules) by Wizards of the Coast LLC, licensed under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/).
 `src/data/srd-*.json` is generated from the [5e-bits/5e-database](https://github.com/5e-bits/5e-database) project (MIT):
 

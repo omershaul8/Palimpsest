@@ -16,7 +16,7 @@ Kept so a new session can continue without the full history. Update **Current st
 
 ## Product
 
-A **D&D character tracking web app** (browser only). Features not planned yet. Scaffold only (same toolchain as battlegrounds: Vite 5, React 18, TypeScript, Vitest, one-file
+A **D&D character tracking web app** (browser only). The toolchain is the same as in battlegrounds (Vite 5, React 18, TypeScript, Vitest, one-file
 artifact build, Pages workflow, version = commit count).
 
 ## Current state
@@ -505,6 +505,7 @@ artifact build, Pages workflow, version = commit count).
 - v1.167: install texts from Omer's summary file: "iPhone" is written normally in the card's title (no small caps), Safari's menu icon has a shorter last line, plainer hints, and the note says "Install Palimpsest". The closing line says the characters are still in Safari and should be moved soon:
   Safari can delete a site's data after 7 days of browsing without a tap on it (MDN), so don't write that they stay there for good.
 - v1.168: the humanizer skill (blader/humanizer 5.0.2, MIT, copied unchanged) is in `.claude/skills/humanizer/`, so every session on this repo can use it (Omer). Nothing in the app changed.
+- v1.169: the humanizer skill run over the app's texts, the README and `docs/book-format.md` (Omer). About 20 stiff or clipped sentences reworded; rules text, licences and this file's version notes were left alone. The format guide no longer points to `example-database.json`, which isn't in the repo.
 
 ## Backlog / ideas raised
 

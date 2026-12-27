@@ -209,7 +209,7 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
 
       <div className="form-sec">
         <h4>Bonuses to your character</h4>
-        <p className="hint">Count while the item is equipped{it.requiresAttunement ? ' and you are attuned' : ''}.</p>
+        <p className="hint">These count while the item is equipped{it.requiresAttunement ? ' and you are attuned' : ''}.</p>
         {(it.modifiers ?? []).map((m, i) => (
           <div key={i} className="mod-row">
             <select aria-label="What it changes" value={m.target} onChange={(e) => setMod(i, { target: e.target.value, max: undefined, if: undefined, weapons: undefined, set: e.target.value.startsWith('score:') ? m.set : undefined, ...(hasNoAmount(e.target.value) ? { amount: 0 } : m.amount === 0 ? { amount: 1 } : {}) })}>
@@ -235,7 +235,7 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
       {(HIT_KINDS.includes(it.kind ?? 'gear') || it.onHit?.length) ? (
         <div className="form-sec">
           <h4>Extra damage on a hit</h4>
-          <p className="hint">{it.kind === 'weapon' ? 'Rolled with this weapon’s damage.' : it.kind === 'ammunition' ? 'Offered when you attack with a weapon that shoots it. One piece is used.' : 'Counts for any weapon while the item is equipped.'}</p>
+          <p className="hint">{it.kind === 'weapon' ? 'Rolled with this weapon’s damage.' : it.kind === 'ammunition' ? 'You can add it when you attack with a weapon that shoots it, which uses up one piece.' : 'Counts for any weapon while the item is equipped.'}</p>
           {(it.onHit ?? []).map((o, i) => (
             <div key={i} className="hit-row">
               <div className="grid3">

@@ -204,7 +204,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
             })()}
           </div>
         ))}
-        <p className="hint">Tap a spell for its card. The checkbox marks it prepared. Tap C to concentrate on a spell, ✦ cast to cast it. R = ritual.</p>
+        <p className="hint">Tap a spell for its card. The checkbox marks it prepared. Tap C to concentrate on a spell, or ✦ cast to cast it. R marks a ritual.</p>
       </Section>
       {open && (
         <SpellCard
