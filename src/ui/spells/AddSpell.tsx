@@ -56,8 +56,8 @@ export function AddSpellSheet(props: { c: Character; onPick: (srdId: string) => 
                 <button type="button" className={known ? 'cat-row known' : 'cat-row'} aria-haspopup="dialog" onClick={() => setViewing(s)}>
                   <span className="grow"><span className="cat-name">{s.name}</span><small>{spellLine(s, c.edition)} · {shortTime(s.castingTime)} · {s.range}</small></span>
                   <BookTag book={s.book} />
-                  {s.concentration && <span className="tag" title="Concentration">C</span>}
-                  {s.ritual && <span className="tag" title="Ritual">R</span>}
+                  {s.concentration && <span className="tag mark" title="Concentration">C</span>}
+                  {s.ritual && <span className="tag mark" title="Ritual">R</span>}
                   {known && <span className="tag teal">Known</span>}
                 </button>
               </li>

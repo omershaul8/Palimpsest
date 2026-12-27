@@ -529,6 +529,7 @@ artifact build, Pages workflow, version = commit count).
   critical hits setting. Once a turn (`turn.sneak`); after that the line says so and has a New turn button.
 - v1.179: Cunning Strike on the roll card (Omer: yes to the mockup in project files `sneak-attack/cunning-strike/`). `strikesOf` in sneak.ts: Poison, Trip, Withdraw (rogue 5), Daze, Obscure, Knock Out (14), the Thief's Stealth Attack, and effects of book
   subclasses, read from their text ("Name (Cost: 1d6). …"). Chips under "Sneak Attack?" lower the dice on the button (`sneakLeft`); one effect, two from level 11 (`strikeMax`), a pick without room replaces the earliest. After adding, the card says what each does, with the save DC. The app doesn't roll the target's save.
+- v1.180: the C and R marks on spell rows (`.tag.mark`) are one size, also in Add spell (Omer's screenshot: C was larger, since it is a button). C no longer grows while concentrating; it is only filled.
 
 ## Backlog / ideas raised
 

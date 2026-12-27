@@ -186,10 +186,10 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
                   {s.name}{s.castingTime && <small className="muted"> · {shortTime(s.castingTime)}</small>}
                 </button>
                 {s.concentration && (
-                  <button type="button" className={conc === s.name ? 'tag conc-tag on' : 'tag conc-tag'} aria-pressed={conc === s.name}
-                    title={conc === s.name ? 'Concentrating' : 'Concentrate on this spell'} onClick={() => concentrate(s.name)}>{conc === s.name ? 'C ◉' : 'C'}</button>
+                  <button type="button" className={conc === s.name ? 'tag mark conc-tag on' : 'tag mark conc-tag'} aria-pressed={conc === s.name}
+                    title={conc === s.name ? 'Concentrating' : 'Concentrate on this spell'} onClick={() => concentrate(s.name)}>C</button>
                 )}
-                {s.ritual && <span className="tag" title="Ritual">R</span>}
+                {s.ritual && <span className="tag mark" title="Ritual">R</span>}
                 <button type="button" className="cast-word" aria-expanded={castId === s.id} onClick={() => setCastId(castId === s.id ? null : s.id)}>✦ cast</button>
               </div>
               {castId === s.id && (
