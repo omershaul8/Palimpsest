@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { newId } from '../../lib/character';
 import { SRD } from '../../lib/srd';
 import { RollButton, useDice } from '../dice/Dice';
-import { canPair } from '../../lib/hands';
+import { canPair, notEquipped } from '../../lib/hands';
 import { Hands } from './Hands';
 import { ABILITIES, attackDamage, attackToHit, MASTERIES_2024, signed } from '../../lib/rules';
 import type { Ability, Attack, Character, Feature, Item } from '../../lib/types';
 import { Check, NumInput, Section, TextInput } from '../fields';
 import type { TabProps } from '../types';
 import { sometimes } from '../../lib/effects';
-import { modText, onHitText } from '../../lib/items';
+import { itemTitle, modText, onHitText } from '../../lib/items';
 import { steadyExtra } from '../../lib/situations';
 import { Popover } from '../Popover';
 import { addHandDefense, DEFENSE_KINDS, defenseList, defenseNotes, removeHandDefense, type DefenseEntry, type DefenseKind } from '../../lib/defenses';
@@ -17,6 +17,7 @@ import { addHandDefense, DEFENSE_KINDS, defenseList, defenseNotes, removeHandDef
 
 export function CombatTab({ c, edit, replace }: TabProps) {
   const is2024 = c.edition === '2024';
+  const putAway = notEquipped(c);
   // A new attack lands at the end of the list, which can be below the screen: bring it into view.
   const list = useRef<HTMLDivElement>(null);
   const count = useRef(c.attacks.length);
@@ -36,6 +37,7 @@ export function CombatTab({ c, edit, replace }: TabProps) {
         <div className="attack-list" ref={list}>
         {c.attacks.map((a, i) => {
           const item = a.itemId ? c.items.find((x) => x.id === a.itemId) : undefined;
+          if (item && putAway.includes(item)) return null;
           return item?.weapon ? <WeaponAttack key={a.id} c={c} a={a} item={item} i={i} edit={edit} /> : (
           <div key={a.id} className="attack">
             <div className="attack-top">
@@ -64,6 +66,7 @@ export function CombatTab({ c, edit, replace }: TabProps) {
           );
         })}
         </div>
+        {putAway.length > 0 && <p className="hint">Not equipped: {putAway.map(itemTitle).join(', ')}. Tick a weapon in the Bag to see its attack here.</p>}
         {is2024 && c.locked && c.masteries && <p className="hint">Weapon masteries: {c.masteries}</p>}
         {is2024 && !c.locked && (
           <label className="field"><span>Weapon masteries unlocked</span>

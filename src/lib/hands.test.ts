@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newCharacter } from './character';
-import { canPair, extraAttack, held, holdMain, holdOff, noExtraWhy, offChoices, takeUp } from './hands';
+import { canPair, extraAttack, held, holdMain, holdOff, noExtraWhy, notEquipped, offChoices, takeUp } from './hands';
 import { addSrdItem } from './items';
 import { SRD } from './srd';
 import type { Character, Edition } from './types';
@@ -94,6 +94,13 @@ describe('off hand', () => {
     expect(takeUp(c, id(c, 'Longbow'))).toBeNull();
     const none = { ...c, items: c.items.map((i) => ({ ...i, equipped: false })) };
     expect([now(none), noExtraWhy(none)]).toEqual([[undefined, undefined], 'Choose the weapons you hold to see the extra attack.']);
+  });
+
+  it('lists the weapons whose attacks Combat leaves out', () => {
+    const c = hero(['Shortsword', 'Dagger', 'Longbow', 'Shield']);
+    expect(notEquipped(c)).toEqual([]);
+    expect(notEquipped(holdOff(c, id(c, 'Dagger'))).map((i) => i.name)).toEqual(['Longbow']);
+    expect(notEquipped(holdMain(c, id(c, 'Longbow'))).map((i) => i.name)).toEqual(['Shortsword', 'Dagger']);
   });
 
   it('holds two of a stack, and lets go of what is gone', () => {

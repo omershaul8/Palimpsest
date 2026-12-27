@@ -23,6 +23,9 @@ export function pairKind(c: Character, main: Item, off: Item): 'light' | 'feat' 
 
 const carried = (c: Character): Item[] => c.items.filter((i) => i.weapon && i.qty > 0 && c.attacks.some((a) => a.itemId === i.id));
 
+/** Weapons in the bag that aren't equipped, so Combat leaves their attacks out. Attacks added by hand always show. */
+export const notEquipped = (c: Character): Item[] => carried(c).filter((i) => !i.equipped);
+
 function firstPair(c: Character, all: Item[]): [Item, Item] | null {
   // Two different weapons before a stack of the same one.
   for (const same of [false, true]) for (const a of all) for (const b of all) if ((a.id === b.id) === same && pairKind(c, a, b)) return [a, b];

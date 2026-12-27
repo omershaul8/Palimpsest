@@ -517,6 +517,7 @@ artifact build, Pages workflow, version = commit count).
 - v1.173: the hands and the Bag's equipped ticks always agree (Omer). Only equipped weapons can be in a hand (`held`); choosing in the boxes ticks what is held and unticks every other weapon and shield; once the hands were chosen, ticking a weapon or shield in the Bag puts it in a hand
   (`takeUp`: a free hand first, else it changes places), and unticking empties that hand.
 - v1.174: the Bag page comes before Combat (Omer): Abilities, Bag, Combat, Spells, Features, Allies, Notes, in both looks. The order is the `TABS` list in `Sheet.tsx`; page numbers, Contents, swiping and the tab bar all follow it.
+- v1.175: Combat lists the attacks of equipped weapons only (Omer), plus attacks added by hand; a line under the list names the weapons that aren't equipped (`notEquipped` in hands.ts). The attacks themselves stay in `Character.attacks`, so STR/DEX and Proficient choices are kept.
 
 ## Backlog / ideas raised
 
