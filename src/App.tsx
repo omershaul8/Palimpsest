@@ -12,6 +12,7 @@ import { Sheet } from './ui/Sheet';
 import { APP_VERSION } from './version';
 import { InkFilters } from './ui/Pages';
 import { Splash } from './ui/Splash';
+import { InstallNote } from './ui/InstallNote';
 import { UpdateButton } from './ui/update';
 import { CloudQuestions, CloudSeal } from './ui/cloud/CloudBits';
 import { useCloud } from './ui/cloud/useCloud';
@@ -134,6 +135,7 @@ export function App() {
       {shown === 'characters' && (
         <CharacterList characters={characters} onOpen={open} onSave={save} onCreate={startCreate} onBlank={blankSheet} draftName={wizard ? wizard.draft.name || 'Unnamed' : null} />
       )}
+      {shown === 'characters' && <InstallNote />}
       {shown === 'create' && wizard && (
         <Wizard
           draft={wizard.draft}

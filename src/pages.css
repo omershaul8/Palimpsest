@@ -890,3 +890,11 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 :root[data-look='pages'] .update-btn b { font-weight: 400; color: var(--accent); }
 :root[data-look='pages'] .app:has(.update-btn) .table-hint { display: none; }
 :root[data-look='pages'] .app:has(.update-btn) .tomes { --tome-w: min(calc((100% - 18px) / 2), max(118px, calc((var(--app-h, 100dvh) - 326px - var(--leaf-t) - var(--safe-b)) * .375))); }
+
+/* v1.165: the install note, a slip of parchment on the table */
+:root[data-look='pages'] .install-note { color: #3a2411; font: 17px/1.25 var(--text); background: linear-gradient(#f3e6c6, #dcc79a); border: 0; border-radius: 4px; box-shadow: 0 6px 18px rgb(0 0 0 / .65), inset 0 0 0 1px rgb(142 27 18 / .35), inset 0 0 0 5px transparent, inset 0 0 0 6px rgb(142 27 18 / .25); }
+:root[data-look='pages'] .install-note small { font: italic 15px/1.25 var(--text); color: #6b4a28; }
+:root[data-look='pages'] .install-note .install-go, :root[data-look='pages'] .install-note .install-go:is(:hover, :focus, :active) { background-color: #8e1b12; color: #fbeed0; border: 0; border-radius: 3px; font: italic 18px var(--text); box-shadow: 0 2px 4px rgb(0 0 0 / .35); }
+:root[data-look='pages'] .install-note .install-x, :root[data-look='pages'] .install-note .install-x:is(:hover, :focus, :active) { color: #6b4a28; }
+:root[data-look='pages'] .app:has(> .install-note)::after { height: calc(122px + var(--safe-b)); }
+@media (max-width: 350px) { :root[data-look='pages'] .app:has(> .install-note)::after { height: calc(140px + var(--safe-b)); } }

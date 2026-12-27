@@ -1277,3 +1277,14 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
 
 /* v1.164: a newer version is on the site */
 .update-btn { display: block; width: fit-content; max-width: calc(100% - 32px); min-height: 44px; margin: 8px auto 0; padding: 8px 18px; border-radius: 999px; background: var(--accent-soft); border: 1px solid rgb(var(--accent-rgb) / .6); color: var(--accent-line); }
+
+/* ---- Install note at the foot of the characters page (Omer's pick C from install-button/) ---- */
+.install-note { position: fixed; z-index: 4; left: 50%; bottom: calc(12px + var(--safe-b)); transform: translateX(-50%); width: min(420px, calc(100% - 24px)); box-sizing: border-box; display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: center; padding: 14px; background: #131b2d; border: 1px solid rgb(var(--accent-rgb) / .45); border-radius: 18px; box-shadow: 0 8px 24px rgb(0 0 0 / .6); line-height: 1.25; }
+.install-note img { display: block; border-radius: 12px; }
+.install-note b { display: block; padding-right: 4px; }
+.install-note small { display: block; margin-top: 3px; color: var(--muted); font-size: 13px; }
+.install-note .install-go, .install-note .install-go:is(:hover, :focus, :active) { min-height: 44px; margin: 22px 0 0; padding: 0 16px; background-color: var(--accent); color: #06241f; border: 0; border-radius: 999px; font-weight: 600; }
+.install-note .install-x, .install-note .install-x:is(:hover, :focus, :active) { position: absolute; top: 0; right: 0; width: 44px; height: 36px; min-height: 0; padding: 0; background: none; border: 0; box-shadow: none; color: var(--muted); font-size: 20px; line-height: 1; }
+/* Room to scroll the page's last button out from under it. */
+.app:has(> .install-note):not(:has(> .wizard))::after { height: calc(128px + var(--safe-b)); }
+@media (max-width: 350px) { .app:has(> .install-note):not(:has(> .wizard))::after { height: calc(146px + var(--safe-b)); } }

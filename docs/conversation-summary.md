@@ -498,6 +498,8 @@ artifact build, Pages workflow, version = commit count).
   `application/octet-stream` opens Android's file screen, without asking for the camera (read in Chromium's SelectFileDialog.java; not tried on a phone or in Samsung Internet). `PickFromFiles` in Portrait.tsx; `withKind` fills in a missing file kind.
 - v1.164: "New version · Update to v1.N" button (Omer) under the title on the characters page and in Settings, website only. `src/ui/update.tsx` looks at `version.json` when the app opens, comes back to the front and every 15 minutes, and shows the button once the new
   page itself is there too; a tap loads the page again. Its look at the page uses `?look=…`, which `public/sw.js` leaves alone: a new page saved before its script would break opening offline. Not shown on a sheet or in the creator, so nothing half-typed is lost.
+- v1.165: install note at the foot of the characters page (Omer chose C from mockups in project files `install-button/`; × hides it). `src/ui/InstallNote.tsx`: Install asks the browser's own question, or shows the steps where there is none; hidden for good
+  after × or installing (localStorage `palimpsest.installNote.v1`), never in the installed app, the preview, or a computer's browser that can't be asked. Settings keeps its own install button. The page gets extra room at the end so nothing stays under the note.
 
 ## Backlog / ideas raised
 
