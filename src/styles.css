@@ -1286,8 +1286,8 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
 .install-note .install-go, .install-note .install-go:is(:hover, :focus, :active) { min-height: 44px; margin: 22px 0 0; padding: 0 16px; background-color: var(--accent); color: #06241f; border: 0; border-radius: 999px; font-weight: 600; }
 .install-note .install-x, .install-note .install-x:is(:hover, :focus, :active) { position: absolute; top: 0; right: 0; width: 44px; height: 36px; min-height: 0; padding: 0; background: none; border: 0; box-shadow: none; color: var(--muted); font-size: 20px; line-height: 1; }
 /* Room to scroll the page's last button out from under it. */
-.app:has(> .install-note):not(:has(> .wizard))::after { height: calc(128px + var(--safe-b)); }
-@media (max-width: 350px) { .app:has(> .install-note):not(:has(> .wizard))::after { height: calc(146px + var(--safe-b)); } }
+.app:has(> .install-note):not(:has(> .wizard))::after { height: calc(146px + var(--safe-b)); }
+@media (max-width: 350px) { .app:has(> .install-note):not(:has(> .wizard))::after { height: calc(166px + var(--safe-b)); } }
 
 /* Install steps on one card (Omer's pick A from install-button/steps/) */
 .install-steps ol { list-style: none; margin: 4px 0 0; padding: 0; counter-reset: step; }
@@ -1297,6 +1297,6 @@ body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
 .install-steps svg { box-sizing: border-box; width: 42px; height: 42px; padding: 8px; border-radius: 8px; background: rgb(var(--accent-rgb) / .12); color: var(--accent-line); }
 .install-steps b { color: var(--accent-line); font-weight: 600; }
 .install-steps small { display: block; color: var(--muted); font-size: 13px; }
-.install-steps h4 { margin: 10px 0 0; }
+.install-steps h4 { margin: 10px 0 0; text-transform: none; }
 .install-steps .hint { margin: 8px 0 0; }
 .info-pop:has(.install-steps) { max-height: calc(var(--app-h, 100vh) - 20px); }

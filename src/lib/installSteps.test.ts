@@ -22,7 +22,7 @@ describe('install steps', () => {
     expect(title(mac('Version/27.0 Safari/605.1.15'), 5)).toBe('iPad · Safari');
   });
   it('starts with the three lines in the new Safari, and with Share in older ones', () => {
-    expect(installGuide(phone('Version/27.0')).steps[0].icon).toBe('lines');
+    expect(installGuide(phone('Version/27.0')).steps[0].icon).toBe('page');
     expect(installGuide(phone('Version/26.1')).steps[0].icon).toBe('share');
     expect(installGuide(phone('Version/18.5')).steps[0].hint).toBeUndefined();
   });
@@ -32,8 +32,10 @@ describe('install steps', () => {
     expect(installGuide('Mozilla/5.0 (X11; Linux x86_64; rv:145.0) Gecko/20100101 Firefox/145.0').elsewhere).toBe(true);
     expect(installGuide(droid('Chrome/143.0')).elsewhere).toBeUndefined();
   });
-  it('warns that the app starts empty on Apple devices only', () => {
-    expect(installGuide(phone('Version/27.0')).startsEmpty).toBe(true);
+  it('says where the characters stay, on Apple devices only', () => {
+    expect(installGuide(phone('Version/27.0')).startsEmpty).toBe('Safari');
+    expect(installGuide(phone('CriOS/143.0')).startsEmpty).toBe('Chrome');
+    expect(installGuide(phone('EdgiOS/143.0')).startsEmpty).toBe('Edge');
     expect(installGuide(droid('Chrome/143.0')).startsEmpty).toBeUndefined();
   });
 });

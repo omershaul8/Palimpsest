@@ -896,11 +896,13 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 :root[data-look='pages'] .install-note small { font: italic 15px/1.25 var(--text); color: #6b4a28; }
 :root[data-look='pages'] .install-note .install-go, :root[data-look='pages'] .install-note .install-go:is(:hover, :focus, :active) { background-color: #8e1b12; color: #fbeed0; border: 0; border-radius: 3px; font: italic 18px var(--text); box-shadow: 0 2px 4px rgb(0 0 0 / .35); }
 :root[data-look='pages'] .install-note .install-x, :root[data-look='pages'] .install-note .install-x:is(:hover, :focus, :active) { color: #6b4a28; }
-:root[data-look='pages'] .app:has(> .install-note)::after { height: calc(122px + var(--safe-b)); }
-@media (max-width: 350px) { :root[data-look='pages'] .app:has(> .install-note)::after { height: calc(140px + var(--safe-b)); } }
+:root[data-look='pages'] .app:has(> .install-note)::after { height: calc(142px + var(--safe-b)); }
+@media (max-width: 350px) { :root[data-look='pages'] .app:has(> .install-note)::after { height: calc(162px + var(--safe-b)); } }
 :root[data-look='pages'] .install-steps li { font: 17px/1.25 var(--text); color: #3a2411; border-bottom: 1px dotted rgb(90 58 28 / .4); }
 :root[data-look='pages'] .install-steps li:last-child { border-bottom: 0; }
 :root[data-look='pages'] .install-steps li::before { font: 20px 'EB Garamond', var(--text); }
 :root[data-look='pages'] .install-steps svg { background: rgb(255 250 235 / .5); border: 1.4px solid rgb(58 36 17 / .65); color: #3a2411; }
 :root[data-look='pages'] .install-steps b { font-weight: 400; color: var(--accent); }
 :root[data-look='pages'] .install-steps small { font: italic 15px/1.25 var(--text); color: #6b4a28; }
+/* Plain letters: small caps turn "iPhone" into "IPhone" */
+:root[data-look='pages'] .info-pop:has(.install-steps) h3, :root[data-look='pages'] .install-steps h4 { font-family: var(--text); }

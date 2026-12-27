@@ -502,6 +502,8 @@ artifact build, Pages workflow, version = commit count).
   after × or installing (localStorage `palimpsest.installNote.v1`), never in the installed app, the preview, or a computer's browser that can't be asked. Settings keeps its own install button. The page gets extra room at the end so nothing stays under the note.
 - v1.166: install steps on one card (Omer chose A from mockups in project files `install-button/steps/`): where the browser can't be asked to install, or asking fails, Install opens a numbered list with a drawing of each button to look for. `src/lib/installSteps.ts`
   (`installGuide`) picks the steps by browser: Safari 27, 26 and older, Chrome/Firefox/Edge on iPhone, Samsung Internet, Chrome and Firefox on Android, pages opened inside another app, and computers. Also shown in Settings. The steps come from help pages (December 2026), not tried on phones.
+- v1.167: install texts from Omer's summary file: "iPhone" is written normally in the card's title (no small caps), Safari's menu icon has a shorter last line, plainer hints, and the note says "Install Palimpsest". The closing line says the characters are still in Safari and should be moved soon:
+  Safari can delete a site's data after 7 days of browsing without a tap on it (MDN), so don't write that they stay there for good.
 
 ## Backlog / ideas raised
 

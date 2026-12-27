@@ -11,6 +11,7 @@ const onPhone = window.matchMedia('(pointer: coarse)').matches;
 
 /** Drawn like the buttons to look for. */
 const DRAWN: Record<StepIcon, string> = {
+  page: 'M4 7h16M4 12h16M4 17h11', // Safari's page menu: the last line is shorter
   lines: 'M4 7h16M4 12h16M4 17h16',
   dots: 'M12 5h.01M12 12h.01M12 19h.01',
   share: 'M12 3v12M8 6.500l4-3.500 4 3.500M8 10H5v11h14V10h-3',
@@ -36,7 +37,13 @@ export function InstallSteps({ heading }: { heading?: boolean }) {
           </li>
         ))}
       </ol>
-      {guide.startsEmpty && <p className="hint">The installed app starts empty. Bring your characters over with Google Drive or a backup.</p>}
+      {guide.startsEmpty && (
+        <p className="hint">
+          The installed app starts empty. Your characters are still in {guide.startsEmpty}. Move them soon with Google Drive or a backup
+          {/* Safari clears a site's data after 7 days of browsing without a tap on it (MDN, storage eviction). */}
+          {guide.startsEmpty === 'Safari' ? ', because Safari can delete them after a week without a visit.' : '.'}
+        </p>
+      )}
     </div>
   );
 }
@@ -55,7 +62,7 @@ export function InstallNote() {
     <>
       <aside className="install-note" aria-label="Install Palimpsest">
         <img src="./icons/icon-192.png" alt="" width={52} height={52} />
-        <div><b>Palimpsest as an app</b><small>Its own icon, opens like any other app</small></div>
+        <div><b>Install Palimpsest</b><small>Add it to your {onPhone ? 'Home Screen' : 'computer'} and open it like any other app.</small></div>
         <button type="button" className="install-go" onClick={() => void go()}>Install</button>
         <button type="button" className="install-x" aria-label="Hide this note" onClick={hide}>×</button>
       </aside>

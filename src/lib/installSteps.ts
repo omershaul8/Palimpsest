@@ -1,12 +1,12 @@
 /** How to put the site on the home screen by hand, per browser. Checked against the browsers' help pages in December 2026; their menus move, so look again when a step no longer fits. */
-export type StepIcon = 'lines' | 'dots' | 'share' | 'more' | 'plus' | 'install' | 'home' | 'open' | 'done';
+export type StepIcon = 'page' | 'lines' | 'dots' | 'share' | 'more' | 'plus' | 'install' | 'home' | 'open' | 'done';
 /** Words between stars are the button's own name. */
 export interface InstallStep { icon: StepIcon; text: string; hint?: string }
 export interface InstallGuide {
   title: string;
   steps: InstallStep[];
-  /** The installed app has its own storage, so the characters don't come along. */
-  startsEmpty?: boolean;
+  /** The installed app has its own storage, so the characters don't come along: the browser they stay in. */
+  startsEmpty?: 'Safari' | 'Chrome' | 'Firefox' | 'Edge';
   /** This browser can't install at all; the steps say where to go instead. */
   elsewhere?: boolean;
 }
@@ -33,19 +33,20 @@ const IN_APP = /FBAN|FBAV|Instagram|Line\/|; wv\)/;
 
 function apple(agent: string, device: 'iPhone' | 'iPad'): InstallGuide {
   if (IN_APP.test(agent)) return inside('open', 'Safari');
-  if (/CriOS/.test(agent)) return { title: `${device} · Chrome`, startsEmpty: true, steps: [{ icon: 'share', text: 'Tap *Share* in the address bar' }, MORE, HOME, ADD] };
+  if (/CriOS/.test(agent)) return { title: `${device} · Chrome`, startsEmpty: 'Chrome', steps: [{ icon: 'share', text: 'Tap *Share* in the address bar' }, MORE, HOME, ADD] };
   if (/FxiOS|EdgiOS/.test(agent)) {
-    return { title: `${device} · ${/FxiOS/.test(agent) ? 'Firefox' : 'Edge'}`, startsEmpty: true, steps: [{ icon: 'lines', text: 'Open the *menu* in the toolbar' }, { icon: 'share', text: 'Tap *Share*' }, MORE, HOME, ADD] };
+    const browser = /FxiOS/.test(agent) ? 'Firefox' : 'Edge';
+    return { title: `${device} · ${browser}`, startsEmpty: browser, steps: [{ icon: 'lines', text: 'Open the *menu* in the toolbar' }, { icon: 'share', text: 'Tap *Share*' }, MORE, HOME, ADD] };
   }
   const version = Number(/Version\/(\d+)/.exec(agent)?.[1] ?? 0);
   if (device === 'iPhone' && version >= 27) {
-    return { title: 'iPhone · Safari', startsEmpty: true, steps: [
-      { icon: 'lines', text: 'Tap the *three lines* at the left of the address bar', hint: 'Not there? Tap the address once.' },
+    return { title: 'iPhone · Safari', startsEmpty: 'Safari', steps: [
+      { icon: 'page', text: 'Tap the *three lines* at the left of the address bar', hint: 'If you don’t see them, tap the address once.' },
       { icon: 'share', text: 'Tap *Share*' }, { icon: 'more', text: 'Tap *View More*' }, HOME, WEB_APP,
     ] };
   }
-  return { title: `${device} · Safari`, startsEmpty: true, steps: [
-    { icon: 'share', text: 'Tap *Share*', ...(version >= 26 && { hint: 'Not there? Open the menu by the address first.' }) },
+  return { title: `${device} · Safari`, startsEmpty: 'Safari', steps: [
+    { icon: 'share', text: 'Tap *Share*', ...(version >= 26 && { hint: 'If you don’t see it, open the menu by the address first.' }) },
     version >= 26 ? MORE : { icon: 'more', text: 'Scroll down' }, HOME, version >= 26 ? WEB_APP : ADD,
   ] };
 }
@@ -71,5 +72,5 @@ function computer(agent: string): InstallGuide {
   if (/Firefox/.test(agent)) return { title: 'Firefox on a computer', elsewhere: true, steps: [{ icon: 'open', text: 'Open this page in *Chrome* or *Edge*' }, { icon: 'install', text: 'Click *Install* there' }] };
   if (/Edg\//.test(agent)) return { title: 'Edge', steps: [{ icon: 'dots', text: 'Click the *three dots* at the top right' }, { icon: 'more', text: 'Choose *More tools*, then *Apps*' }, { icon: 'install', text: 'Click *Install this site as an app*' }] };
   if (/Chrome\//.test(agent)) return { title: 'Chrome', steps: [{ icon: 'dots', text: 'Click the *three dots* at the top right' }, { icon: 'share', text: 'Choose *Cast, save, and share*' }, { icon: 'install', text: 'Click *Install page as app*' }] };
-  return { title: 'Mac · Safari', startsEmpty: true, steps: [{ icon: 'lines', text: 'Open the *File* menu at the top of the screen' }, { icon: 'plus', text: 'Choose *Add to Dock*', hint: 'Needs macOS 14 or newer.' }, { icon: 'done', text: 'Click *Add*' }] };
+  return { title: 'Mac · Safari', startsEmpty: 'Safari', steps: [{ icon: 'lines', text: 'Open the *File* menu at the top of the screen' }, { icon: 'plus', text: 'Choose *Add to Dock*', hint: 'Needs macOS 14 or newer.' }, { icon: 'done', text: 'Click *Add*' }] };
 }
