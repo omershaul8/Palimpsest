@@ -118,7 +118,7 @@ function compileEdition(edition: Edition, books: Book[], tell: Note): { srd: Srd
     const x = namedOf(o, e, kind);
     const picks = depth < 3 ? askedOf([picksOf(o, 1, e, kind)]) : undefined;
     const needs = needsOf(o.requires, kind);
-    return { ...x, desc: (n ? `Prerequisite: ${n}.\n` : '') + x.desc, ...(picks ? { picks } : {}), ...(o.abilityIncrease ? { raise: raiseOf(o) } : {}), ...(needs.length ? { needs } : {}) };
+    return { ...x, book: e.book, desc: (n ? `Prerequisite: ${n}.\n` : '') + x.desc, ...(picks ? { picks } : {}), ...(o.abilityIncrease ? { raise: raiseOf(o) } : {}), ...(needs.length ? { needs } : {}) };
   }
   const raiseOf = (r: Raw): Required<FeatRaise> => {
     const inc = r.abilityIncrease as Raw | undefined;

@@ -1,6 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { newId } from '../../lib/character';
-import type { Recharge } from '../../lib/types';
+import { addFeat, customOf, newCustomFeat, removeFeat, saveCustomFeat, type CustomFeat } from '../../lib/addFeat';
+import { modText } from '../../lib/items';
+import type { Character, Feature, Recharge } from '../../lib/types';
+import { AddFeatSheet } from '../feats/AddFeat';
+import { FeatForm, RECHARGE } from '../feats/FeatForm';
 import { NumInput, Pips, Section, TextInput } from '../fields';
 import { MissedChoices } from '../MissedChoices';
 import type { TabProps } from '../types';
@@ -8,21 +12,66 @@ import { sometimes } from '../../lib/effects';
 import { CharacterSection } from './Abilities';
 import { Sometimes } from './Combat';
 
-const RECHARGE: Record<Recharge, string> = { short: 'Short rest', long: 'Long rest', dawn: 'Dawn' };
+type Replace = TabProps['replace'];
+/** The + Feat button's list and form. `form` is the feat being written, with its id when it is already on the sheet. */
+interface Adding { list: boolean; form: { feat: CustomFeat; id?: string } | null }
+const CLOSED: Adding = { list: false, form: null };
+
+function Feats({ c, replace, state, set }: { c: Character; replace: Replace; state: Adding; set: (s: Adding) => void }) {
+  const { list, form } = state;
+  // The new feat stands at the end of the page, so bring it into view.
+  const [fresh, setFresh] = useState('');
+  useEffect(() => { if (fresh) document.getElementById(`feat-${fresh}`)?.scrollIntoView({ block: 'center' }); }, [fresh]);
+  return (
+    <>
+      {list && (
+        <AddFeatSheet c={c} onClose={() => set(CLOSED)} onCustom={() => set({ list: false, form: { feat: newCustomFeat() } })}
+          onPick={(feat, picked) => { const id = newId(); replace(addFeat(c, feat, picked, id)); set(CLOSED); setFresh(id); }} />
+      )}
+      {form && (
+        <FeatForm initial={form.feat} isNew={!form.id} byHand={!c.locked} onClose={() => set({ list: !form.id, form: null })}
+          onSave={(x) => { const id = form.id ?? newId(); replace(saveCustomFeat(c, x, id)); set(CLOSED); setFresh(id); }} />
+      )}
+    </>
+  );
+}
+
+/** Under an added feat: what it changes, and buttons to edit it or take it off. */
+function AddedFeat({ f, c, replace, onEdit }: { f: Feature; c: Character; replace: Replace; onEdit: () => void }) {
+  const [confirm, setConfirm] = useState(false);
+  const gives = [...Object.entries(f.raised ?? {}).map(([a, by]) => `+${by} ${a.toUpperCase()}`), ...(f.modifiers ?? []).map(modText)];
+  return (
+    <div className="feat-added">
+      {gives.length > 0 && <p className="hint">Gives {gives.join(', ')}{f.when ? ` (${f.when})` : ''}.</p>}
+      {confirm ? (
+        <div className="row small"><span className="grow">Remove this feat?</span>
+          <button type="button" className="ghost" onClick={() => setConfirm(false)}>Keep</button>
+          <button type="button" className="ghost danger" onClick={() => replace(removeFeat(c, f.id))}>Remove</button>
+        </div>
+      ) : (
+        <div className="row small"><span className="muted grow">Added at level {f.added!.level}</span>
+          {f.added!.custom && <button type="button" className="ghost" onClick={onEdit}>Edit</button>}
+          <button type="button" className="ghost" onClick={() => setConfirm(true)}>Remove feat</button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function FeaturesTab({ c, edit, replace }: TabProps) {
-  if (c.locked) return <><CharacterSection c={c} edit={edit} /><MissedChoices c={c} replace={replace} /><LockedFeatures c={c} edit={edit} /></>;
+  const [adding, setAdding] = useState(CLOSED);
+  if (c.locked) return <><CharacterSection c={c} edit={edit} /><MissedChoices c={c} replace={replace} /><LockedFeatures c={c} edit={edit} replace={replace} /></>;
   return (
     <>
     <CharacterSection c={c} edit={edit} />
-    <Section title="Features and traits" actions={<button type="button" className="add" onClick={() => edit((d) => { d.features.push({ id: newId(), name: 'New feature', source: '', description: '', usesMax: 0, usesUsed: 0, recharge: 'long' }); })}>+ Feature</button>}>
+    <Section title="Features and traits" actions={<span className="row feat-buttons"><button type="button" className="add" onClick={() => setAdding({ list: true, form: null })}>+ Feat</button><button type="button" className="add" onClick={() => edit((d) => { d.features.push({ id: newId(), name: 'New feature', source: '', description: '', usesMax: 0, usesUsed: 0, recharge: 'long' }); })}>+ Feature</button></span>}>
       {c.features.length === 0 && <p className="hint">Add class, species and background features and feats. Give limited ones a number of uses.</p>}
       {c.features.map((f, i) => (
-        <div key={f.id} className="feature">
+        <div key={f.id} id={`feat-${f.id}`} className="feature">
           <div className="row wrap">
             <TextInput className="grow" value={f.name} label="Feature name" onChange={(v) => edit((d) => { d.features[i].name = v; })} />
             <TextInput value={f.source} label="Source" placeholder="Source (class, feat…)" onChange={(v) => edit((d) => { d.features[i].source = v; })} />
-            <button type="button" className="mini" aria-label="Remove feature" onClick={() => edit((d) => { d.features.splice(i, 1); })}>×</button>
+            {!f.added && <button type="button" className="mini" aria-label="Remove feature" onClick={() => edit((d) => { d.features.splice(i, 1); })}>×</button>}
           </div>
           <div className="row wrap small">
             <label>Uses <NumInput value={f.usesMax} min={0} max={20} width={36} label="Uses" onChange={(v) => edit((d) => { d.features[i].usesMax = v; d.features[i].usesUsed = Math.min(d.features[i].usesUsed, v); })} /></label>
@@ -36,9 +85,11 @@ export function FeaturesTab({ c, edit, replace }: TabProps) {
             )}
           </div>
           <textarea rows={2} aria-label="Description" placeholder="Description" value={f.description} onChange={(e) => edit((d) => { d.features[i].description = e.target.value; })} />
+          {f.added && <AddedFeat f={f} c={c} replace={replace} onEdit={() => setAdding({ list: false, form: { feat: customOf(f), id: f.id } })} />}
         </div>
       ))}
     </Section>
+    <Feats c={c} replace={replace} state={adding} set={setAdding} />
     </>
   );
 }
@@ -56,12 +107,14 @@ export function groupBySource<T extends { source: string }>(list: T[]): { source
 }
 
 /** Created characters: features come from the rules, so only their uses can be marked. Tap a name to read it. */
-function LockedFeatures({ c, edit }: Pick<TabProps, 'c' | 'edit'>) {
+function LockedFeatures({ c, edit, replace }: Pick<TabProps, 'c' | 'edit' | 'replace'>) {
+  const [adding, setAdding] = useState(CLOSED);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const conditional = new Set(sometimes(c).map((f) => f.id));
   const toggle = (id: string) => setOpen((o) => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   return (
-    <Section title="Features and traits">
+    <>
+    <Section title="Features and traits" actions={<button type="button" className="add" onClick={() => setAdding({ list: true, form: null })}>+ Feat</button>}>
       <p className="hint">Set by your class, species, background and feats. Tap a name to read it, or a use to mark it spent. Rests bring uses back.</p>
       {groupBySource(c.features).map(({ source, items }) => (
         <div key={source} className="feat-group">
@@ -69,8 +122,8 @@ function LockedFeatures({ c, edit }: Pick<TabProps, 'c' | 'edit'>) {
           {items.map(({ f, i }) => {
             const shown = open.has(f.id);
             return (
-              <div key={f.id} className={shown ? 'feature open' : 'feature'}>
-                {f.description
+              <div key={f.id} id={`feat-${f.id}`} className={shown ? 'feature open' : 'feature'}>
+                {f.description || f.added
                   ? <button type="button" className="feat-name" aria-expanded={shown} onClick={() => toggle(f.id)}><b>{f.name}</b><span className="feat-caret" aria-hidden>{shown ? '▾' : '▸'}</span></button>
                   : <b className="feat-name">{f.name}</b>}
                 {f.unlimited && <div className="row small"><span className="muted">Unlimited uses</span></div>}
@@ -83,12 +136,15 @@ function LockedFeatures({ c, edit }: Pick<TabProps, 'c' | 'edit'>) {
                   </div>
                 )}
                 {conditional.has(f.id) && <div className="row small"><Sometimes f={f} edit={edit} /></div>}
-                {shown && <p className="rule-text">{f.description}</p>}
+                {shown && f.description && <p className="rule-text">{f.description}</p>}
+                {shown && f.added && <AddedFeat f={f} c={c} replace={replace} onEdit={() => setAdding({ list: false, form: { feat: customOf(f), id: f.id } })} />}
               </div>
             );
           })}
         </div>
       ))}
     </Section>
+    <Feats c={c} replace={replace} state={adding} set={setAdding} />
+    </>
   );
 }

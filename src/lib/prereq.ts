@@ -1,7 +1,7 @@
 // Requirements written as text ("Proficiency with medium armor", "7th-level Ranger", "Elf or Half-Elf"): what the
 // character meets, what is missing, and what only the player can say ("Eberron Campaign"). Pure logic, no React.
 import { ABILITIES, proficiencyBonus, SKILLS, totalLevel } from './rules';
-import { SRD, type Srd } from './srd';
+import { SRD, type Srd, type SrdLevelFeat } from './srd';
 import type { Ability, Character } from './types';
 
 /** `no`: requirements the character doesn't meet. `ask`: those the app can't tell, for the player to confirm. */
@@ -189,3 +189,14 @@ export function checkNeeds(c: Character, needs: string[] | undefined, known?: Fa
 }
 /** False only when something is known to be missing. */
 export const meetsNeeds = (c: Character, needs: string[] | undefined): boolean => !checkNeeds(c, needs).no.length;
+
+const scoreText = (s: { ability: Ability; min: number }) => `${s.ability.toUpperCase()} ${s.min}`;
+/** What the character is missing for a feat: level, scores and requirements in words. */
+export function featLacks(c: Character, feat: SrdLevelFeat, level = totalLevel(c), known?: Facts): string[] {
+  const missing = (feat.scoreAll ?? []).filter((s) => c.abilities[s.ability] < s.min);
+  const anyOk = !feat.scoreAny.length || feat.scoreAny.some((s) => c.abilities[s.ability] >= s.min);
+  return [...(level < feat.minLevel ? [`level ${feat.minLevel}`] : []), ...(anyOk ? [] : [feat.scoreAny.map(scoreText).join(' or ')]), ...missing.map(scoreText), ...checkNeeds(c, feat.needs, known).no];
+}
+/** Everything a feat needs, met or not. */
+export const featNeeds = (feat: SrdLevelFeat): string[] =>
+  [...(feat.minLevel > 1 ? [`level ${feat.minLevel}`] : []), ...(feat.scoreAny.length ? [feat.scoreAny.map(scoreText).join(' or ')] : []), ...(feat.scoreAll ?? []).map(scoreText), ...(feat.needs ?? [])];

@@ -540,6 +540,10 @@ artifact build, Pages workflow, version = commit count).
 - v1.183: reactions that lower damage are in the HP menu too (Omer; mockup in project files `reactions/hp-pad.png`). `Reaction.cut` (half, a number, or dice), `damageCuts`/`afterCut` in reactions.ts: Uncanny Dodge, Deflect Attacks/Missiles, Stone's Endurance, Slow Fall, Protective Field, and book features and
   items that say "halve the damage", "give yourself resistance" or "reduce the damage by 1d10 + your Dexterity modifier". Halves apply at once ("Take 7"); rolls lower the typed amount, which then waits for Damage. The concentration DC uses the lowered damage. With the reaction used, one line says so with New turn.
   Not covered: spells such as Absorb Elements and Superiority Dice.
+- v1.184: feats added by hand (Omer: "Both", then "Yes" to the mockups in project files `add-feats/`). "+ Feat" on the Features page (blank sheets too) opens `ui/feats/AddFeat.tsx`: every feat of the edition and the switched-on books (`allFeats`: origin and
+  level feats, 2024 fighting styles), search, kinds, "Only feats I qualify for"; a feat's page says which requirements aren't met but lets you add it, and asks its picks with the same parts as Level up. "+ Custom feat" is `FeatForm.tsx` (uses, and the item form's bonus rows, `ModRows`).
+  `src/lib/addFeat.ts`: features with source "Added feats" and `Feature.added`/`raised`, which remember what changed, so Remove feat takes back scores, HP, skills, spells and training. `addFeat`/`removeFeat` also change the sheet kept for Undo level up, so undoing neither loses the feat nor
+  brings it back. Checked with all 308 feats of Omer's two official books: adding and removing leaves the sheet as it was. `featLacks`/`featNeeds` in prereq.ts are shared with Level up. On blank sheets AC, speed and max HP stay as typed.
 
 ## Backlog / ideas raised
 

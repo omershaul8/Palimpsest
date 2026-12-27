@@ -14,7 +14,7 @@ import { addOriginFeat, cleanFeatPick, featPickIssues, lessonAsk, LESSONS, picke
 import { applyAnswers, askedSkills, askedSpells, askedTraining, askIssues, castAbility, choiceOptions, cleanAnswers, grantChoice, noAnswers, optionAsk, pickedOptionFx, raiseIssues, raiseScores, type Asking, type FeatAnswers, type Taken } from './featPicks';
 import { ABILITIES, modifier, SKILLS, totalLevel, weaponKey } from './rules';
 import { addSpeciesSpells, speciesSpellsGained } from './speciesSpells';
-import { checkNeeds, facts } from './prereq';
+import { checkNeeds, facts, featLacks } from './prereq';
 import { srdSpell } from './spells';
 import { casterOf, keyOf, SRD, spellListOf, withSubclassMagic, type ClassChoice, type FeatureFx, type Named, type Srd, type SrdClass, type SrdClassLevel, type SrdLevelFeat, type SrdSubclass, type SrdWeapon } from './srd';
 import type { Ability, Character, Feature, ClassEntry } from './types';
@@ -464,12 +464,8 @@ export function featOptions(c: Character, d: LevelDraft): { feat: SrdLevelFeat; 
     .filter((f) => f.type !== 'epic-boon' || boons)
     .filter((f) => !c.features.some((x) => x.name === f.name || x.name.startsWith(`${f.name} (`)))
     .map((feat) => {
-      const missing = (feat.scoreAll ?? []).filter((s) => c.abilities[s.ability] < s.min);
-      const scoreOk = (!feat.scoreAny.length || feat.scoreAny.some((s) => c.abilities[s.ability] >= s.min)) && !missing.length;
-      const levelOk = level >= feat.minLevel;
-      const lacks = checkNeeds(sheet, feat.needs, known).no;
-      const need = [!levelOk && `level ${feat.minLevel}`, !scoreOk && [feat.scoreAny.map((s) => `${s.ability.toUpperCase()} ${s.min}`).join(' or '), ...missing.map((s) => `${s.ability.toUpperCase()} ${s.min}`)].filter(Boolean).join(', '), ...lacks].filter(Boolean).join(', ');
-      return { feat, ok: scoreOk && levelOk && !lacks.length, need };
+      const need = featLacks({ ...sheet, abilities: c.abilities }, feat, level, known).join(', ');
+      return { feat, ok: !need, need };
     });
 }
 
@@ -1005,7 +1001,7 @@ export function missedChoices(c: Character): MissedChoice[] {
   const out: MissedChoice[] = [];
   for (const m of all) {
     const { choice: ch } = m;
-    const have = ch.kind === 'option' ? c.features.filter((f) => f.name.startsWith(`${ch.label}: `)).length
+    const have = ch.kind === 'option' ? c.features.filter((f) => !f.added && f.name.startsWith(`${ch.label}: `)).length
       : Object.entries(c.profSources ?? {}).filter(([key, src]) => key.startsWith(`${ch.kind}:`) && src.includes(ch.label)).length;
     const planned = out.filter((x) => x.choice.label === ch.label).reduce((s, x) => s + x.count, 0);
     const count = Math.min(ch.count, expected.get(ch.label)! - have - planned, choiceOptions(c, ch).length);

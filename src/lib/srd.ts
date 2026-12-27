@@ -31,7 +31,9 @@ export interface OptionNamed extends Named { profs?: string[]; cantrips?: number
   /** What the option itself lets you pick, and the scores it raises when it is a feat (books only). */
   picks?: AskedPicks; raise?: FeatRaise;
   /** What it needs, each in words; `prereq.ts` checks them. */
-  needs?: string[] }
+  needs?: string[];
+  /** The Library book it comes from. */
+  book?: string }
 /** `training`: skills and tools in one list; the options without a `skill` are tools. */
 export interface ClassChoice { id: string; label: string; kind: 'option' | 'expertise' | 'text' | 'skill' | 'language' | 'tool' | 'training'; count: number; options?: OptionNamed[];
   /** Level up only asks for this since v1.102, so older sheets may still have to choose. */

@@ -223,8 +223,26 @@ export interface Feature {
   raised?: Partial<Record<Ability, number>>;
   /** Psionic Power: powers used since the last rest that have no feature of their own to count them (psionics.ts). */
   psi?: { used: string[] };
+  /** A feat added by hand on the Features page, with what it changed so that removing it can take that back (addFeat.ts). */
+  added?: AddedFeat;
   /** The feature (id) this one came with, such as a feat's chosen option. */
   from?: string;
+}
+
+export interface AddedFeat {
+  /** Character level when it was added. */
+  level: number;
+  /** Written by the player, so it can be edited. */
+  custom?: boolean;
+  /** Skills it changed, with their proficiency before it. */
+  skills?: Record<string, ProfLevel>;
+  /** Ids of the spells that came with it. */
+  spells?: string[];
+  /** Hand-made sheets: the line it wrote under other proficiencies. */
+  profs?: string;
+  unarmored?: boolean;
+  /** Hand-made sheets: added to initiative. */
+  initiative?: number;
 }
 
 /** How often a feature can be used: a number, the proficiency bonus, an ability modifier, or numbers by level. */

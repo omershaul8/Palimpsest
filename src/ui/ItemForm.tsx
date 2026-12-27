@@ -55,8 +55,37 @@ function Seg<T extends string>(props: { value: T; options: readonly T[]; labels?
   );
 }
 
-function Field(props: { label: string; children: React.ReactNode; className?: string }) {
+export function Field(props: { label: string; children: React.ReactNode; className?: string }) {
   return <label className={`field ${props.className ?? ''}`}><span>{props.label}</span>{props.children}</label>;
+}
+
+/** The bonuses of an item or a custom feat, one row each, with + Bonus under them. */
+export function ModRows({ modifiers, onChange }: { modifiers: ItemModifier[]; onChange: (m: ItemModifier[]) => void }) {
+  const setMod = (i: number, patch: Partial<ItemModifier>) => onChange(modifiers.map((m, k) => (k === i ? { ...m, ...patch } : m)));
+  return (
+    <>
+      {modifiers.map((m, i) => (
+        <div key={i} className="mod-row">
+          <select aria-label="What it changes" value={m.target} onChange={(e) => setMod(i, { target: e.target.value, max: undefined, if: undefined, weapons: undefined, set: e.target.value.startsWith('score:') ? m.set : undefined, ...(hasNoAmount(e.target.value) ? { amount: 0 } : m.amount === 0 ? { amount: 1 } : {}) })}>
+            {modTargets().map((g) => (
+              <optgroup key={g.group} label={g.group}>{g.options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</optgroup>
+            ))}
+          </select>
+          {m.target.startsWith('score:') && (
+            <select aria-label="Add or set" value={m.set ? 'set' : 'add'} onChange={(e) => setMod(i, e.target.value === 'set' ? { set: true, amount: 19 } : { set: undefined, amount: 2 })}>
+              <option value="add">Add</option><option value="set">Set to</option>
+            </select>
+          )}
+          {!hasNoAmount(m.target) && <select aria-label="Amount" value={m.amount} onChange={(e) => setMod(i, { amount: Number(e.target.value) })}>
+            {(m.set ? SCORE_RANGE : BONUS_RANGE.filter((n) => n !== 0)).map((n) => <option key={n} value={n}>{m.set ? n : signed(n)}</option>)}
+          </select>}
+          <button type="button" className="mini" aria-label="Remove bonus" onClick={() => onChange(modifiers.filter((_, k) => k !== i))}>×</button>
+          {!m.set && <input className="text mod-when" aria-label="Only when" placeholder="only when… (empty = always)" value={m.when ?? ''} onChange={(e) => setMod(i, { when: e.target.value || undefined })} />}
+        </div>
+      ))}
+      <button type="button" className="add" onClick={() => onChange([...modifiers, { target: 'ac', amount: 1 }])}>+ Bonus</button>
+    </>
+  );
 }
 
 /**
@@ -70,7 +99,6 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
   const set = (patch: Partial<Item>) => setIt((x) => ({ ...x, ...patch }));
   const setW = (patch: Partial<WeaponInfo>) => setIt((x) => ({ ...x, weapon: { ...x.weapon!, ...patch } }));
   const setA = (patch: Partial<ArmorInfo>) => setIt((x) => ({ ...x, armor: { ...x.armor!, ...patch } }));
-  const setMod = (i: number, patch: Partial<ItemModifier>) => setIt((x) => ({ ...x, modifiers: x.modifiers!.map((m, k) => (k === i ? { ...m, ...patch } : m)) }));
   const setHit = (i: number, patch: Partial<OnHit>) => setIt((x) => ({ ...x, onHit: x.onHit!.map((o, k) => (k === i ? { ...o, ...patch } : o)) }));
   const has = kindHas(it.kind);
   const w = it.weapon;
@@ -210,26 +238,7 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
       <div className="form-sec">
         <h4>Bonuses to your character</h4>
         <p className="hint">These count while the item is equipped{it.requiresAttunement ? ' and you are attuned' : ''}.</p>
-        {(it.modifiers ?? []).map((m, i) => (
-          <div key={i} className="mod-row">
-            <select aria-label="What it changes" value={m.target} onChange={(e) => setMod(i, { target: e.target.value, max: undefined, if: undefined, weapons: undefined, set: e.target.value.startsWith('score:') ? m.set : undefined, ...(hasNoAmount(e.target.value) ? { amount: 0 } : m.amount === 0 ? { amount: 1 } : {}) })}>
-              {modTargets().map((g) => (
-                <optgroup key={g.group} label={g.group}>{g.options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</optgroup>
-              ))}
-            </select>
-            {m.target.startsWith('score:') && (
-              <select aria-label="Add or set" value={m.set ? 'set' : 'add'} onChange={(e) => setMod(i, e.target.value === 'set' ? { set: true, amount: 19 } : { set: undefined, amount: 2 })}>
-                <option value="add">Add</option><option value="set">Set to</option>
-              </select>
-            )}
-            {!hasNoAmount(m.target) && <select aria-label="Amount" value={m.amount} onChange={(e) => setMod(i, { amount: Number(e.target.value) })}>
-              {(m.set ? SCORE_RANGE : BONUS_RANGE.filter((n) => n !== 0)).map((n) => <option key={n} value={n}>{m.set ? n : signed(n)}</option>)}
-            </select>}
-            <button type="button" className="mini" aria-label="Remove bonus" onClick={() => set({ modifiers: it.modifiers!.filter((_, k) => k !== i) })}>×</button>
-            {!m.set && <input className="text mod-when" aria-label="Only when" placeholder="only when… (empty = always)" value={m.when ?? ''} onChange={(e) => setMod(i, { when: e.target.value || undefined })} />}
-          </div>
-        ))}
-        <button type="button" className="add" onClick={() => set({ modifiers: [...(it.modifiers ?? []), { target: 'ac', amount: 1 }] })}>+ Bonus</button>
+        <ModRows modifiers={it.modifiers ?? []} onChange={(modifiers) => set({ modifiers })} />
       </div>
 
       {(HIT_KINDS.includes(it.kind ?? 'gear') || it.onHit?.length) ? (

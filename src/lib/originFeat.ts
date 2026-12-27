@@ -31,7 +31,7 @@ const NONE: Taken = { skills: [], spells: [] };
 
 const LISTS = ['Cleric', 'Druid', 'Wizard'];
 export const MI_ABILITIES: Ability[] = ['int', 'wis', 'cha'];
-const miName = (list: string) => `Magic Initiate (${list})`;
+export const miName = (list: string) => `Magic Initiate (${list})`;
 const feats = (c: Character) => SRD[c.edition].feats;
 export const pickedFeat = (c: Character, p: FeatPick | null | undefined) => feats(c).find((f) => f.id === p?.featId);
 export const isMagicInitiate = (id: string | null | undefined): boolean => !!id && localId(id) === 'magic-initiate';
@@ -76,6 +76,10 @@ export function featPickIssues(c: Character, p: FeatPick | null | undefined, tak
   const f = pickedFeat(c, p);
   if (!p || !f) return originFeatOptions(c).length ? [`${LESSONS}: pick an Origin feat.`] : [];
   if (!isMagicInitiate(f.id)) { const ask = lessonAsk(c, p); return ask ? [...raiseIssues(c, ask, p.answers, c.abilities), ...askIssues(c, ask, p.answers, taken, c.abilities)] : []; }
+  return initiateIssues(c, p, taken);
+}
+/** What Magic Initiate still asks for. */
+export function initiateIssues(c: Character, p: FeatPick, taken: Taken = NONE): string[] {
   if (!p.list) return ['Magic Initiate: pick a spell list.'];
   const out: string[] = [];
   if (!p.ability) out.push('Magic Initiate: pick the spellcasting ability.');
@@ -84,6 +88,15 @@ export function featPickIssues(c: Character, p: FeatPick | null | undefined, tak
   if (p.spell.length < Math.min(1, featSpells(c, p, 1, taken).length)) out.push('Magic Initiate: pick a level 1 spell.');
   return out;
 }
+
+/** Magic Initiate's spells, on the sheet `n`. */
+export function addInitiateSpells(n: Character, p: FeatPick): void {
+  for (const id of [...p.cantrips, ...p.spell]) {
+    const s = SRD[n.edition].spells.find((x) => x.id === id);
+    if (s && !n.spells.some((x) => x.srdId === id)) n.spells.push({ ...srdSpell(s), id: newId(), prepared: true, source: miName(p.list!), ...(p.ability ? { ability: p.ability } : {}) });
+  }
+}
+export const initiateText = (p: FeatPick): string => `\n\nSpell list: ${p.list}. Spellcasting ability: ${ABILITIES.find((a) => a.id === p.ability)?.name ?? '—'}.`;
 
 /** Alert adds the proficiency bonus to initiative, so it grows with the character. */
 export function syncAlert(c: Character): Character {
@@ -102,11 +115,8 @@ export function addOriginFeat(c: Character, invocationId: string, p: FeatPick): 
   const tag = `${feat.name} (${LESSONS})`;
   applyFx(n, feat.fx, tag, grant);
   const mi = isMagicInitiate(feat.id) && p.list;
-  if (mi) for (const id of [...p.cantrips, ...p.spell]) {
-    const s = SRD[n.edition].spells.find((x) => x.id === id);
-    if (s && !n.spells.some((x) => x.srdId === id)) n.spells.push({ ...srdSpell(s), id: newId(), prepared: true, source: miName(p.list!), ...(p.ability ? { ability: p.ability } : {}) });
-  }
-  const extra = mi ? `\n\nSpell list: ${p.list}. Spellcasting ability: ${ABILITIES.find((a) => a.id === p.ability)?.name ?? '—'}.` : '';
+  if (mi) addInitiateSpells(n, p);
+  const extra = mi ? initiateText(p) : '';
   const feature: Feature = { id: newId(), name: mi ? miName(p.list!) : feat.name, source: LESSONS, description: feat.desc + extra, usesMax: 0, usesUsed: 0, recharge: 'long', ...featureFields(feat.fx) };
   n.features = [...n.features.map((f) => (f.id === invocationId ? { ...f, name: `${PREFIX}${LESSONS} (${feat.name})` } : f)), feature];
   const ask = lessonAsk(c, p);

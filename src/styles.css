@@ -1382,3 +1382,14 @@ button.tohit.spent, .cast-word.spent { opacity: .4; }
 .pad-react.psi-row button { padding-right: 0; }
 .pad-react.off { opacity: .5; }
 p.pad-react { margin: 2px 0 8px; text-align: center; }
+
+/* Feats added by hand */
+.feat-buttons { gap: 6px; }
+.feat-buttons .add { white-space: nowrap; }
+.card-head:has(.feat-buttons) { flex-wrap: wrap; }
+.feat-page .feat-kind { margin: 0; font-size: 14px; }
+.feat-page .feat-lacks { margin: 0; }
+.feat-page .item-add .hint { margin: 0; }
+.feat-page .item-add .primary { flex: none; }
+.feat-added .ghost { white-space: nowrap; }
+.feat-added .hint { margin: 4px 0; }

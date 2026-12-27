@@ -48,7 +48,7 @@ export function addFeatureSpells(c: Character): Character {
   for (const f of c.features) for (const x of f.spells ?? []) {
     if (x.level > total || spells.some((s) => s.srdId === x.id)) continue;
     const rule = SRD[c.edition].spells.find((s) => s.id === x.id);
-    if (rule) spells.push({ ...srdSpell(rule), id: newId(), prepared: true, source: f.spellAbility ? f.name : f.source, ...(f.spellAbility ? { ability: f.spellAbility } : {}) });
+    if (rule) spells.push({ ...srdSpell(rule), id: newId(), prepared: true, source: f.spellAbility || f.added ? f.name : f.source, ...(f.spellAbility ? { ability: f.spellAbility } : {}) });
   }
   return spells.length === c.spells.length ? c : { ...c, spells };
 }
