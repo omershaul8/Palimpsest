@@ -1126,7 +1126,19 @@ export function repairLevels(c: Character): Character {
       out = { ...out, spellcasting: { ...out.spellcasting, ability: out.spellcasting.ability || cls.spellcasting!.ability, slots: computeSlots(c).slots.map((max) => ({ max, used: 0 })) } };
     }
   }
-  return addFeatureSpells(addSpeciesSpells(setFeatureLimits(addSubclassSpells(refreshRules(mergeGrown(syncAlert(out)))))));
+  return addFeatureSpells(addSpeciesSpells(setFeatureLimits(addSubclassSpells(refreshRules(longerTexts(mergeGrown(syncAlert(out))))))));
+}
+
+/** A class feature whose rules text had something added at the end (how Sneak Attack grows) gets the longer text. */
+function longerTexts(c: Character): Character {
+  let changed = false;
+  const features = c.features.map((f) => {
+    const rule = c.classes.map((k) => classOfEntry(c, k)).find((cls) => cls?.name === f.source)?.levels.flatMap((l) => l.features).find((x) => x.name === f.name);
+    if (!f.description || !rule || rule.desc === f.description || !rule.desc.startsWith(`${f.description}\n`)) return f;
+    changed = true;
+    return { ...f, description: rule.desc };
+  });
+  return changed ? { ...c, features } : c;
 }
 
 /** "Bardic Inspiration (d6)" and "(d8)" are one feature: keep the first with the newest name and text. */

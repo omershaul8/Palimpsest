@@ -522,6 +522,8 @@ artifact build, Pages workflow, version = commit count).
   the subclass's "Psionic Power" feature; the app sets their number, size and the short rest die itself (`psiDice` in `featureLimit`), since books can't say that. `payPsi` pays for a power, `psiOffers` says which ones fit a roll. Combat has a "Psionic dice" section (`tabs/Psionics.tsx`: tap a die to spend
   it or get it back, a line per power). The roll card (`PsiBlock` in Dice.tsx) offers a die on proficient skill checks and plain ability checks (tools), Psychic Blade attacks from level 9 (known by "Psychic Blade" in the name), and once a turn on a Psi Warrior's weapon hit (`turn.psiStrike`). A die added to a failed
   roll is only spent after "Yes". Uses without a feature of their own are kept in `Feature.psi`. A Soulknife without blades gets "Add them" (1d6, and 1d4 for the bonus action).
+- v1.177: the dashed box round an attack's damage (Omer's screenshot) was the mouse-over style that stays after a tap on a phone, as wide as the whole column. Hover styles of the roll buttons, skill rows, main buttons and a few more now sit under `@media (hover: hover)`; **put new hover styles there too**.
+  The damage button is as wide as its words (the attack line is a grid that keeps the columns). Sneak Attack's text ends with its dice for every level (`growSneakAttack` in srd-fixes); older sheets get the longer text on load (`longerTexts` in levelup.ts), unless the player rewrote it.
 
 ## Backlog / ideas raised
 

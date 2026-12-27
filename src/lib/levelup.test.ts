@@ -24,6 +24,16 @@ function hero(edition: Edition, cls: string, level: number, over: Partial<Charac
   return { ...c, ...over };
 }
 
+it('Sneak Attack says how it grows, also on older sheets', () => {
+  for (const e of ['2014', '2024'] as const) {
+    const rule = SRD[e].classes.find((c) => c.id === 'rogue')!.levels[0].features.find((f) => f.name === 'Sneak Attack')!.desc;
+    expect(rule).toMatch(/1d6 at level 1, 2d6 at level 3, .*10d6 at level 19\.$/);
+    const sneak = (description: string) => repairLevels(hero(e, 'rogue', 5, { features: [{ id: 's', name: 'Sneak Attack', source: 'Rogue', description, usesMax: 0, usesUsed: 0, recharge: 'long' }] })).features[0].description;
+    expect(sneak(rule.slice(0, rule.lastIndexOf('\n')))).toBe(rule);
+    expect(sneak('My own words')).toBe('My own words');
+  }
+});
+
 const draft = (c: Character, over: Partial<LevelDraft> = {}): LevelDraft => cleanLevelDraft(c, { ...newLevelDraft(c), ...over });
 
 describe('class step', () => {

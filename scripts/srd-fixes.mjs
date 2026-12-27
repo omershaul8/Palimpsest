@@ -3,6 +3,9 @@
 
 const id = (name) => name.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-');
 
+/** Sneak Attack's text points to a column of the class table that the feature itself doesn't show (Omer asked for it). */
+const SNEAK_ATTACK = `Extra damage by rogue level: ${Array.from({ length: 10 }, (_, i) => `${i + 1}d6 at level ${2 * i + 1}`).join(', ')}.`;
+
 /** 2024 always-prepared subclass spells by class level. */
 const SUBCLASS_SPELLS = {
   'life-domain': { 3: 'Aid, Bless, Cure Wounds, Lesser Restoration', 5: 'Mass Healing Word, Revivify', 7: 'Aura of Life, Death Ward', 9: 'Greater Restoration, Mass Cure Wounds' },
@@ -99,7 +102,14 @@ export const joinWords = (x) => {
   return x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, joinWords(v)])) : x;
 };
 
+/** Add how Sneak Attack grows to its text (both editions). Safe to run twice. */
+export function growSneakAttack(data) {
+  const f = need(data.classes.find((c) => c.id === 'rogue')?.levels[0].features.find((x) => x.name === 'Sneak Attack'), 'Sneak Attack');
+  if (!f.desc.endsWith(SNEAK_ATTACK)) f.desc += `\n${SNEAK_ATTACK}`;
+}
+
 export function fixSrd(data, { skillNames }) {
+  growSneakAttack(data);
   const cls = (key) => byId(data.classes, key);
   const sub = (c, key) => byId(cls(c).subclasses, key);
   const skillChoice = (key, label, count, from) => ({ id: key, label, kind: 'skill', count, options: from.map((s) => ({ name: skillNames[s], desc: '', skill: s })), late: true });

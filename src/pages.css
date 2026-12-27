@@ -77,7 +77,7 @@
    covered filled pips (Omer's screenshot) */
 @media (hover: hover) { :where(:root[data-look='pages']) button:hover:not(:disabled):not(.pip) { background: rgb(var(--line-rgb) / .06); } }
 :root[data-look='pages'] button.primary { background: linear-gradient(#a8322a, #7a1d14); color: #f8eccd; border: 1.5px solid #5a1008; font: 400 17px var(--round); box-shadow: 0 2px 0 #4a120b; }
-:root[data-look='pages'] button.primary:hover:not(:disabled) { background: linear-gradient(#b8352a, #8a2218); }
+@media (hover: hover) { :root[data-look='pages'] button.primary:hover:not(:disabled) { background: linear-gradient(#b8352a, #8a2218); } }
 :root[data-look='pages'] button.add,
 :root[data-look='pages'] .chip.add { color: var(--accent); border: 0; font-style: italic; padding-left: 0; }
 :where(:root[data-look='pages']) :is(input, select, textarea) { border: 0; border-bottom: 1.5px dotted rgb(var(--line-rgb) / .5); border-radius: 0; background: transparent; font-family: var(--text); font-size: 18px; color: var(--ink); }
@@ -248,7 +248,8 @@
 /* Saves and skills: name, dotted leader, the bonus in red ink */
 :root[data-look='pages'] .checks { gap: 0 18px; }
 :root[data-look='pages'] .prof-row { gap: 6px; padding: 3px 0; font-size: 18px; }
-:root[data-look='pages'] .prof-row:hover, :root[data-look='pages'] .prof-row[aria-expanded='true'] { background: rgb(var(--line-rgb) / .05); }
+:root[data-look='pages'] .prof-row[aria-expanded='true'] { background: rgb(var(--line-rgb) / .05); }
+@media (hover: hover) { :root[data-look='pages'] .prof-row:hover { background: rgb(var(--line-rgb) / .05); } }
 :root[data-look='pages'] .prof-row .prof { order: 0; color: var(--ink); }
 :root[data-look='pages'] .prof-row small { order: 1; font-style: italic; color: var(--muted); }
 :root[data-look='pages'] .prof-row::after { content: ''; order: 2; flex: 1; min-width: 12px; border-bottom: 1.5px dotted rgb(var(--line-rgb) / .4); transform: translateY(-4px); }
@@ -333,7 +334,9 @@
 /* Attacks: to-hit and damage sit in fixed columns so they line up weapon to weapon */
 :root[data-look='pages'] .attack-top > :first-child { flex: 1; min-width: 0; }
 :root[data-look='pages'] .attack-top .tohit { min-width: 44px; text-align: center; flex: none; }
-:root[data-look='pages'] .attack-top .dmg { width: 128px; text-align: right; flex: none; }
+:root[data-look='pages'] .attack-top .dmg { text-align: right; flex: none; }
+/* The damage keeps its column, but the button is only as wide as its words, so its outline fits them (v1.177). */
+@media (min-width: 341px) { :root[data-look='pages'] .attack-top:not(:has(input)) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(44px, max-content) minmax(128px, max-content); } :root[data-look='pages'] .attack-top:not(:has(input)) .dmg { justify-self: end; } }
 /* Ink-coloured tick boxes instead of the phone's blue ones */
 :root[data-look='pages'] input[type='radio'] { accent-color: var(--accent); width: 18px; height: 18px; vertical-align: middle; margin: 0 6px 0 0; }
 /* Check boxes: a hand-drawn box that gets a red quill tick (Omer chose A) */
