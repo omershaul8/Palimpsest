@@ -1,7 +1,27 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { matches } from '../../lib/search';
+import { bookName } from '../../lib/library';
 import { byBook } from '../library/BookTag';
 import { useBack } from '../back';
+
+/** Search box over a list on a wizard step. Enter puts the keyboard away. */
+export function ListSearch({ what, value, onChange }: { what: string; value: string; onChange: (q: string) => void }) {
+  return (
+    <input className="search" type="search" enterKeyHint="search" autoComplete="off" placeholder={`Search ${what}`} aria-label={`Search ${what}`} value={value}
+      onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+  );
+}
+
+/** Under the search box: when nothing is found, and what is chosen while the search hides it. */
+export function SearchNote({ what, q, found, hidden }: { what: string; q: string; found: number; hidden?: string }) {
+  return (
+    <div role="status" className="search-note">
+      {found === 0 && <p className="hint">No {what} found for “{q.trim()}”.</p>}
+      {hidden && <p className="hint">Chosen now: <b>{hidden}</b></p>}
+    </div>
+  );
+}
 
 /** Pick one card from a list; the chosen card shows its details underneath. */
 export function CardChoice<T extends { id: string; name: string; book?: string }>(props: {
@@ -9,11 +29,17 @@ export function CardChoice<T extends { id: string; name: string; book?: string }
   selected: string | null;
   onSelect: (id: string) => void;
   sub?: (item: T) => React.ReactNode;
+  /** Adds a search box: `what` names the things in the list, `also` is more text to search besides the name and the book. */
+  search?: { what: string; also?: (item: T) => string };
 }) {
-  const groups = byBook(props.items, (x) => x.book);
-  const grid = (items: T[]) => (
+  const { items, search } = props;
+  const [q, setQ] = useState('');
+  const shown = search ? items.filter((x) => matches(q, x.name, x.book && bookName(x.book), search.also?.(x))) : items;
+  const chosen = items.find((x) => x.id === props.selected);
+  const groups = byBook(shown, (x) => x.book);
+  const grid = (list: T[]) => (
     <div className="choice-grid">
-      {items.map((it) => (
+      {list.map((it) => (
         <button key={it.id} type="button" className={props.selected === it.id ? 'choice on' : 'choice'} onClick={() => props.onSelect(it.id)} aria-pressed={props.selected === it.id}>
           <b>{it.name}</b>
           {props.sub && <small>{props.sub(it)}</small>}
@@ -22,7 +48,14 @@ export function CardChoice<T extends { id: string; name: string; book?: string }
     </div>
   );
   // With books on the shelf, the cards stand under the name of their book.
-  return groups.length < 2 ? grid(props.items) : <>{groups.map((g) => <div key={g.book} className="by-book"><h4>{g.name}</h4>{grid(g.items)}</div>)}</>;
+  const byName = byBook(items, (x) => x.book).length > 1;
+  return (
+    <>
+      {search && items.length > 1 && <ListSearch what={search.what} value={q} onChange={setQ} />}
+      {byName ? groups.map((g) => <div key={g.book} className="by-book"><h4>{g.name}</h4>{grid(g.items)}</div>) : shown.length > 0 && grid(shown)}
+      {search && <SearchNote what={search.what} q={q} found={shown.length} hidden={chosen && !shown.includes(chosen) ? chosen.name : undefined} />}
+    </>
+  );
 }
 
 /** Pick up to `count` options shown as chips. */

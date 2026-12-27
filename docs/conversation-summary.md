@@ -506,6 +506,8 @@ artifact build, Pages workflow, version = commit count).
   Safari can delete a site's data after 7 days of browsing without a tap on it (MDN), so don't write that they stay there for good.
 - v1.168: the humanizer skill (blader/humanizer 5.0.2, MIT, copied unchanged) is in `.claude/skills/humanizer/`, so every session on this repo can use it (Omer). Nothing in the app changed.
 - v1.169: the humanizer skill run over the app's texts, the README and `docs/book-format.md` (Omer). About 20 stiff or clipped sentences reworded; rules text, licences and this file's version notes were left alone. The format guide no longer points to `example-database.json`, which isn't in the repo.
+- v1.170: search boxes over the class and background lists in the creator and the class list in Level up (Omer). `matches` in `src/lib/search.ts` (every word, no capitals or accents); `CardChoice search={{ what, also }}`, `ListSearch` and `SearchNote` in
+  `create/parts.tsx`. Classes are found by name or book, backgrounds also by skill. When the search hides the chosen card, a line says "Chosen now: …". No box when the list has a single entry (2014 backgrounds without books).
 
 ## Backlog / ideas raised
 

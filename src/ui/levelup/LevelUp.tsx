@@ -13,7 +13,9 @@ import type { Ability, Character } from '../../lib/types';
 import { noAnswers } from '../../lib/featPicks';
 import { FeatAsk, NeedTicks, RaisePick } from '../create/FeatAsk';
 import { Swap } from './Swap';
-import { ChipPick, Rule } from '../create/parts';
+import { matches } from '../../lib/search';
+import { bookName } from '../../lib/library';
+import { ChipPick, ListSearch, Rule, SearchNote } from '../create/parts';
 import { useStepInView } from '../create/useStepInView';
 import { WizFoot } from '../create/WizFoot';
 import { bookLine, BookTag } from '../library/BookTag';
@@ -81,8 +83,11 @@ export function LevelUp({ c, onCancel, onDone }: { c: Character; onCancel: () =>
 
 function ClassStep({ c, d, set }: StepProps) {
   const opts = classOptions(c);
-  const mine = opts.filter((o) => o.current);
-  const others = opts.filter((o) => !o.current);
+  const [q, setQ] = useState('');
+  const found = opts.filter((o) => matches(q, o.cls.name, o.cls.book && bookName(o.cls.book)));
+  const mine = found.filter((o) => o.current);
+  const others = found.filter((o) => !o.current);
+  const chosen = opts.find((o) => o.cls.id === d.classId);
   const card = (o: (typeof opts)[number]) => {
     const row = o.cls.levels[o.level - 1];
     const gets = o.current
@@ -103,9 +108,11 @@ function ClassStep({ c, d, set }: StepProps) {
   };
   return (
     <div className="step">
+      <ListSearch what="classes" value={q} onChange={setQ} />
       {mine.map(card)}
-      <p className="hint">Or start a new class (multiclass). You need the scores listed, and those of your current class.</p>
+      {others.length > 0 && <p className="hint">{mine.length > 0 ? 'Or start' : 'Start'} a new class (multiclass). You need the scores listed, and those of your current class.</p>}
       {others.map(card)}
+      <SearchNote what="classes" q={q} found={found.length} hidden={chosen && !found.includes(chosen) ? chosen.cls.name : undefined} />
     </div>
   );
 }

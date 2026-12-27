@@ -73,7 +73,7 @@ export function ClassStep({ d, set }: StepProps) {
   const cls = classOf(d);
   return (
     <div className="step">
-      <CardChoice items={srd.classes} selected={d.classId}
+      <CardChoice items={srd.classes} selected={d.classId} search={{ what: 'classes' }}
         onSelect={(id) => set({ ...d, classId: id, subclassId: null, classChoices: {}, equipment: Object.fromEntries(Object.entries(d.equipment).filter(([k]) => !k.startsWith('class-'))) })}
         sub={(c) => `d${c.hitDie} · ${c.saves.map(ab).join('/')}${c.spellcasting ? ' · Spells' : ''}`} />
       {cls && (
@@ -183,7 +183,7 @@ export function BackgroundStep({ d, set }: StepProps) {
   const feat = bg?.feat ? srd.feats.find((f) => f.id === bg.feat!.id) : null;
   return (
     <div className="step">
-      <CardChoice items={srd.backgrounds} selected={d.backgroundId}
+      <CardChoice items={srd.backgrounds} selected={d.backgroundId} search={{ what: 'backgrounds', also: (b) => b.skills.map(skillName).join(', ') }}
         onSelect={(id) => set({ ...d, backgroundId: id, bgPlus1: null, bgPlus2: null, equipment: Object.fromEntries(Object.entries(d.equipment).filter(([k]) => !k.startsWith('bg-'))) })}
         sub={(b) => (b.skillChoice ? `${b.skillChoice.choose} skills of your choice` : b.skills.map(skillName).join(', '))} />
       {d.edition === '2014' && <p className="hint">The free 2014 rules include only the Acolyte. Add more by importing a book under Settings › Library.</p>}

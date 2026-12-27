@@ -330,6 +330,9 @@ input.item-title { color: var(--ink); }
 /* Add item: picker sheet and full item form */
 .add-sheet { display: flex; flex-direction: column; gap: 10px; max-height: 86vh; }
 .sheet-title { font: 600 20px var(--round); margin: 0; }
+/* An empty note takes no room, not even the gap of the step. */
+.search-note:empty { display: none; }
+.search-note .hint { margin: 0; }
 input.search { width: 100%; padding: 10px 12px; border-radius: 14px; background: var(--chip); border-color: var(--line-strong); }
 .filter-chips { gap: 6px; }
 .catalog { list-style: none; margin: 0; padding: 4px 12px; overflow: auto; flex: 1 1 auto; min-height: 120px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
