@@ -6,6 +6,7 @@ import type { Invocation } from './invocations';
 import { parseCost } from './items';
 import type { MetaOption } from './metamagic';
 import { ABILITIES, SKILLS } from './rules';
+import { isMagicWeapon, ordinaryWeapon } from './weaponKinds';
 import { BASE_SRD, localId, skilledPicks, type AskedPicks, type ClassChoice, type EquipGroup, type FeatRaise, type FeatureFx, type Named, type OptionNamed, type SpeciesBits, type SpellPick, type Srd, type SrdClass, type SrdClassLevel, type SrdSubclass, type SrdSubrace } from './srd';
 import type { Ability, BlockAction, Edition, Item, ItemModifier, OnHit, Recharge, UsesRule } from './types';
 
@@ -220,7 +221,19 @@ function compileEdition(edition: Edition, books: Book[], tell: Note): { srd: Srd
     out.gear.push({ ...common, category, cost: r.cost ? r.cost.trim().toUpperCase() : '', desc: textOf(r), extra,
       contents: ((r.contents ?? []) as Raw[]).flatMap((x) => { const id = find('items', x.item, e, 'items'); return id && id !== e.id ? [{ id, qty: x.qty ?? 1 }] : []; }) });
     if (r.cost && !parseCost(r.cost)) tell(e.book, 'items', r.id, `The price “${r.cost}” couldn’t be read.`);
-    for (const g of [r.group && slug(r.group), w && !r.rarity && `${w.category}-weapons`]) if (g) groups[g] = [...(groups[g] ?? []), e.id];
+    for (const g of [r.group && slug(r.group), w && !isMagicWeapon(r as { name: string }) && `${w.category}-weapons`]) if (g) groups[g] = [...(groups[g] ?? []), e.id];
+  }
+  // A magic weapon counts as its ordinary weapon, so training and Weapon Mastery with daggers cover a Dagger +1.
+  const magicIds = new Set(elements.items.filter((e) => e.raw.weapon && isMagicWeapon(e.raw as { name: string })).map((e) => e.id));
+  const ordinary = [...base.weapons, ...out.weapons.filter((w) => !magicIds.has(w.id))];
+  for (const w of out.weapons) {
+    const kind = magicIds.has(w.id) ? ordinaryWeapon(w, ordinary) : undefined;
+    if (!kind) continue;
+    w.base = kind.id;
+    w.category = kind.category;
+    const g = out.gear.find((x) => x.id === w.id)!;
+    g.category = `${kind.category} ${w.ranged ? 'Ranged' : 'Melee'} Weapon`;
+    g.extra = { ...g.extra, baseId: kind.id };
   }
   const gear = [...base.gear, ...out.gear];
   const itemName = (id: string) => gear.find((g) => g.id === id)?.name ?? id;

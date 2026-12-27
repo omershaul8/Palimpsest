@@ -1,5 +1,6 @@
 // Step-by-step character creation: the draft the wizard edits, what each step offers given earlier choices,
 // what each step still needs, and turning a finished draft into a character sheet. Pure logic, no React.
+import { masteryKinds } from './weaponKinds';
 import { newCharacter, newId } from './character';
 import { addFeatureSpells, applyFx, featureFields, featureHp } from './effects';
 import { applyAnswers, askedSkills, askedSpells, askedTraining, askIssues, castAbility, cleanAnswers, asksAnything, noAnswers, optionAsk, raiseIssues, raisePoints, type Asking, type FeatAnswers, type Taken } from './featPicks';
@@ -350,7 +351,7 @@ export function isWeaponProficient(d: Draft, w: SrdWeapon): boolean {
 
 /** 2024 Weapon Mastery: weapons you are proficient with (Barbarians: melee only). */
 export function masteryWeapons(d: Draft): SrdWeapon[] {
-  return srdFor(d).weapons.filter((w) => w.mastery && isWeaponProficient(d, w) && !(keyOf(classOf(d)) === 'barbarian' && w.ranged));
+  return masteryKinds(srdFor(d)).filter((w) => isWeaponProficient(d, w) && !(keyOf(classOf(d)) === 'barbarian' && w.ranged));
 }
 
 // ---------- equipment ----------

@@ -508,6 +508,9 @@ artifact build, Pages workflow, version = commit count).
 - v1.169: the humanizer skill run over the app's texts, the README and `docs/book-format.md` (Omer). About 20 stiff or clipped sentences reworded; rules text, licences and this file's version notes were left alone. The format guide no longer points to `example-database.json`, which isn't in the repo.
 - v1.170: search boxes over the class and background lists in the creator and the class list in Level up (Omer). `matches` in `src/lib/search.ts` (every word, no capitals or accents); `CardChoice search={{ what, also }}`, `ListSearch` and `SearchNote` in
   `create/parts.tsx`. Classes are found by name or book, backgrounds also by skill. When the search hides the chosen card, a line says "Chosen now: …". No box when the list has a single entry (2014 backgrounds without books).
+- v1.171: magic weapons from books count as their ordinary weapon (Omer's screenshot: Dagger +1, +2 and +3 were listed under Weapon Mastery). `src/lib/weaponKinds.ts`: `isMagicWeapon` (bonus, rarity, attunement or "+1" in the name), `ordinaryWeapon` (by name, else by stats
+  when only one weapon has them) sets `SrdWeapon.base` and the item's `baseId` in compileBooks, so mastery and training follow the ordinary weapon; `masteryKinds` is the list for the creator and Level up, each kind once. A magic weapon that matches nothing stays its own kind.
+  "Any simple weapon" in starting equipment leaves magic ones out too. Older characters are corrected on load.
 
 ## Backlog / ideas raised
 

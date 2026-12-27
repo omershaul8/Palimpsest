@@ -2,6 +2,7 @@
 // ability requirements are met), hit points, new features and subclass, Ability Score Improvement or feat, new
 // spells, and applying it all. The sheet before the level up is kept so the last level up can be undone.
 // Pure logic, no React.
+import { masteryKinds } from './weaponKinds';
 import { newId } from './character';
 import { addFeatureSpells, applyFx, featureFields, featureHp } from './effects';
 import { baseName, setFeatureLimits } from './featureUses';
@@ -414,7 +415,7 @@ export function masteryOptions(c: Character, d: LevelDraft): SrdWeapon[] {
     ...multiclassProfs(c, d), ...(c.locked ? [] : ['simple-weapon', 'martial-weapon']),
   ].map(weaponKey));
   const known = c.masteries.split(',').map((m) => weaponKey(m.replace(/\(.*\)/, ''))).filter(Boolean);
-  return srdOf(c).weapons.filter((w) => w.mastery && !known.includes(weaponKey(w.name)) && !known.includes(weaponKey(w.id))
+  return masteryKinds(srdOf(c)).filter((w) => !known.includes(weaponKey(w.name)) && !known.includes(weaponKey(w.id))
     && ((w.category === 'Simple' && profs.has('simple-weapon')) || (w.category === 'Martial' && profs.has('martial-weapon')) || profs.has(weaponKey(w.id)) || profs.has(weaponKey(w.name)))
     && !(keyOf(cls) === 'barbarian' && w.ranged));
 }
@@ -1152,7 +1153,9 @@ function mergeGrown(c: Character): Character {
 /** Take corrected stats of rules weapons, armor and spells from the data (their own fields can't be edited on the sheet). */
 function refreshRules(c: Character): Character {
   const srd = srdOf(c);
-  let out = c;
+  // The creator once offered a book's +1, +2 and +3 weapons as kinds of their own.
+  const masteries = [...new Set(c.masteries.split(/,\s*/).map((m) => m.replace(/^\+\d+ |\s*\+\d+(?= \()/, '')))].join(', ');
+  let out = c.locked && masteries !== c.masteries ? { ...c, masteries } : c;
   // A 2024 rogue is not proficient with longswords.
   const sword = c.edition === '2024' ? c.profSources?.['weapon:Longswords'] : undefined;
   if (sword?.includes('Rogue (class)')) {
@@ -1173,6 +1176,8 @@ function refreshRules(c: Character): Character {
       ...(was?.weight !== undefined && it.weight === was.weight ? { weight: now.weight } : {}),
       ...(was?.cost && same(it.cost, parseCost(was.cost)) ? { cost: now.cost } : {}),
       ...(now.weapon && it.weapon ? { weapon: now.weapon } : {}),
+      // A Dagger +1 from a book is a dagger.
+      ...(now.baseId && !it.baseId ? { baseId: now.baseId } : {}),
     };
     if (same(was0, next)) return was0;
     changed.push(it.id);

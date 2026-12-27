@@ -509,7 +509,7 @@ A magic item:
 | `armor.maxDex` | For medium armor: 2. |
 | `rarity` | `common`, `uncommon`, `rare`, `very rare`, `legendary` or `artifact`. Leave it out for ordinary items. |
 | `attunement` | `true`, or text such as `"by a Wizard"`. |
-| `magicBonus` | For +1, +2 and +3 weapons, armor and shields. |
+| `magicBonus` | For +1, +2 and +3 weapons, armor and shields. A magic weapon counts as the ordinary weapon in its name (“Dagger +1”, “Dagger of Venom”), or the one with the same stats, for training and Weapon Mastery. |
 | `charges` | `{ "max": 7, "regain": "1d6+1", "when": "dawn" }` |
 | `bonuses` | What it changes on the character. `to` can be `ac`, `initiative`, `speed`, `saves`, `save:dex`, `checks`, `skill:stealth`, `score:str`, `attack`, `damage`, `spell-attack`, `spell-dc`, `prof` (proficiency bonus), `hp-level` (max HP per level) or `resist:fire`. For a fixed score, use `{ "to": "score:str", "set": 19 }`. `adv:` and `dis:` give advantage and disadvantage and need no amount: `{ "to": "adv:skill:stealth" }`, `adv:saves`, `adv:save:dex`, `adv:check:str`, `adv:initiative`, `adv:attack`. Add `"when": "against spells"` to a bonus that only counts sometimes: it stays out of the numbers and is offered on the roll card. |
 | `onHit` | Extra damage on a hit: `[{ "dice": "2d6", "type": "fire", "counts": "switch", "when": "while it burns" }]`. `counts` is `always` (the default), `natural 20`, `ask` (the player ticks it on the roll card) or `switch` (stays on until switched off). Without `type` it is the weapon's own. `bonus` adds to the attack roll and the damage, `charges` is what it costs. On ammunition it goes with any weapon that shoots it, on worn items with every weapon. |

@@ -164,7 +164,9 @@ export interface SrdSpell extends FromBook {
   id: string; name: string; level: number; school: string; classes: string[];
   concentration: boolean; ritual: boolean; castingTime: string; range: string; duration: string; components: string; desc: string; higher: string; material: string;
 }
-export interface SrdWeapon extends FromBook { id: string; name: string; category: 'Simple' | 'Martial'; ranged: boolean; damage: string; damageType: string; versatile: string; properties: string[]; range: string; weight: number; mastery: string }
+export interface SrdWeapon extends FromBook { id: string; name: string; category: 'Simple' | 'Martial'; ranged: boolean; damage: string; damageType: string; versatile: string; properties: string[]; range: string; weight: number; mastery: string;
+  /** Magic weapons from books: the ordinary weapon it is (a Dagger +1 is a dagger). */
+  base?: string }
 export interface SrdArmor extends FromBook { id: string; name: string; category: 'Light' | 'Medium' | 'Heavy' | 'Shield'; base: number; dex: boolean; maxDex: number | null; weight: number; strMin: number; stealthDis: boolean }
 export interface SrdGear extends FromBook { id: string; name: string; weight: number; category: string; cost: string; desc: string; contents: { id: string; qty: number }[];
   /** Wrong values from earlier versions, to correct on sheets that still have them. */
