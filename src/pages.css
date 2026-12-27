@@ -898,3 +898,9 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 :root[data-look='pages'] .install-note .install-x, :root[data-look='pages'] .install-note .install-x:is(:hover, :focus, :active) { color: #6b4a28; }
 :root[data-look='pages'] .app:has(> .install-note)::after { height: calc(122px + var(--safe-b)); }
 @media (max-width: 350px) { :root[data-look='pages'] .app:has(> .install-note)::after { height: calc(140px + var(--safe-b)); } }
+:root[data-look='pages'] .install-steps li { font: 17px/1.25 var(--text); color: #3a2411; border-bottom: 1px dotted rgb(90 58 28 / .4); }
+:root[data-look='pages'] .install-steps li:last-child { border-bottom: 0; }
+:root[data-look='pages'] .install-steps li::before { font: 20px 'EB Garamond', var(--text); }
+:root[data-look='pages'] .install-steps svg { background: rgb(255 250 235 / .5); border: 1.4px solid rgb(58 36 17 / .65); color: #3a2411; }
+:root[data-look='pages'] .install-steps b { font-weight: 400; color: var(--accent); }
+:root[data-look='pages'] .install-steps small { font: italic 15px/1.25 var(--text); color: #6b4a28; }

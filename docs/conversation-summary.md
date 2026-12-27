@@ -500,6 +500,8 @@ artifact build, Pages workflow, version = commit count).
   page itself is there too; a tap loads the page again. Its look at the page uses `?look=…`, which `public/sw.js` leaves alone: a new page saved before its script would break opening offline. Not shown on a sheet or in the creator, so nothing half-typed is lost.
 - v1.165: install note at the foot of the characters page (Omer chose C from mockups in project files `install-button/`; × hides it). `src/ui/InstallNote.tsx`: Install asks the browser's own question, or shows the steps where there is none; hidden for good
   after × or installing (localStorage `palimpsest.installNote.v1`), never in the installed app, the preview, or a computer's browser that can't be asked. Settings keeps its own install button. The page gets extra room at the end so nothing stays under the note.
+- v1.166: install steps on one card (Omer chose A from mockups in project files `install-button/steps/`): where the browser can't be asked to install, or asking fails, Install opens a numbered list with a drawing of each button to look for. `src/lib/installSteps.ts`
+  (`installGuide`) picks the steps by browser: Safari 27, 26 and older, Chrome/Firefox/Edge on iPhone, Samsung Internet, Chrome and Firefox on Android, pages opened inside another app, and computers. Also shown in Settings. The steps come from help pages (December 2026), not tried on phones.
 
 ## Backlog / ideas raised
 

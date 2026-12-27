@@ -105,8 +105,8 @@ export function Settings(props: {
         <section className="card">
           <h3>App on your phone</h3>
           {install === 'done' ? <p className="hint">Installed. Open Palimpsest from its icon.</p> : <p className="hint">Put Palimpsest on your home screen with its own icon. It then opens like any other app, without the browser around it.</p>}
-          {install === 'ask' && <div className="row"><button type="button" onClick={askInstall}>Install the app</button></div>}
-          {install === 'by-hand' && <InstallSteps />}
+          {install === 'ask' && <div className="row"><button type="button" onClick={() => void askInstall()}>Install the app</button></div>}
+          {install === 'by-hand' && <InstallSteps heading />}
         </section>
       )}
 

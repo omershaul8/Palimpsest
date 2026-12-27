@@ -24,8 +24,13 @@ export function setUpInstall(): void {
 export type InstallState = 'no' | 'ask' | 'by-hand' | 'done';
 const state = (): InstallState => (done ? 'done' : !canInstallHere() || runsAsApp() ? 'no' : question ? 'ask' : 'by-hand');
 
-export function useInstall(): [InstallState, () => void] {
+/** The state, and a way to ask. The answer is false when the browser couldn't show its question; a "no" to the question itself is still true. */
+export function useInstall(): [InstallState, () => Promise<boolean>] {
   const s = useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, state);
   // A question can be asked once; after a "no" the browser hands over a new one later.
-  return [s, () => { const q = question; question = null; if (q) void q.prompt().finally(tell); }];
+  return [s, async () => {
+    const q = question;
+    question = null;
+    try { if (!q) return false; await q.prompt(); return true; } catch { return false; } finally { tell(); }
+  }];
 }
