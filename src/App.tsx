@@ -15,6 +15,7 @@ import { InkFilters } from './ui/Pages';
 import { Splash } from './ui/Splash';
 import { InstallNote } from './ui/InstallNote';
 import { UpdateButton } from './ui/update';
+import { WhatsNew } from './ui/WhatsNew';
 import { CloudQuestions, CloudSeal } from './ui/cloud/CloudBits';
 import { useCloud } from './ui/cloud/useCloud';
 
@@ -51,6 +52,9 @@ export function App() {
   const [route, setRoute] = useState<Route>(readRoute);
   const [prefs, setPrefs] = useState(readPrefs);
   const [wizard, setWizard] = useState<SavedDraft | null>(readDraft);
+
+  const [splashGone, setSplashGone] = useState(false);
+  const opened = useCallback(() => setSplashGone(true), []);
 
   useEffect(() => {
     try {
@@ -129,7 +133,7 @@ export function App() {
   return (
     <main className="app">
       <InkFilters />
-      <Splash />
+      <Splash onGone={opened} />
       {shown !== 'sheet' && shown !== 'create' && shown !== 'library' && (
         <header className="topbar">
           {shown === 'characters' && <CloudSeal cloud={cloud} />}
@@ -139,6 +143,7 @@ export function App() {
         </header>
       )}
       <UpdateButton shown={shown === 'characters' || shown === 'settings'} />
+      <WhatsNew shown={splashGone && (shown === 'characters' || shown === 'settings')} />
       {!storageAvailable && shown === 'characters' && (
         <p className="warn banner">This preview can’t save, so changes are lost when the page closes. To keep them, export a backup under Settings › Backup.</p>
       )}

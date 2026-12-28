@@ -16,6 +16,8 @@ The user reviews changes on the artifact first and decides when GitHub is update
    artifact and record its URL here and in `docs/conversation-summary.md`; after that always pass that URL as `url`
    so the link stays the same. Commit locally on the work branch, but **do not push**. Every commit message includes a
    line `Version 1.N`, where N = `git rev-list --count HEAD` + 1 (the version that commit shows on the site).
+   A change that players can see also gets an entry for that version at the top of `src/data/changes.ts` (the What's new
+   pop-up after an update): a line or two in plain words, what it does for them.
 3. **Only when the user says to update the repo:** push the work branch and fast-forward `main`.
    Pushing `main` deploys GitHub Pages (check the "Deploy to GitHub Pages" workflow run).
 

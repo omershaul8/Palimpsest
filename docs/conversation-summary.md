@@ -583,6 +583,9 @@ artifact build, Pages workflow, version = commit count).
   known holes (vite, vitest; not part of the app), updating them is a separate step.
 - v1.200: This turn on Combat is four circled drawings (sword, bolt, shield, boot; `tabs/TurnMarks.tsx`), faded and struck through in red once used (Omer picked B from nine mockups in project files `this-turn/`). Replaces the crossed-out words and
   Midnight's tick boxes. In Midnight the Combat page ends a little lower, so the floating d20 no longer covers the section.
+- v1.201: What's new pop-up after an update (Omer chose A, by version, from mockups in project files `whats-new/`): every version since the one the player had, newest first. The words are in `src/data/changes.ts`: **every version with something to see
+  gets an entry there**. `src/lib/whatsNew.ts`, `src/ui/WhatsNew.tsx`; opens after the splash on the characters page or Settings, also when the browser loaded the new version by itself, and counts as seen once closed (localStorage `palimpsest.seenVersion.v1`).
+  Versions before 1.200 didn't keep track, so coming from one of those the list starts at 1.200.
 
 ## Backlog / ideas raised
 

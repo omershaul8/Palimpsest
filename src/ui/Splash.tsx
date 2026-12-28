@@ -5,7 +5,7 @@ import { loadLookFonts } from './appLook';
 
 /** Opening splash (Omer chose mockup A in ui-redesign/fantasy/splash/): title in the sky of the arch.
  * Fades out by itself after a moment, or at once on tap. */
-export function Splash() {
+export function Splash({ onGone }: { onGone: () => void }) {
   const [phase, setPhase] = useState<'show' | 'fade' | 'gone'>('show');
   useEffect(() => {
     if (phase === 'show') {
@@ -15,8 +15,8 @@ export function Splash() {
       const t = setTimeout(() => { void ready.then(() => { if (!gone) setPhase('fade'); }); }, 5000);
       return () => { gone = true; clearTimeout(t); };
     }
-    if (phase === 'fade') { const t = setTimeout(() => setPhase('gone'), 600); return () => clearTimeout(t); }
-  }, [phase]);
+    if (phase === 'fade') { const t = setTimeout(() => { setPhase('gone'); onGone(); }, 600); return () => clearTimeout(t); }
+  }, [phase, onGone]);
   if (phase === 'gone') return null;
   return (
     <div className={`splash${phase === 'fade' ? ' fade' : ''}`} style={{ backgroundImage: `url(${splashJpg})` }} onClick={() => setPhase('fade')} role="presentation">
