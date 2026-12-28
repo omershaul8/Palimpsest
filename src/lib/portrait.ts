@@ -104,12 +104,6 @@ export function hpReaction(before: number, after: number): 'hit' | 'heal' | null
   return after < before ? 'hit' : after > before ? 'heal' : null;
 }
 
-/** Heartbeat length in seconds while Critical: faster as HP falls (about 0.6 s near 0, 1.1 s at a quarter). */
-export function heartbeat(current: number, max: number): number {
-  const f = max > 0 ? Math.max(0, Math.min(0.25, current / max)) : 0.25;
-  return Math.round((0.6 + f * 2) * 100) / 100;
-}
-
 /** The concentration spell as written round the portrait's arch: long names get smaller letters, very long ones are cut. */
 export function archName(spell: string): { text: string; size: number } {
   const name = spell.trim();

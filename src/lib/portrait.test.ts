@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { archName, conditionLook, cropRect, drawnConditions, healthStage, heartbeat, hpReaction, portraitView } from './portrait';
+import { archName, conditionLook, cropRect, drawnConditions, healthStage, hpReaction, portraitView } from './portrait';
 import { CONDITIONS } from './rules';
 
 const hp = (current: number, max = 20, failures = 0) => ({ hp: { current, max, temp: 0 }, deathSaves: { successes: 0, failures } });
@@ -53,8 +53,6 @@ describe('portrait motion', () => {
     expect(hpReaction(10, 4)).toBe('hit');
     expect(hpReaction(4, 10)).toBe('heal');
     expect(hpReaction(4, 4)).toBeNull();
-    expect(heartbeat(5, 20)).toBe(1.1);
-    expect(heartbeat(1, 100)).toBeLessThan(0.65);
   });
 });
 

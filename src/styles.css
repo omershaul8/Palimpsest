@@ -1073,15 +1073,15 @@ button.mini, .quest-tick { --tap: -10px; }
 .ring.photo:is(.st-critical, .st-down, .st-dead) { --ring-c: var(--bad); }
 .ring.photo:is(.st-down, .st-dead):not(.temp) { box-shadow: 0 0 26px rgb(var(--bad-rgb) / 0); }
 .hp-badge { transition: border-color .9s ease, color .9s ease; }
-/* The heartbeat swells and dies down; Header.tsx sets its speed */
+/* v1.189: at low health the picture stays still and a red glow round its frame slowly swells and fades (Omer chose B from
+   portrait/low-health/; was a heartbeat). `--throb` fades the whole glow in and out with the stage. */
 .ring-wrap { transition: --throb .9s ease; }
 .ring-wrap.crit { --throb: 1; }
-.ring.photo.beat { position: relative; animation: heart 1s ease-in-out infinite; }
-@keyframes heart { 0%, 100% { transform: scale(1); } 12% { transform: scale(calc(1 + .05 * var(--throb))); } 24% { transform: scale(calc(1 - .01 * var(--throb))); } 36% { transform: scale(calc(1 + .03 * var(--throb))); } }
-.ring.photo.beat::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: var(--throb); animation: ring-pulse 1s ease-in-out infinite; }
-@keyframes ring-pulse { 0%, 100% { box-shadow: 0 0 0 3px rgb(var(--bad-rgb) / .2), 0 0 18px rgb(var(--bad-rgb) / .35); } 50% { box-shadow: 0 0 0 5px rgb(var(--bad-rgb) / .35), 0 0 32px rgb(var(--bad-rgb) / .7); } }
+.ring.photo.glow { position: relative; }
+.ring.photo.glow::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: var(--throb); box-shadow: 0 0 0 3px rgb(var(--bad-rgb) / .55), 0 0 26px 4px rgb(var(--bad-rgb) / .75); animation: low-glow 3s ease-in-out infinite; }
+@keyframes low-glow { 0%, 100% { opacity: 0; } 50% { opacity: var(--throb); } }
 @media (prefers-reduced-motion: reduce) {
-  .ring-wrap, .ring-wrap *, .ring.photo.beat::after, .portrait-img, .portrait-img * { animation: none !important; transition: none !important; }
+  .ring-wrap, .ring-wrap *, .ring.photo.glow::after, .portrait-img, .portrait-img * { animation: none !important; transition: none !important; }
 }
 /* v1.137: a tap on the portrait always lands on its button, never on a layer inside it (a hidden skull is still text to a phone) */
 .portrait-img, .portrait-img * { pointer-events: none; }
