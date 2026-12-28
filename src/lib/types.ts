@@ -245,7 +245,11 @@ export interface ContainerInfo {
   weightless?: boolean;
   /** Its inside is a space of its own: two of these destroy each other when one goes into the other. */
   otherSpace?: boolean;
+  /** The drawing the player chose; none = by the item or its name (containerIcons.ts). */
+  icon?: ContainerIcon;
 }
+
+export type ContainerIcon = 'backpack' | 'sack' | 'pouch' | 'basket' | 'chest' | 'barrel' | 'crate' | 'saddlebags' | 'quiver' | 'bolt-case' | 'map-case' | 'magic-bag';
 
 /** Class rule for AC without armor, e.g. Barbarian 10 + DEX + CON. */
 export interface UnarmoredDefense {

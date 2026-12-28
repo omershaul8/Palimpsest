@@ -5,12 +5,22 @@ import type { Character, Item } from '../lib/types';
 import { Check, NumInput } from './fields';
 import { scrimClose } from './outside';
 import { useBack } from './back';
+import { iconOf } from '../lib/containerIcons';
+import { ContainerArt } from './ContainerArt';
 
-/** How full a container is, as a bar; nothing when it has no limit. */
-export function FillBar({ c, box }: { c: Character; box: Item }) {
+/** The container's drawing, filled as far as it is full. */
+function BoxArt({ c, box }: { c: Character; box: Item }) {
   const f = fillOf(c, box);
-  if (!f.max) return null;
-  return <div className={`fill${f.full ? ' over' : ''}${isAway(c, box) ? ' away' : ''}`} aria-hidden><i style={{ width: `${Math.min(100, (100 * f.used) / f.max)}%` }} /></div>;
+  return <ContainerArt icon={iconOf(box)} level={f.max ? f.used / f.max : itemsIn(c, box).length ? undefined : 0} />;
+}
+
+/** Colours of a container: too full, left behind, or without a limit. */
+const boxState = (c: Character, box: Item): string => { const f = fillOf(c, box); return `${f.full ? ' over' : ''}${isAway(c, box) ? ' away' : ''}${f.max ? '' : ' free'}`; };
+
+/** "31" over "of 30 lb". */
+function FillNumber({ c, box }: { c: Character; box: Item }) {
+  const f = fillOf(c, box);
+  return <span className="box-lb">{f.used}<small>{f.max ? ` of ${f.max}` : ''}{f.unit === 'lb' ? ' lb' : ''}</small></span>;
 }
 
 const full = (c: Character, box: Item): string | null => {
@@ -31,24 +41,28 @@ export function Places(props: { c: Character; row: (it: Item) => ReactNode; onFo
   if (!containersOf(c).length) return <>{loose.map(row)}</>;
 
   const boxes = (list: Item[]) => list.filter(isBox).map((box) => {
-    const inside = itemsIn(c, box), info = containerInfo(c.edition, box)!, f = fillOf(c, box), over = full(c, box);
+    const inside = itemsIn(c, box), info = containerInfo(c.edition, box)!, over = full(c, box);
+    // One line under the name: what is wrong, else a taste of what is in a closed container, else how much there is.
+    const about = [box.away ? 'Left behind' : '', over ?? ''].filter(Boolean).join('. ')
+      || (!inside.length ? 'Empty' : box.folded ? inside.map((i) => i.name).join(', ') : `${inside.length} ${inside.length === 1 ? 'thing' : 'things'}`);
     return (
-      <div key={box.id} className="box">
-        <div className="box-head">
-          {/* The name is the item's own, so it opens its card like any other; the rest of the line folds the container. */}
-          <button type="button" className="box-name item-name" onClick={() => props.onOpen(box.id)}>{itemTitle(box)}{box.qty !== 1 && <small> ×{box.qty}</small>}</button>
+      <div key={box.id} className={`box${boxState(c, box)}`}>
+        <div className="box-line">
+          <BoxArt c={c} box={box} />
+          {/* The name is the item's own, so it opens its card like any other; the rest of the line (the button lies under it all) folds the container. */}
+          <div className="box-words">
+            <button type="button" className="box-name" onClick={() => props.onOpen(box.id)}>{itemTitle(box)}{box.qty !== 1 && <small> ×{box.qty}</small>}</button>
+            <span className="box-about">{about}</span>
+          </div>
           <button type="button" className="box-fold" aria-expanded={!box.folded} aria-label={`${box.folded ? 'Show' : 'Hide'} what is in ${box.name}`} onClick={() => props.onFold(box.id)}>
-            <i aria-hidden>{box.folded ? '▸' : '▾'}</i>
-            {box.away && <span className="away-tag">left behind</span>}
-            <span className={f.full ? 'box-fill warn' : 'box-fill'}>{inside.length || f.max ? fillText(f) : 'empty'}</span>
+            <FillNumber c={c} box={box} />
+            <svg className="box-arrow" viewBox="0 0 14 14" aria-hidden><path d="M2 4.5l5 5 5-5" /></svg>
           </button>
         </div>
-        <FillBar c={c} box={box} />
-        {over && <p className="warn box-note">{over}</p>}
         {!box.folded && (
           <>
             <p className="box-links">
-              <button type="button" className="link" onClick={() => props.onPut(box.id)}>Put things in</button>
+              <button type="button" className="link" onClick={() => props.onPut(box.id)}>+ Put things in</button>
               {info.weightless && <span>weighs {box.qty * box.weight} lb, whatever is inside</span>}
             </p>
             {inside.length > 0 && <div className="box-in">{inside.filter((i) => !isBox(i)).map(row)}{boxes(inside)}</div>}
@@ -108,11 +122,12 @@ export function Inside({ c, box, onMove, onPut, onAway }: { c: Character; box: I
   const inside = itemsIn(c, box), over = full(c, box);
   const bound = isAway(c, box) ? attunedIn(c, box) : [];
   return (
-    <div className="inside-box">
-      <div className="box-head"><span className="box-name">Inside</span><span className={over ? 'box-fill warn' : 'box-fill'}>{fillText(fillOf(c, box))}</span></div>
-      <FillBar c={c} box={box} />
-      {over && <p className="warn box-note">{over}</p>}
-      {inside.length === 0 && <p className="hint">Empty.</p>}
+    <div className={`inside-box${boxState(c, box)}`}>
+      <div className="box-line">
+        <BoxArt c={c} box={box} />
+        <div className="box-words"><span className="box-name">Inside</span><span className="box-about">{over ?? (inside.length ? `${inside.length} ${inside.length === 1 ? 'thing' : 'things'}` : 'Empty')}</span></div>
+        <FillNumber c={c} box={box} />
+      </div>
       {inside.map((i) => (
         <div key={i.id} className="row in-row">
           <span className="grow">{itemTitle(i)}{i.qty !== 1 && <span className="muted"> ×{i.qty}</span>}{containerInfo(c.edition, i) && itemsIn(c, i).length > 0 && <small className="muted"> with {weightIn(c, i)} lb inside</small>}</span>
@@ -163,8 +178,8 @@ export function PutIn({ c, box, onDone, onClose }: { c: Character; box: Item; on
           ))}
         </div>
         {bad && <p className="warn box-note">{clashText(bad)}</p>}
-        <FillBar c={next} box={box} />
-        <div className="row item-add">
+        <div className={`row item-add${boxState(next, box)}`}>
+          <BoxArt c={next} box={box} />
           <span className={f.full ? 'warn grow' : 'muted grow'}>{fillText(f)}{f.full && <small> · too full</small>}</span>
           <button type="button" className={bad ? 'danger' : 'primary'} disabled={!n} onClick={() => onDone(next)}>{!n ? 'Tick some' : bad ? 'Move anyway' : `Put ${n} in`}</button>
         </div>

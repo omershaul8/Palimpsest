@@ -567,6 +567,9 @@ artifact build, Pages workflow, version = commit count).
 - v1.192: a container's name on the Bag page opens its card, like every other item's name (Omer); the arrow and the rest of the line fold it. The "Its card" link is gone.
 - v1.193: a pack's backpack (or chest) carries the pack's name (Omer: several packs all read "Backpack"): "Explorer's Pack", from the list and from the creator. It is still the rules' Backpack (`srdId`), and its card says so.
   `containerInfo` goes by `srdId` first, so a renamed container stays a container.
+- v1.194: containers have drawings (Omer picked A, "the bag fills up", and the picker, from mockups in project files `containers/visuals/`). `src/ui/ContainerArt.tsx`: 12 ink drawings that fill up as the container does (red = too full, dashed = left behind, light wash = no limit); no bar any more. A line has the
+  drawing, the name (opens its card), one line about it (too full, left behind, what is in it while closed), the weight and an arrow; a tap anywhere but the name folds it, and what is inside branches off under the drawing. The same drawing is on the item card and in "Put things in", where it fills as you tick.
+  `src/lib/containerIcons.ts` `iconOf`: the player's own choice (`container.icon`, "Drawing" in the custom form, books too), else the rules item, else a word in the name. `.box-fold`'s tap area is the whole line through `::before`: **a button like that mustn't get the press effect's `transform`**, or the tap misses it.
 
 ## Backlog / ideas raised
 

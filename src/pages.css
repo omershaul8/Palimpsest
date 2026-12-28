@@ -956,13 +956,20 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 /* Containers (Turning Pages) */
 :root[data-look='pages'] .box-name { font: 400 23px/1.15 'IM Fell English', var(--text); color: var(--accent); }
 :root[data-look='pages'] .box-name small { font-size: 16px; }
-:root[data-look='pages'] .box-fold i { font-size: 17px; }
 :root[data-look='pages'] .box-fill { font: 600 16px var(--num); }
-:root[data-look='pages'] .away-tag { font: italic 14px var(--text); }
-:root[data-look='pages'] .fill { height: 7px; border: 1.3px solid rgb(var(--line-rgb) / .65); border-radius: 3px 5px 2px 6px; background-color: transparent; }
-:root[data-look='pages'] .fill i { background: rgb(var(--accent-rgb) / .62); }
-:root[data-look='pages'] .fill.over i { background: var(--accent); }
-:root[data-look='pages'] .fill.away i { background: rgb(var(--line-rgb) / .4); opacity: 1; }
 :root[data-look='pages'] .box-links { font: italic 16px var(--text); }
-:root[data-look='pages'] .box-in { border-left: 1.5px solid rgb(var(--accent-rgb) / .3); }
 :root[data-look='pages'] :is(.in-row, .put-row) { border-bottom-color: rgb(var(--line-rgb) / .18); }
+:root[data-look='pages'] { --box-ink: #3b2413; --box-wash: rgb(150 88 34 / .5); }
+:root[data-look='pages'] :is(.box, .inside-box, .item-add).over { --box-wash: rgb(176 38 24 / .62); }
+:root[data-look='pages'] :is(.box, .inside-box, .item-add).away { --box-wash: rgb(106 76 46 / .2); }
+:root[data-look='pages'] :is(.box, .inside-box, .item-add).free, :root[data-look='pages'] .icon-pick { --box-wash: rgb(150 88 34 / .28); }
+:root[data-look='pages'] .box > .box-line { border-bottom-color: rgb(var(--line-rgb) / .35); }
+:root[data-look='pages'] .box-line .box-name { font-size: 22px; line-height: 1.12; }
+:root[data-look='pages'] .box-about { font: italic 16px/1.25 var(--text); }
+:root[data-look='pages'] .over > .box-line .box-about { color: var(--accent); }
+:root[data-look='pages'] .box-lb { font: 600 17px/1.1 var(--num); }
+:root[data-look='pages'] .box-lb small { font: 400 14px/1.2 var(--num); }
+:root[data-look='pages'] .icon-pick button > span { font: italic 15.5px/1.1 var(--text); }
+:root[data-look='pages'] .icon-pick button.on, :root[data-look='pages'] .icon-pick button.on:is(:hover, :focus, :active) { --box-ink: var(--accent); --box-wash: rgb(163 38 26 / .4); background: none; box-shadow: none; }
+:root[data-look='pages'] .icon-pick button.on > span { color: var(--accent); }
+:root[data-look='pages'] .icon-pick button.on::before { content: ''; position: absolute; inset: 1px; border: 1.7px solid var(--accent); border-radius: 9px 7px 10px 6px; filter: url(#ink-rough); pointer-events: none; }

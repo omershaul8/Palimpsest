@@ -1,8 +1,10 @@
+import { CONTAINER_ICONS, iconOf } from '../lib/containerIcons';
+import { ContainerArt } from './ContainerArt';
 import { useEffect, useState } from 'react';
 import { addItem, hasNoAmount, kindHas, modTargets } from '../lib/items';
 import { attackDamage, attackToHit, MASTERIES_2024, signed } from '../lib/rules';
 import { DAMAGE_TYPES, ITEM_KINDS, RARITIES, RECHARGE_AMOUNTS, RECHARGE_TIMES, WEAPON_PROPERTIES, type ArmorInfo, type CoinUnit, type Item, type ItemKind, type ItemModifier, type OnHit, type RechargeTime, type WeaponInfo } from '../lib/types';
-import type { Character } from '../lib/types';
+import type { ContainerIcon, Character } from '../lib/types';
 import { parseDice } from '../lib/dice';
 import { NumInput } from './fields';
 import { useBack } from './back';
@@ -58,6 +60,22 @@ function Seg<T extends string>(props: { value: T; options: readonly T[]; labels?
 
 export function Field(props: { label: string; children: React.ReactNode; className?: string }) {
   return <label className={`field ${props.className ?? ''}`}><span>{props.label}</span>{props.children}</label>;
+}
+
+/** The drawing of a custom container. Until the player picks one it follows the name. */
+function IconPick({ it, onPick }: { it: Item; onPick: (icon: ContainerIcon | undefined) => void }) {
+  const now = iconOf(it), own = it.container?.icon;
+  return (
+    <div className="field" role="group" aria-label="Drawing">
+      <span>Drawing</span>
+      <div className="icon-pick">
+        {CONTAINER_ICONS.map((i) => (
+          <button key={i.id} type="button" className={now === i.id ? 'on' : ''} aria-pressed={now === i.id} onClick={() => onPick(i.id)}><ContainerArt icon={i.id} /><span>{i.name}</span></button>
+        ))}
+      </div>
+      <p className="hint">{own ? <>Your choice. <button type="button" className="link" onClick={() => onPick(undefined)}>Go by the name</button></> : 'Chosen from the name. Tap another drawing to change it.'}</p>
+    </div>
+  );
 }
 
 /** The bonuses of an item or a custom feat, one row each, with + Bonus under them. */
@@ -202,6 +220,7 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
           </div>
           <Toggle checked={!!it.container?.weightless} label="What is inside adds no weight" onChange={(v) => set({ container: { ...it.container, weightless: v || undefined, otherSpace: v || undefined } })} />
           <p className="hint">For magic bags, like a Bag of Holding. Leave 0 lb if there is no limit.</p>
+          <IconPick it={it} onPick={(icon) => set({ container: { ...it.container, icon } })} />
         </div>
       )}
 
