@@ -119,7 +119,7 @@ export function Settings(props: {
 
       <section className="card">
         <h3>Backup</h3>
-        {!storageAvailable && <p className="warn">This page can't save to the browser here, so changes are lost when it closes. Export a backup to keep them.</p>}
+        {!storageAvailable && <p className="warn">This page can't save anything in your browser, so your changes will be lost when you close it. Export a backup to keep them.</p>}
         <p className="hint">Characters{books.length ? ' and your books' : ''} are saved in this browser. Export a backup to move them or keep them safe.</p>
         <div className="row wrap">
           {!inFrame && <button type="button" onClick={download}>Download backup file</button>}

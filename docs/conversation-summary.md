@@ -586,6 +586,7 @@ artifact build, Pages workflow, version = commit count).
 - v1.201: What's new pop-up after an update (Omer chose A, by version, from mockups in project files `whats-new/`): every version since the one the player had, newest first. The words are in `src/data/changes.ts`: **every version with something to see
   gets an entry there**. `src/lib/whatsNew.ts`, `src/ui/WhatsNew.tsx`; opens after the splash on the characters page or Settings, also when the browser loaded the new version by itself, and counts as seen once closed (localStorage `palimpsest.seenVersion.v1`).
   Versions before 1.200 didn't keep track, so coming from one of those the list starts at 1.200.
+- v1.202: second humanizer pass (Omer), over the texts added since v1.169: 25 stiff or clipped hints and messages reworded (roll card, Epic boons, containers, forms, Library). The template book, README and format guide needed nothing.
 
 ## Backlog / ideas raised
 

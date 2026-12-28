@@ -51,7 +51,7 @@ export function FeatForm(props: { initial: CustomFeat; isNew: boolean; byHand: b
       </div>
       <div className="form-sec">
         <h4>Bonuses to your character</h4>
-        <p className="hint">These always count, unless you write when.{props.byHand ? ' On this sheet AC, speed and max HP stay as you typed them.' : ''}</p>
+        <p className="hint">These always count, unless you write down when they apply.{props.byHand ? ' On this sheet AC, speed and max HP stay as you typed them.' : ''}</p>
         <ModRows modifiers={f.modifiers} onChange={(modifiers) => set({ modifiers })} />
       </div>
     </FormPage>

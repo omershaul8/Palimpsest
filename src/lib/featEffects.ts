@@ -115,7 +115,7 @@ export function setFate(d: Character, used: boolean): void {
 /** Boon of Spell Recall: the d4 for a level 1 to 4 slot, or null when it doesn't apply. The slot stays when it shows the slot's level. */
 export const recallDie = (c: Character, slotKey: string | null, level: number, rng: Rng = Math.random): number | null =>
   (slotKey && /^(\d|pact)$/.test(slotKey) && level >= 1 && level <= 4 && featNamed(c, 'boon of spell recall') ? 1 + Math.floor(rng() * 4) : null);
-export const recallLine = (die: number, level: number): string => `Spell Recall: rolled ${die}, ${die === level ? `so the level ${level} slot isn’t spent.` : `the level ${level} slot is spent.`}`;
+export const recallLine = (die: number, level: number): string => `Spell Recall: rolled ${die}, ${die === level ? `so the level ${level} slot isn’t spent.` : `so the level ${level} slot is spent.`}`;
 
 export const TRUESIGHT = 'boon of truesight';
 
@@ -129,11 +129,11 @@ export function boonsOf(c: Character): Boon[] {
     const f = featNamed(c, name);
     if (f) out.push({ id: f.id, name: f.name, text: f.description, ...make(f) });
   };
-  row('boon of combat prowess', () => ({ hint: `a missed attack hits instead: on the roll card · ${c.turn.aim ? 'used until your next turn' : 'ready'}` }));
+  row('boon of combat prowess', () => ({ hint: `turn a miss into a hit, on the roll card · ${c.turn.aim ? 'used until your next turn' : 'ready'}` }));
   row('boon of dimensional travel', () => ({ hint: 'right after your Attack or Magic action: teleport up to 30 ft' }));
   row('boon of fate', () => ({ hint: `2d4 added to or taken off a d20 roll within 60 ft · ${fateReady(c) ? '1 left' : 'back with initiative or a rest'}`, act: 'fate', button: 'Roll 2d4', blocked: !fateReady(c) }));
   row('boon of irresistible offense', (f) => { const { ability, score } = offense(c, f); return { hint: `natural 20: +${score} damage (${ability.toUpperCase()}) · your bludgeoning, piercing and slashing ignore Resistance` }; });
-  row('boon of spell recall', () => ({ hint: 'a level 1 to 4 slot isn’t spent when 1d4 shows its level: rolled when you cast' }));
+  row('boon of spell recall', () => ({ hint: 'casting with a level 1 to 4 slot rolls 1d4: if it shows the slot’s level, you keep the slot' }));
   row('boon of the night spirit', () => (c.conditions.includes('Invisible')
     ? { hint: 'Invisible until just after your next action, bonus action or reaction', act: 'appear', button: 'End' }
     : { hint: 'in dim light or darkness: turn Invisible as a bonus action', act: 'vanish', button: 'Vanish', blocked: c.turn.bonus }));
@@ -181,15 +181,15 @@ export function featWorks(c: Character, f: Feature): string | null {
     return s ? `${s.name} has a “Free” casting on the Spells page, once per long rest.` : null;
   }
   switch (bare(f.name)) {
-    case 'alert': return is2024 && (c.locked || f.added?.initiative) ? `${signed(f.added?.initiative ?? profBonus(c))} is part of your initiative.` : null;
-    case 'archery': return without(c, 'archery', 'attack') ? '+2 is part of your to-hit with ranged weapons.' : null;
-    case 'dueling': return without(c, 'dueling', 'damage') ? '+2 is part of your damage while you hold one melee weapon in one hand and no other weapon.' : null;
-    case 'defense': return c.locked && /^fighting style:/i.test(f.name) ? '+1 is part of your AC while you wear armor.' : null;
+    case 'alert': return is2024 && (c.locked || f.added?.initiative) ? `${signed(f.added?.initiative ?? profBonus(c))} is already in your initiative.` : null;
+    case 'archery': return without(c, 'archery', 'attack') ? '+2 is already in your to-hit with ranged weapons.' : null;
+    case 'dueling': return without(c, 'dueling', 'damage') ? '+2 is already in your damage while you hold one melee weapon in one hand and no other weapon.' : null;
+    case 'defense': return c.locked && /^fighting style:/i.test(f.name) ? '+1 is already in your AC while you wear armor.' : null;
     case 'great weapon fighting': return `Damage dice of melee weapons in two hands: a 1 or 2 ${is2024 ? 'counts as 3' : 'is rolled again'}.`;
     case 'two weapon fighting': case 'two-weapon fighting': return `Your off-hand attack keeps your ability modifier${abilityMod(c, 'str') > 0 || abilityMod(c, 'dex') > 0 ? '' : ', once it is above 0'}.`;
     case 'protection': return c.edition === '2014' ? 'Listed under Reactions on the Combat page.' : null;
-    case 'savage attacker': return 'The roll card offers a second roll of the weapon’s dice, once a turn.';
-    case 'grappler': return 'The roll card of an attack has “Advantage against a creature you grapple”.';
+    case 'savage attacker': return 'Once a turn, the roll card lets you roll the weapon’s dice again.';
+    case 'grappler': return 'When you attack, tick “Advantage against a creature you grapple” on the roll card.';
     default: return is2024 && /^boon of (combat prowess|dimensional travel|fate|irresistible offense|spell recall|the night spirit|truesight)$/.test(bare(f.name)) ? 'Listed under Epic boons on the Combat page.' : null;
   }
 }

@@ -142,8 +142,8 @@ export function Inside({ c, box, onMove, onPut, onAway }: { c: Character; box: I
           <button type="button" className={box.away ? 'chip on' : 'chip'} aria-pressed={!!box.away} onClick={() => onAway(true)}>Left behind</button>
         </span>
       </div>
-      {box.away && <p className="hint">Not carried: it and everything in it add no weight.</p>}
-      {bound.length > 0 && <p className="hint">{bound.map((i) => i.name).join(', ')}: still attuned. That ends after 24 hours more than 100 feet away; untick Attuned on its card then.</p>}
+      {box.away && <p className="hint">You left this behind, so it and everything in it add no weight.</p>}
+      {bound.length > 0 && <p className="hint">You’re still attuned to {bound.map((i) => i.name).join(', ')}. That ends once you’ve been more than 100 feet away for 24 hours. Untick Attuned on the item’s card then.</p>}
     </div>
   );
 }

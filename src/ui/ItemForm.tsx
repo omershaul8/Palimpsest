@@ -74,7 +74,7 @@ function IconPick({ it, onPick }: { it: Item; onPick: (icon: ContainerIcon | und
           <button key={i.id} type="button" className={now === i.id ? 'on' : ''} aria-pressed={now === i.id} onClick={() => onPick(i.id)}><ContainerArt icon={i.id} /><span>{i.name}</span></button>
         ))}
       </div>
-      <p className="hint">{own ? <>Your choice. <button type="button" className="link" onClick={() => onPick(undefined)}>Go by the name</button></> : 'Chosen from the name. Tap another drawing to change it.'}</p>
+      <p className="hint">{own ? <>You picked this drawing. <button type="button" className="link" onClick={() => onPick(undefined)}>Choose from the name again</button></> : 'Chosen from the name. Tap another drawing to change it.'}</p>
     </div>
   );
 }

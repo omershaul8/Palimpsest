@@ -40,7 +40,7 @@ export function Library({ onBack }: { onBack: () => void }) {
         <h1>{title}</h1>
       </header>
       <div className="page library">
-        {!kept && <p className="warn">This page can’t save to the browser here, so your books are gone when it closes.</p>}
+        {!kept && <p className="warn">This page can’t save anything in your browser, so your books will be gone when you close it.</p>}
         {view.name === 'shelf' || (view.name === 'book' && !book) ? (
           <>
             <p className="hint">Books with your own content. The ones you switch on appear everywhere in the app.</p>
@@ -231,7 +231,7 @@ function CheckView({ books, file, from, onFile, onCancel, onAdd }: { books: Book
                   <button type="button" className={replace.includes(b.id) ? '' : 'on'} onClick={() => setReplace(replace.filter((x) => x !== b.id))}>Add to it</button>
                   <button type="button" className={replace.includes(b.id) ? 'on' : ''} onClick={() => setReplace([...replace, b.id])}>Replace it</button>
                 </div>
-                <p className="hint">{replace.includes(b.id) ? 'The old book’s entries are removed, and only the ones in this file stay.' : 'New entries join it. Entries with the same id are updated.'}</p>
+                <p className="hint">{replace.includes(b.id) ? 'The old book’s entries are removed and replaced by the ones in this file.' : 'New entries join it. Entries with the same id are updated.'}</p>
               </div>
             )}
             <ul className="lib-list">
@@ -243,7 +243,7 @@ function CheckView({ books, file, from, onFile, onCancel, onAdd }: { books: Book
                     <small>{describeEntry(e.kind, e.errors.length ? { ...e.raw } : e.raw)}</small>
                     {e.errors.slice(0, 4).map((x) => <small key={x} className="bad-line">{x}</small>)}
                     {e.errors.length > 4 && <small className="bad-line">…and {e.errors.length - 4} more.</small>}
-                    {e.errors.length > 0 && <small>Fix it here, or it’s left out.</small>}
+                    {e.errors.length > 0 && <small>Fix it here, or it will be left out.</small>}
                     {notes.map((x) => <small key={x}>{x}</small>)}
                   </span>
                   {editing !== e && <button type="button" className="tag lib-fix" onClick={() => setEditing(e)}>{e.errors.length ? 'Fix' : 'Edit'}</button>}

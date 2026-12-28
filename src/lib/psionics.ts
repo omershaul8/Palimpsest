@@ -87,7 +87,7 @@ const POWERS: Power[] = [
   { id: 'rend', kind: 'soulknife', level: 17, name: 'Rend Mind', type: 'uses', hint: 'after a blade’s Sneak Attack', again: 3, feature: 'Rend Mind' },
   { id: 'field', kind: 'psi-warrior', level: 3, name: 'Protective Field', type: 'roll', hint: 'reaction, takes the roll off the damage' },
   { id: 'strike', kind: 'psi-warrior', level: 3, name: 'Psionic Strike', type: 'roll', hint: 'force damage after a weapon hit, once a turn' },
-  { id: 'movement', kind: 'psi-warrior', level: 3, name: 'Telekinetic Movement', type: 'uses', hint: 'action, move a thing or a willing creature', again: 1, feature: 'Telekinetic Movement', short: true },
+  { id: 'movement', kind: 'psi-warrior', level: 3, name: 'Telekinetic Movement', type: 'uses', hint: 'action, move an object or a willing creature', again: 1, feature: 'Telekinetic Movement', short: true },
   { id: 'leap', kind: 'psi-warrior', level: 7, name: 'Psi-Powered Leap', type: 'uses', hint: 'bonus action, fly at twice your speed this turn', again: 1, feature: 'Telekinetic Adept', short: true },
   { id: 'mind', kind: 'psi-warrior', level: 10, name: 'Guarded Mind', type: 'spend', hint: 'at the start of your turn, ends Charmed and Frightened' },
   { id: 'bulwark', kind: 'psi-warrior', level: 15, name: 'Bulwark of Force', type: 'uses', hint: 'bonus action, half cover for your group', again: 1, feature: 'Bulwark of Force' },
@@ -124,7 +124,7 @@ export function psiPowers(c: Character, pool: PsiPool): PsiPower[] {
       // The die is rolled to add it, so there has to be one, even when it may not be spent.
       : Math.max(cost, p.type === 'uses' ? 0 : 1) > pool.left ? (p.again && p.again > 1 ? `needs ${p.again} dice` : 'no dice left')
       : p.id === 'strike' && c.turn.psiStrike ? 'used this turn'
-      : p.id === 'mind' && !c.conditions.some((x) => x === 'Charmed' || x === 'Frightened') ? 'you are neither now' : undefined;
+      : p.id === 'mind' && !c.conditions.some((x) => x === 'Charmed' || x === 'Frightened') ? 'you are not Charmed or Frightened' : undefined;
     const hint = p.id === 'rend' ? `${p.hint}: WIS save DC ${psiSave(c, 'dex')} or Stunned` : p.id === 'whispers' && !cost ? `${p.hint}; this one is free` : p.hint;
     return { ...rest, hint, cost, dice: `1d${pool.sides}${flat ? (flat > 0 ? `+${flat}` : flat) : ''}`, ...(blocked ? { blocked } : {}) };
   });

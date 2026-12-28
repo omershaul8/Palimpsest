@@ -564,13 +564,13 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
         {test && !aimed && test.kept !== 20 && canAim(c, req) && <Ask title="Missed?" text="Combat Prowess turns the miss into a hit, once until your next turn." button="Hit instead" onClick={() => { edit((d) => { d.turn = { ...d.turn, aim: true }; }); setAimed(true); }} />}
         {aimed && <Ask title="It hits" text="Combat Prowess is used until your next turn." />}
         {savageNow && <Ask title="Savage Attacker?" text="On a hit, roll the weapon’s dice again and keep the better roll. Once a turn." button="Roll again" onClick={savageRoll} />}
-        {savage && <Ask title="Savage Attacker" text={savage[1] > savage[0] ? `The second roll is better: ${savage[1]}, not ${savage[0]}.` : `The first roll stays: ${savage[0]}, the second was ${savage[1]}.`} />}
+        {savage && <Ask title="Savage Attacker" text={savage[1] > savage[0] ? `The second roll is better: ${savage[1]}, not ${savage[0]}.` : `You keep the first roll: ${savage[0]}. The second was ${savage[1]}.`} />}
         {sneakTumble && round.sneak && <Tumble dice={round.sneak.dice} onDone={sneakDone} />}
         {sneakNow && (sneaked || !sneakSpent) && (
           <div className="next-off" aria-live="polite">
             <div className="grow">
               <b>{sneaked ? 'Sneak Attack' : 'Sneak Attack?'}</b>
-              <p>{sneaked ? `${sneakRest === '0' ? 'All dice given up.' : `+${round.sneak!.total} damage.`} Used this turn.` : `${mode === 'adv' ? 'You have advantage.' : 'With advantage, or an ally next to the target.'} Once a turn.`}</p>
+              <p>{sneaked ? `${sneakRest === '0' ? 'All dice given up.' : `+${round.sneak!.total} damage.`} Used this turn.` : `${mode === 'adv' ? 'You have advantage.' : 'You need advantage, or an ally next to the target.'} Once a turn.`}</p>
             </div>
             {!sneaked && <button type="button" className="primary" onClick={addSneak}>{sneakRest === '0' ? 'Use effects' : `Add ${crit ? critText(sneakRest, critRule) : sneakRest}`}</button>}
           </div>
@@ -601,7 +601,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
         {next && (
           <div className="next-off">
             <div className="grow">
-              <b>Now your off hand?</b>
+              <b>Off-hand attack?</b>
               <p>{next.attack.name} {signed(next.toHit)}, {next.damage} {next.attack.damageType}. {next.nick ? `Same action (${next.nickBy}).` : 'Bonus action.'}</p>
             </div>
             <button type="button" className="primary" onClick={() => roll(offHandRoll(next))}>Roll {next.attack.name}</button>
@@ -684,7 +684,7 @@ function PsiBlock({ c, edit, attack, offers, rolled, setRolled }: { c: Character
             <Die sides={o.pool.sides} value={o.pool.sides} size={40} tone="psi" />
             <div className="grow">
               <b>{!bonus ? `${o.power.name}?` : attack ? 'Missed?' : 'Failed?'}</b>
-              <p>{bonus ? `${o.power.name} adds a die, spent only if it helps.` : `Force damage${attack ? ' if it hit' : ''}, once a turn.`} {o.pool.left} of {o.pool.max} left.</p>
+              <p>{bonus ? `${o.power.name} adds a die. You only spend it if it helps.` : `Force damage${attack ? ' if it hit' : ''}, once a turn.`} {o.pool.left} of {o.pool.max} left.</p>
             </div>
             <button type="button" className="primary" onClick={() => add(o)}>Add {o.dice}</button>
           </div>
