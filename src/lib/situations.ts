@@ -8,7 +8,7 @@ import { holds, modifierSources, scaled, totalLevel, weaponFits, weaponKey } fro
 import type { Ability, Character, Feature, Item, ItemModifier, OnHit } from './types';
 
 /** What is being rolled, for finding what applies to it. */
-export interface RollContext { kind: D20Kind | 'damage'; ability?: Ability; skill?: string; attackId?: string; spell?: boolean; damageType?: string; label?: string; reaction?: boolean }
+export interface RollContext { kind: D20Kind | 'damage'; ability?: Ability; skill?: string; attackId?: string; spell?: boolean; damageType?: string; label?: string; reaction?: boolean; death?: boolean }
 
 /** Something the player can tick on the roll card. */
 export interface RollOption {
@@ -45,6 +45,7 @@ function applies(target: string, x: RollContext): boolean {
     case 'spell-damage': return !!x.spell && (x.kind === 'attack' || x.kind === 'damage');
     case 'damage': return (x.kind === 'attack' || x.kind === 'damage') && !!x.attackId;
     case 'saves': return x.kind === 'save';
+    case 'death': return !!x.death;
     case 'checks': return check;
     case 'initiative': return x.kind === 'initiative';
     default: {

@@ -943,3 +943,12 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 :root[data-look='pages'] .turn-line { font: italic 16px/1.3 var(--text); }
 :root[data-look='pages'] .spent-line { font: italic 16px/1.3 var(--text); color: var(--accent); }
 :root[data-look='pages'] .shelf-foot { background: var(--parchment-slip); padding: 12px 14px; border: 1px solid rgb(var(--line-rgb) / .35); border-radius: 6px; box-shadow: 0 6px 18px rgb(30 15 5 / .4); }
+
+/* v1.190: Stable (see the end of styles.css) */
+:root[data-look='pages'] .death.stable { --ok-rgb: 45 95 45; --ok: #2b5a2b; }
+:root[data-look='pages'] .death-title { font-size: 21px; }
+:root[data-look='pages'] .death.stable p { font-size: 16px; }
+:root[data-look='pages'] .death-btns button { border: 1.5px solid var(--ink); border-radius: 9px; background: none; box-shadow: none; padding: 5px 10px; color: var(--ink); font: 400 17px var(--round); }
+:root[data-look='pages'] .death-btns .good { border-color: var(--ok); color: var(--ok); }
+:root[data-look='pages'] .death-btns .bad { border-color: var(--accent); color: var(--accent); }
+:root[data-look='pages'] .framed .stable > .ring.photo::before { border-width: 2.6px; border-color: #2b5a2b; }

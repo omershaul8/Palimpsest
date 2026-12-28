@@ -1401,3 +1401,18 @@ p.pad-react { margin: 2px 0 8px; text-align: center; }
 .feat-page .item-add .primary { flex: none; }
 .feat-added .ghost { white-space: nowrap; }
 .feat-added .hint { margin: 4px 0; }
+
+/* v1.190: Stable after three death saves (Omer chose A from portrait/stable/): the box turns green and says what it means,
+   and the portrait gets some of its colour back in a green frame. */
+.death.stable { display: block; background: rgb(var(--ok-rgb) / .13); border-color: rgb(var(--ok-rgb) / .55); --ok-rgb: 74 222 128; --ok: #4ade80; }
+.death-title { display: block; font: 600 18px var(--round); color: var(--ok); }
+.death.stable p { margin: 2px 0 9px; font-size: 14px; line-height: 1.35; }
+.death-btns { display: flex; flex-wrap: wrap; gap: 9px; flex: 1 0 100%; }
+.death-btns button { white-space: nowrap; min-height: 38px; }
+.death-btns .good { background: var(--ok); color: #06240f; font-weight: 700; }
+.death-said { margin: 2px 0 6px; text-align: center; font-weight: 700; }
+.death-said.good { color: var(--good); }
+.death-said.bad { color: var(--bad-ink); }
+.ring-wrap.stable .pic[data-fx='down'] { filter: saturate(.45) brightness(.85) contrast(1); }
+.ring-wrap.stable .portrait-img[data-fx='down'] .fx-vig { --vig-out: rgb(0 0 0 / .3); }
+.ring-wrap.stable .ring.photo { --track: #22783f; }

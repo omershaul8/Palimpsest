@@ -1,3 +1,4 @@
+import { deathParts, deathSave } from '../../lib/dying';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   addToLog, ago, critText, d20Detail, d20From, diceDetail, modeOf, rollDice, rollDie, rollEffects, type CritRule, type D20Kind, type DiceRoll, type RollEffects, type RollMode,
@@ -112,6 +113,8 @@ export interface RollRequest {
   twoHands?: boolean;
   /** An attack made as a reaction: no off-hand attack after it, and Sneak Attack counts anew, since it is another creature's turn. */
   reaction?: boolean;
+  /** A death save: the card counts the result on the sheet. */
+  death?: boolean;
   /** A spell attack. */
   spell?: boolean;
   /** Roll for someone else (a follower): their conditions set advantage/disadvantage instead of yours. */
@@ -323,6 +326,8 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
     return { n: 0, d20, plus: rollPlus(), ...rollDamage(isCrit(d20, effects.mode)) };
   });
   const [picked, setPicked] = useState<Record<string, boolean>>({});
+  // A death save counts from the saves before it, so switching to advantage or adding a die works it out anew.
+  const [savesBefore] = useState(c.deathSaves);
   const [ids] = useState(() => ({ test: newId(), dmg: newId() }));
   const crit = isCrit(round.d20, mode);
   const offered = options.filter((o) => !o.nat20 || crit || !isD20);
@@ -342,6 +347,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const added = ticked.filter((o) => o.plus);
   const addedBonus = added.reduce((n, o) => n + round.plus[o.id], 0);
   const test = isD20 ? d20From(round.d20, bonus + psiBonus + fateBonus + addedBonus, mode) : null;
+  const death = req.death && test ? deathSave(c, savesBefore, test.kept, test.total) : null;
   const extras: { o: Pick<RollOption, 'id' | 'type'>; roll: DiceRoll }[] = round.dmg ? ticked.filter((o) => o.dice).map((o) => ({ o, roll: round.extra[o.id] })) : [];
   if (round.dmg && sneaked && round.sneak?.dice.length) extras.push({ o: { id: 'sneak', type: 'sneak' }, roll: round.sneak });
   const dmgFlat = (round.dmg?.flat ?? 0) + ticked.reduce((n, o) => n + (o.damageBonus ?? 0), 0);
@@ -368,6 +374,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   // Log the roll (same ids while you switch modes on this card). One edit, so the two entries don't overwrite each other.
   useEffect(() => {
     edit((d) => {
+      if (death) { d.deathSaves = death.saves; d.hp.current = death.hp; }
       if (test) d.rollLog = addToLog(d.rollLog, { id: ids.test, label: req.label, total: test.total, detail: d20Detail(test), crit: test.kept === 20, fumble: test.kept === 1 });
       if (round.dmg) d.rollLog = addToLog(d.rollLog, { id: ids.dmg, label: req.kind === 'damage' ? req.label : `${req.label} damage`, total: dmgTotal, detail: [diceDetail({ ...round.dmg, flat: dmgFlat }), ...extras.map((e) => `+ ${e.roll.total} ${e.o.type}`), ...psiDamage.map((x) => `+ ${x.total} force`), ...(sneaked ? picks.map((s) => `· ${s.name}`) : []), crit ? '· crit' : ''].filter(Boolean).join(' '), crit });
     });
@@ -439,7 +446,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   };
   const lowDice = heavy ? greatWeaponLine(c, round.dmg) : '';
   // What the bonus is made of. Left out where it wouldn't match the number, such as a roll asked for with a bonus of its own.
-  const made = req.who ? [] : req.kind === 'initiative' ? initiativeParts(c) : req.kind === 'save' && req.ability ? saveParts(c, req.ability)
+  const made = req.who ? [] : req.kind === 'initiative' ? initiativeParts(c) : req.death ? deathParts(c) : req.kind === 'save' && req.ability ? saveParts(c, req.ability)
     : req.kind === 'check' ? (req.skill ? skillParts(c, req.skill) : req.ability ? checkParts(c, req.ability, 0) : []) : req.kind === 'attack' && req.attackId ? toHitParts(c, req.attackId) : [];
   const madeDmg = req.attackId && round.dmg ? damageParts(c, req.attackId, { extra: req.offHand && !extraAttack(c)?.style, twoHands: req.twoHands }) : [];
   const partsLine = (parts: Part[], total: number) => {
@@ -500,6 +507,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
             {crit && test.kept < 20 && <p className="crit-text">{test.kept} is a critical hit too</p>}
             {test.kept === 1 && <p className="fumble-text">Natural 1{req.kind === 'attack' ? ' · miss' : ''}</p>}
             <div className="roll-sum"><span>{test.kept} {bonus < 0 ? '−' : '+'} {Math.abs(bonus)}{psiBonus > 0 && <em className="psi-ink"> + {psiBonus}</em>}{fate && <em className="fate-ink"> + {fateBonus}</em>}{added.map((o) => <em key={o.id} className="fate-ink"> + {round.plus[o.id]}</em>)} =</span><b className={test.kept === 20 ? 'gold' : ''}>{test.total}</b></div>
+            {death && <p className={death.good ? 'death-said good' : 'death-said bad'} aria-live="polite">{death.text}</p>}
             <div className="seg" role="radiogroup" aria-label="Advantage">
               {(['normal', 'adv', 'dis'] as const).map((m) => <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onClick={() => pickMode(m)}>{MODE_NAME[m]}</button>)}
             </div>
@@ -601,7 +609,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
         )}
         <div className="row roll-btns">
           <button type="button" className="grow" onClick={onClose}>Close</button>
-          {isD20 && canAgain && <button type="button" className="primary grow2" onClick={again}>{attackAgain ? 'Next attack' : 'Roll again'}</button>}
+          {isD20 && canAgain && !req.death && <button type="button" className="primary grow2" onClick={again}>{attackAgain ? 'Next attack' : 'Roll again'}</button>}
           {round.dmg && <button type="button" className={isD20 ? 'grow2' : 'primary grow2'} onClick={isD20 ? rollDamageAgain : again}>{isD20 ? 'Damage again' : 'Roll again'}</button>}
         </div>
       </div>

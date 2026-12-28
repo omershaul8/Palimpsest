@@ -1,3 +1,4 @@
+import { countSaves, deathParts, deathRules, hurtWhileDown, isDead, isStable, NO_SAVES } from '../lib/dying';
 import { newId } from '../lib/character';
 import { addToLog, diceDetail, rollDice } from '../lib/dice';
 import { afterCut, damageCuts, spendReaction, type Reaction } from '../lib/reactions';
@@ -59,7 +60,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
             {c.locked && c.levelUndo && <button type="button" className="lv-more" aria-label="Level up menu" aria-expanded={lvMenu !== null} onClick={() => setLvMenu(lvMenu ? null : 'menu')}>⋯</button>}
           </div>
         </div>
-        <div className={['ring-wrap', stage === 'critical' ? 'crit' : '', react ? `re-${react.kind} re-${react.n % 2 ? 'a' : 'b'}` : ''].filter(Boolean).join(' ')}>
+        <div className={['ring-wrap', stage === 'critical' ? 'crit' : '', isStable(c) ? 'stable' : '', react ? `re-${react.kind} re-${react.n % 2 ? 'a' : 'b'}` : ''].filter(Boolean).join(' ')}>
           <button
             type="button"
             className={['ring', low ? 'low' : '', `photo st-${stage}`, glowing ? 'glow' : '', c.hp.temp > 0 ? 'temp' : ''].filter(Boolean).join(' ')}
@@ -129,14 +130,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
         </div>
       )}
 
-      {c.hp.current === 0 && (
-        <div className="death">
-          <b>Death saves</b>
-          <span>Successes <Pips count={3} filled={c.deathSaves.successes} label="Success" kind="good" onChange={(v) => edit((d) => { d.deathSaves.successes = v; })} /></span>
-          <span>Failures <Pips count={3} filled={c.deathSaves.failures} label="Failure" kind="bad" onChange={(v) => edit((d) => { d.deathSaves.failures = v; })} /></span>
-          {saveNotes(c, 'death').map((x) => <span key={x} className="hint">{x}</span>)}
-        </div>
-      )}
+      {c.hp.current <= 0 && <DeathSaves c={c} edit={edit} replace={replace} />}
 
       <div className="status">
         <button type="button" className={c.inspiration ? 'chip gold on' : 'chip gold'} aria-pressed={c.inspiration} onClick={() => edit((d) => { d.inspiration = !d.inspiration; })}>
@@ -165,6 +159,47 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
       )}
 
     </header>
+  );
+}
+
+/** At 0 hit points: death saves to tick or roll, and what being Stable means once three have succeeded. */
+function DeathSaves({ c, edit, replace }: TabProps) {
+  const { roll } = useDice();
+  const { successes, failures, hours } = c.deathSaves;
+  if (isStable(c)) {
+    const rollHours = () => {
+      const r = rollDice('1d4');
+      edit((d) => {
+        d.deathSaves = { ...NO_SAVES, stable: true, hours: r.total };
+        d.rollLog = addToLog(d.rollLog, { id: newId(), label: 'Hours until you wake up', total: r.total, detail: diceDetail(r) });
+      });
+    };
+    return (
+      <div className="death stable" role="status">
+        <b className="death-title">Stable{hours ? ` · wakes in ${hours} ${hours === 1 ? 'hour' : 'hours'}` : ''}</b>
+        <p>{hours ? 'Without healing, you then wake up with 1 hit point.' : 'You no longer make death saves. You are still unconscious at 0 hit points.'}</p>
+        <div className="death-btns">
+          {hours
+            ? <button type="button" className="good" onClick={() => replace(applyHealing(c, 1))}>Wake up now</button>
+            : <button type="button" className="good" onClick={rollHours}>Roll 1d4 hours</button>}
+          <button type="button" title="A failed death save, and you are dying again" onClick={() => edit((d) => { d.deathSaves = hurtWhileDown(d.deathSaves, 1, maxHp(d)); })}>Took damage</button>
+        </div>
+      </div>
+    );
+  }
+  const rules = deathRules(c);
+  return (
+    <div className="death">
+      <b>Death saves</b>
+      <span>Successes <Pips count={3} filled={successes} label="Success" kind="good" onChange={(v) => edit((d) => { d.deathSaves = countSaves(v, d.deathSaves.failures); })} /></span>
+      <span>Failures <Pips count={3} filled={failures} label="Failure" kind="bad" onChange={(v) => edit((d) => { d.deathSaves = countSaves(d.deathSaves.successes, v); })} /></span>
+      {saveNotes(c, 'death').map((x) => <span key={x} className="hint">{x}</span>)}
+      {!isDead(c) && (
+        <div className="death-btns">
+          <button type="button" className="bad" onClick={() => roll({ kind: 'save', label: 'Death save', death: true, bonus: deathParts(c).reduce((n, p) => n + p.value, 0), advantage: rules.advantage })}>Roll a death save</button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -283,7 +318,7 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
         )}
         
         <div className="pad-fine">
-          <label>Current <NumInput value={c.hp.current} min={0} max={maxHp(c)} label="Current HP" onChange={(v) => edit((d) => { d.hp.current = v; })} /></label>
+          <label>Current <NumInput value={c.hp.current} min={0} max={maxHp(c)} label="Current HP" onChange={(v) => edit((d) => { d.hp.current = v; if (v > 0) d.deathSaves = NO_SAVES; })} /></label>
           {!c.locked && <label>Max <NumInput value={c.hp.max} min={1} label="Max HP" onChange={(v) => edit((d) => { d.hp.max = v; d.hp.current = Math.min(d.hp.current, v); })} /></label>}
           <label>Temp <NumInput value={c.hp.temp} min={0} label="Temp HP" onChange={(v) => edit((d) => { d.hp.temp = v; })} /></label>
           <button type="button" className="ghost" onClick={onClose}>Done</button>

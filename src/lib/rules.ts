@@ -1,3 +1,4 @@
+import { hurtWhileDown } from './dying';
 import { archery, dueling } from './featEffects';
 import { held } from './hands';
 import { restPsi } from './psionics';
@@ -314,7 +315,9 @@ export function applyDamage(c: Character, amount: number): Character {
   const current = Math.max(0, c.hp.current - (n - fromTemp));
   // Dropping to 0 HP leaves you incapacitated, which ends concentration.
   const spellcasting = current === 0 && c.spellcasting.concentration ? { ...c.spellcasting, concentration: '' } : c.spellcasting;
-  return { ...c, hp: { ...c.hp, temp: c.hp.temp - fromTemp, current }, spellcasting };
+  // Damage while already at 0 is a failed death save.
+  const deathSaves = c.hp.current <= 0 ? hurtWhileDown(c.deathSaves, n - fromTemp, maxHp(c)) : c.deathSaves;
+  return { ...c, hp: { ...c.hp, temp: c.hp.temp - fromTemp, current }, deathSaves, spellcasting };
 }
 
 /** Healing can't go above max; coming back from 0 HP clears death saves. */

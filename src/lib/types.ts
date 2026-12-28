@@ -239,6 +239,9 @@ export interface UnarmoredDefense {
   noDex?: boolean;
 }
 
+/** Death saves at 0 hit points. After three successes both counts go back to 0 and `stable` is set; `hours` = the 1d4 hours until you wake with 1 HP, once rolled. */
+export interface DeathSaves { successes: number; failures: number; stable?: boolean; hours?: number }
+
 export interface Feature {
   id: string;
   name: string;
@@ -344,7 +347,7 @@ export interface Character {
   conditions: string[];
   exhaustion: number;
   inspiration: boolean;
-  deathSaves: { successes: number; failures: number };
+  deathSaves: DeathSaves;
   attacks: Attack[];
   masteries: string;
   /** The weapons (bag items) the player put in each hand; unset until they pick. An equipped shield takes the off hand. */

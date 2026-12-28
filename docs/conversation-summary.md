@@ -557,6 +557,9 @@ artifact build, Pages workflow, version = commit count).
 - v1.188: Settings › Library is one line ("300 books · 25,000 entries", with "N switched on" when some are off) instead of every book's name (Omer). The message after a backup import and the "Copy to your Drive?" question count books too when there are more than three. A Library can hold hundreds of books: never list them all in a sentence.
 - v1.189: low health no longer pulses the portrait (Omer; picked B from the moving mockup in project files `portrait/low-health/`). While Critical the picture stays still, its frame is red and a red glow round it swells and fades, 3 s each time
   (`low-glow` in styles.css, `useLowGlow` in Header.tsx; Midnight: the same glow round the ring). Reduced motion shows a steady glow. `heartbeat` and its speed by HP are gone.
+- v1.190: Stable after three death saves (Omer picked A from mockups in project files `portrait/stable/`). `src/lib/dying.ts`: the third success makes `deathSaves.stable` and clears the counts; the box at 0 HP turns green ("Stable", Roll 1d4 hours kept in `deathSaves.hours`,
+  Wake up now, Took damage) and the portrait gets some colour and a green frame. "Roll a death save" (`RollRequest.death`) opens the roll card and counts the result: 1 = two failures, 20 = 1 HP, item and feat bonuses, Champion's Defy Death, the 2024 Periapt of Wound Closure. Damage while at 0 HP is a failure
+  (as much as the maximum = dead), also from the HP pad; a critical hit's second failure is ticked by hand. The 2014 periapt's own stabilizing and instant death when dropping from above 0 are not worked out.
 
 ## Backlog / ideas raised
 
