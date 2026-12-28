@@ -274,10 +274,10 @@
 :root[data-look='pages'] .pad-amt { font: 400 60px var(--num); color: var(--ink); }
 :root[data-look='pages'] .pad-amt.empty { color: rgb(var(--line-rgb) / .6); }
 :root[data-look='pages'] .key { font: 400 26px var(--num); background: transparent; border: 1px solid rgb(var(--line-rgb) / .3); border-radius: 6px; }
-:root[data-look='pages'] .key.temp { font: italic 16px var(--text); color: var(--int); }
 :root[data-look='pages'] .pad-go button { font: 400 19px var(--round); border-radius: 6px; }
 :root[data-look='pages'] .pad-go .hurt { background: linear-gradient(#a3261a, #6a1208); color: #f8eccd; border: 1.5px solid #4a0d06; }
 :root[data-look='pages'] .pad-go .heal { background: linear-gradient(#2f5a2a, #1f3d1c); color: #f8eccd; border: 1.5px solid #142a12; }
+:root[data-look='pages'] .pad-go .temp { background: linear-gradient(#2f5583, #1b3454); color: #f8eccd; border: 1.5px solid #12243c; }
 
 /* Floating slips: item cards, popovers, breakdowns, sheets, wizard bars */
 :root[data-look='pages'] :is(.popover, .item-card, .breakdown) { background: var(--parchment-slip); border: 1px solid rgb(var(--line-rgb) / .35); border-radius: 6px; box-shadow: 0 12px 30px rgb(30 15 5 / .45); }

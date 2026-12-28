@@ -258,9 +258,9 @@ function Actions({ title, list, f, open }: { title: string; list: (BlockEntry | 
 
 // ---------- hit points pad ----------
 
-const KEYS: { key: PadKey | 'temp'; label: string }[] = [
+const KEYS: { key: PadKey; label: string }[] = [
   ...'123456789'.split('').map((k) => ({ key: k as PadKey, label: k })),
-  { key: 'temp', label: 'Temp' }, { key: '0', label: '0' }, { key: 'back', label: '⌫' },
+  { key: '0', label: '0' }, { key: 'back', label: '⌫' },
 ];
 
 function FollowerHp({ f, editF, onClose }: { f: Follower; editF: FEdit; onClose: () => void }) {
@@ -287,13 +287,12 @@ function FollowerHp({ f, editF, onClose }: { f: Follower; editF: FEdit; onClose:
         <p className="pad-now">{f.name}: {f.hp.current} / {f.hp.max} HP · Temp {f.hp.temp}</p>
         <div className={amount ? 'pad-amt' : 'pad-amt empty'} aria-live="polite">{amount || '0'}</div>
         <div className="keys">
-          {KEYS.map(({ key, label }) => key === 'temp'
-            ? <button key={key} type="button" className="key temp" disabled={!ready} onClick={() => apply((x) => setFollowerTemp(x, n))}>{label}</button>
-            : <button key={key} type="button" className="key" onClick={() => setAmount((a) => pressKey(a, key))} aria-label={key === 'back' ? 'Delete digit' : label}>{label}</button>)}
+          {KEYS.map(({ key, label }) => <button key={key} type="button" className={key === 'back' ? 'key wide' : 'key'} onClick={() => setAmount((a) => pressKey(a, key))} aria-label={key === 'back' ? 'Delete digit' : label}>{label}</button>)}
         </div>
-        <div className="pad-go">
+        <div className="pad-go hp-go">
           <button type="button" className="hurt" disabled={!ready} onClick={() => apply((x) => damageFollower(x, n))}>Damage</button>
           <button type="button" className="heal" disabled={!ready} onClick={() => apply((x) => healFollower(x, n))}>Heal</button>
+          <button type="button" className="temp" disabled={!ready} onClick={() => apply((x) => setFollowerTemp(x, n))} title="Gain this many temporary HP">Temp</button>
         </div>
         {f.hp.current === 0 && <p className="hint center-text">{f.name} is at 0 HP. Summons and familiars disappear; others are dying or knocked out.</p>}
         <div className="pad-fine">

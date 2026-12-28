@@ -576,6 +576,7 @@ artifact build, Pages workflow, version = commit count).
 - v1.197: the template book (Settings › Library) shows every field of the book format (Omer: yes): 66 entries, in two sources, `TIDE` (2024) and `TIDE 2014`, so importing it gives two books. `unmetFields` in bookFile.ts and a test in library.test.ts fail when a field is
   missing from it: **a new field in the format needs an example in `src/data/template-book.json`**. Other tests play its classes to level 20 and add and remove all its feats. Found on the way and fixed: spells for one kind of land never arrived in a circle from a book (`isLandPick`), and
   armor and tools a species gives were listed under Weapons (`trainingKind`; older sheets are put right on load by `sortTraining`). The guide now explains `instead` on bonuses.
+- v1.198: Temp sits next to Damage and Heal in the HP menu, in blue (Omer: "the temp should move"; it was between the digits), for characters and followers. The delete key is twice as wide in its place.
 
 ## Backlog / ideas raised
 
