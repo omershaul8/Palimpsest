@@ -1,5 +1,6 @@
 import { CONTAINER_ICONS, iconOf } from '../lib/containerIcons';
 import { ContainerArt } from './ContainerArt';
+import { containerInfo, holdsText } from '../lib/containers';
 import { useEffect, useState } from 'react';
 import { addItem, hasNoAmount, kindHas, modTargets } from '../lib/items';
 import { attackDamage, attackToHit, MASTERIES_2024, signed } from '../lib/rules';
@@ -115,6 +116,7 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
   const { c, onClose } = props;
   const [it, setIt] = useState<Item>(props.initial);
   const fromRules = !!it.srdId;
+  const box = containerInfo(c.edition, it);
   const set = (patch: Partial<Item>) => setIt((x) => ({ ...x, ...patch }));
   const setW = (patch: Partial<WeaponInfo>) => setIt((x) => ({ ...x, weapon: { ...x.weapon!, ...patch } }));
   const setA = (patch: Partial<ArmorInfo>) => setIt((x) => ({ ...x, armor: { ...x.armor!, ...patch } }));
@@ -151,7 +153,9 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
 
       <h4>Type</h4>
       {fromRules
-        ? <p className="hint">{KIND_LABEL[it.kind ?? 'gear']} · stats come from the rules.</p>
+        ? (box
+          ? <div className="row type-box"><ContainerArt icon={iconOf(it)} /><p className="hint">Container. {holdsText(box)}.</p></div>
+          : <p className="hint">{KIND_LABEL[it.kind ?? 'gear']} · stats come from the rules.</p>)
         : <div className="row wrap filter-chips">{ITEM_KINDS.map((k) => (
           <button key={k} type="button" className={it.kind === k ? 'chip on' : 'chip'} onClick={() => setIt((x) => withKind(x, k))}>{KIND_LABEL[k]}</button>
         ))}</div>}

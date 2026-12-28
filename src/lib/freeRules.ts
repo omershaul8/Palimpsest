@@ -133,7 +133,7 @@ function itemEntries(srd: Srd): RuleEntry[] {
     const a = srd.armor.find((y) => y.id === x.id);
     return {
       id: x.id, name: x.name, group: (x.group === 'magic' && MAGIC_GROUP[g.extra!.kind!]) || ITEM_GROUP[x.group], line: [x.detail, x.cost].filter(Boolean).join(' · '),
-      facts: facts(['Kind', g.category], ...magicFacts(srd, g), ['Cost', x.cost], ['Weight', x.weight ? `${x.weight} lb` : ''], ['Damage', w && `${w.damage} ${w.damageType.toLowerCase()}${w.versatile ? ` (${w.versatile} two-handed)` : ''}`],
+      facts: facts(['Kind', x.icon ? `${g.category}, container` : g.category], ...magicFacts(srd, g), ['Cost', x.cost], ['Weight', x.weight ? `${x.weight} lb` : ''], ['Damage', w && `${w.damage} ${w.damageType.toLowerCase()}${w.versatile ? ` (${w.versatile} two-handed)` : ''}`],
         ['Range', w?.range], ['Properties', w?.properties.join(', ')], ['Mastery', w?.mastery], ['AC', a && x.detail.split(' · ')[1].replace(/ AC$|^AC /, '')],
         ['Strength', a?.strMin ? `${a.strMin} or more` : ''], ['Stealth', a?.stealthDis && 'Disadvantage']),
       blocks: [...(g.desc ? [{ text: g.desc }] : []), ...(g.contents.length ? [{ head: 'Contents', text: g.contents.map((y) => `${y.qty > 1 ? `${y.qty} × ` : ''}${gear.get(y.id)?.name ?? y.id}`).join(', ') }] : [])],

@@ -1,3 +1,5 @@
+import { catalog } from './items';
+import { BASE_SRD } from './srd';
 import { describe, expect, it } from 'vitest';
 import { CONTAINER_ICONS, iconByName, iconOf } from './containerIcons';
 import { newCharacter } from './character';
@@ -29,5 +31,19 @@ describe('the drawing of a container', () => {
     expect(icon('Old sea chest', { icon: 'barrel' })).toBe('barrel');
     expect(iconByName({ name: 'Old sea chest', container: { icon: 'barrel' } })).toBe('chest');
     expect(new Set(CONTAINER_ICONS.map((i) => i.id)).size).toBe(12);
+  });
+});
+
+describe('the Add item list', () => {
+  it('shows every container of the free rules as one, with its drawing', () => {
+    for (const edition of ['2014', '2024'] as const) {
+      const list = catalog(BASE_SRD[edition]);
+      const bag = list.find((e) => e.id === 'bag-of-holding')!;
+      expect([bag.icon, bag.detail, bag.also]).toEqual(['magic-bag', 'Container · uncommon', 'container']);
+      expect(list.find((e) => e.id === 'backpack')!.icon).toBe('backpack');
+      // Not everything called a bag is one, and a pack is a pack.
+      expect(list.find((e) => e.id === 'bag-of-beans')!.icon).toBeUndefined();
+      expect(list.filter((e) => e.group === 'pack' && e.icon)).toEqual([]);
+    }
   });
 });

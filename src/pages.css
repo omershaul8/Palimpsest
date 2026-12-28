@@ -960,6 +960,7 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 :root[data-look='pages'] .box-links { font: italic 16px var(--text); }
 :root[data-look='pages'] :is(.in-row, .put-row) { border-bottom-color: rgb(var(--line-rgb) / .18); }
 :root[data-look='pages'] { --box-ink: #3b2413; --box-wash: rgb(150 88 34 / .5); }
+:root[data-look='pages'] :is(.cat-row, .item-card > header, .type-box) { --box-wash: rgb(150 88 34 / .22); }
 :root[data-look='pages'] :is(.box, .inside-box, .item-add).over { --box-wash: rgb(176 38 24 / .62); }
 :root[data-look='pages'] :is(.box, .inside-box, .item-add).away { --box-wash: rgb(106 76 46 / .2); }
 :root[data-look='pages'] :is(.box, .inside-box, .item-add).free, :root[data-look='pages'] .icon-pick { --box-wash: rgb(150 88 34 / .28); }

@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { iconOf } from '../lib/containerIcons';
+import { containerInfo } from '../lib/containers';
 import { catalog, itemQuestions, itemTitle, srdItem, type CatalogGroup, type ItemPick } from '../lib/items';
 import { SRD } from '../lib/srd';
 import type { Character, ItemKind } from '../lib/types';
 import { NumInput } from './fields';
+import { ContainerArt } from './ContainerArt';
 import { ItemFacts } from './ItemCard';
 import { BookTag, SourceFilter } from './library/BookTag';
 import { scrimClose } from './outside';
@@ -83,6 +86,7 @@ export function AddItemSheet(props: { c: Character; onPick: (srdId: string, pick
           {shown.slice(0, rows).map((e) => (
             <li key={e.id}>
               <button type="button" className="cat-row" aria-haspopup="dialog" onClick={() => open(e.id)}>
+                {e.icon && <ContainerArt icon={e.icon} />}
                 <span className="grow"><span className="cat-name">{e.name}</span><small>{e.group === 'pack' ? 'Pack: adds what is inside' : e.detail}</small></span>
                 <BookTag book={e.book} />
                 {e.cost && <span className="tag gold">{e.cost.toLowerCase()}</span>}
@@ -116,6 +120,7 @@ function ItemPage(props: { c: Character; id: string; pick: ItemPick; onChange: (
     <div className="overlay over-sheet" {...scrimClose(props.onClose)}>
       <div className="item-card" role="dialog" aria-modal="true" aria-label={item.name}>
         <header className="row">
+          {containerInfo(c.edition, item) && <ContainerArt icon={iconOf(item)} />}
           <h3 className="grow item-title">{itemTitle(item)}</h3>
           <button type="button" className="mini" onClick={props.onClose} aria-label="Close">×</button>
         </header>

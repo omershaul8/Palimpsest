@@ -1,9 +1,10 @@
 import { defenseTargets, isDefenseTarget } from './defenses';
 import { newId } from './character';
+import { iconOf } from './containerIcons';
 import { allIn, canKeep, containerInfo, itemsIn, packBox, stacks } from './containers';
 import { ABILITIES, fitHp, MOVES, SCALES, SENSES, SKILLS, weaponKey, WORN } from './rules';
 import type { Srd } from './srd';
-import type { Ability, Attack, Character, CoinUnit, Item, ItemKind, ItemModifier, OnHit } from './types';
+import type { Ability, Attack, Character, CoinUnit, ContainerIcon, Item, ItemKind, ItemModifier, OnHit } from './types';
 
 /** The name with its magic bonus, once: "Longsword +1", but "Ammunition +1" stays as it is. */
 export const itemTitle = (it: { name: string; magicBonus?: number }): string =>
@@ -186,7 +187,9 @@ export function useCharges(item: Item, n = 1): Item {
 export type CatalogGroup = 'magic' | 'weapon' | 'armor' | 'gear' | 'tool' | 'ammunition' | 'focus' | 'pack';
 export interface CatalogEntry { id: string; name: string; group: CatalogGroup; detail: string; cost: string; weight: number; book?: string;
   /** Magic items: what kind it is, and other words that find it ("longsword" finds Weapon +1). */
-  kind?: ItemKind; also?: string }
+  kind?: ItemKind; also?: string;
+  /** Containers: their drawing. */
+  icon?: ContainerIcon }
 
 /** Every rules item for the Add item picker, with a one-line summary. */
 export function catalog(srd: Srd): CatalogEntry[] {
@@ -201,8 +204,12 @@ export function catalog(srd: Srd): CatalogEntry[] {
     let detail = magic ? [g.category, g.extra!.rarity, g.extra!.requiresAttunement ? 'attunement' : ''].filter(Boolean).join(' · ') : g.category;
     if (w) detail = [`${w.category}${w.ranged ? ' ranged' : ''}`, `${w.damage} ${w.damageType.toLowerCase()}`, w.versatile ? `Versatile (${w.versatile})` : '', w.ranged || w.properties.includes('Thrown') ? w.range : ''].filter(Boolean).join(' · ');
     if (a) detail = a.category === 'Shield' ? `Shield · +${a.base} AC` : `${a.category} · AC ${a.base}${a.dex ? (a.maxDex === null ? ' + DEX' : ` + DEX (max ${a.maxDex})`) : ''}`;
+    // Named by what it is for: "Container · uncommon". The edition only changes how much a haversack holds.
+    const box = !w && !a && group !== 'pack' && containerInfo('2024', { name: g.name, srdId: g.id, container: g.extra?.container });
+    if (box) detail = detail.replace(g.category, 'Container');
+    const also = [...(magic ? [...(g.magic?.bases ?? []).map((b) => names.get(b)?.name ?? ''), ...(g.magic?.pick?.options ?? []).map((o) => o.name)] : []), box ? 'container' : ''].filter(Boolean).join(' ');
     return { id: g.id, name: g.name, group, detail, cost: g.cost, weight: g.magic?.bases?.length === 1 && !g.weight ? names.get(g.magic.bases[0])?.weight ?? 0 : g.weight, ...(g.book ? { book: g.book } : {}),
-      ...(magic ? { kind: g.extra!.kind, also: [...(g.magic?.bases ?? []).map((b) => names.get(b)?.name ?? ''), ...(g.magic?.pick?.options ?? []).map((o) => o.name)].join(' ') } : {}) };
+      ...(magic ? { kind: g.extra!.kind } : {}), ...(also ? { also } : {}), ...(box ? { icon: iconOf({ name: g.name, srdId: g.id, container: g.extra?.container }) } : {}) };
   }).sort((x, y) => x.name.localeCompare(y.name));
 }
 

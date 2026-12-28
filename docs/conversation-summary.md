@@ -571,6 +571,8 @@ artifact build, Pages workflow, version = commit count).
   drawing, the name (opens its card), one line about it (too full, left behind, what is in it while closed), the weight and an arrow; a tap anywhere but the name folds it, and what is inside branches off under the drawing. The same drawing is on the item card and in "Put things in", where it fills as you tick.
   `src/lib/containerIcons.ts` `iconOf`: the player's own choice (`container.icon`, "Drawing" in the custom form, books too), else the rules item, else a word in the name. `.box-fold`'s tap area is the whole line through `::before`: **a button like that mustn't get the press effect's `transform`**, or the tap misses it.
 - v1.195: a pack keeps everything it comes with, also when that is too much for its backpack (Omer); before, what didn't fit stayed on the character. Same in the creator (`packUp(…, all)`); the quiver still takes only 20 arrows.
+- v1.196: containers are shown as such before they are in the bag too (Omer, about the free rules' Bag of Holding): drawing and "Container" in the Add item list (`CatalogEntry.icon`; searching "container" finds them all), on the item's page and under Type in Edit item. The same for every
+  container, from the free rules or a book. The item's own kind stays "wondrous", so Magic > Wondrous still lists it.
 
 ## Backlog / ideas raised
 
