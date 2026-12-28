@@ -1,5 +1,4 @@
-import { featNamed, TRUESIGHT } from '../../lib/featEffects';
-import { ABILITIES, checkBonus, modifier, passive, saveBonus, signed, SKILLS, skillBonus } from '../../lib/rules';
+import { ABILITIES, checkBonus, modifier, passive, saveBonus, sensesAndSpeeds, signed, SKILLS, skillBonus } from '../../lib/rules';
 import type { Ability, ProfLevel } from '../../lib/types';
 import { Area, Check, NumInput, Section, TextInput } from '../fields';
 import type { TabProps } from '../types';
@@ -125,7 +124,7 @@ export function AbilitiesTab({ c, edit }: TabProps) {
           })}
         </ul>
         <div className="passives">
-          Passive Perception&nbsp;<b>{passive(c, 'perception')}</b> · Investigation&nbsp;<b>{passive(c, 'investigation')}</b> · Insight&nbsp;<b>{passive(c, 'insight')}</b>{c.edition === '2024' && featNamed(c, TRUESIGHT) && <> · Truesight&nbsp;<b>60 ft</b></>}
+          Passive Perception&nbsp;<b>{passive(c, 'perception')}</b> · Investigation&nbsp;<b>{passive(c, 'investigation')}</b> · Insight&nbsp;<b>{passive(c, 'insight')}</b>{sensesAndSpeeds(c).map((x) => <span key={x.name}> · {x.name.replace(' ', '\u00a0')}&nbsp;<b>{x.feet}&nbsp;ft</b></span>)}
         </div>
       </Section>
 

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { missedFeats, pickMissedFeat, type MissedFeat } from '../lib/bookFeats';
 import { choiceOptions, missedAsk, missedCantrips, missedChoices, missedExpertise, pickMissed, pickMissedExpertise, pickMissedLessons, type MissedChoice } from '../lib/levelup';
 import { askIssues, noAnswers, raiseIssues } from '../lib/featPicks';
 import { cleanFeatPick, featPickIssues, missedLessons, newFeatPick } from '../lib/originFeat';
@@ -16,14 +17,29 @@ export function MissedChoices({ c, replace }: { c: Character; replace: Replace }
   const missed = missedChoices(c);
   const expertise = missedExpertise(c);
   const lessons = missedLessons(c);
-  if (!missed.length && !expertise && !lessons) return null;
+  const feats = missedFeats(c);
+  if (!missed.length && !expertise && !lessons && !feats.length) return null;
   return (
     <Section title="Choices to make">
-      <p className="hint">Level up didn’t ask for these before. Pick them once and they’re added to your sheet.</p>
+      <p className="hint">The app didn’t ask for these before. Pick them once and they’re added to your sheet.</p>
+      {feats.map((m) => <LateFeat key={m.feature.id} c={c} m={m} replace={replace} />)}
       {missed.map((m) => <One key={`${m.cls.id}-${m.choice.id}-${m.count}`} c={c} m={m} replace={replace} />)}
       {expertise && <Expertise c={c} count={expertise.count} options={expertise.options} replace={replace} />}
       {lessons && <Lessons key={lessons.id} c={c} invocation={lessons} replace={replace} />}
     </Section>
+  );
+}
+
+/** A feat whose book asks for more than it did when the feat was taken. */
+function LateFeat({ c, m, replace }: { c: Character; m: MissedFeat; replace: Replace }) {
+  const [answers, setAnswers] = useState(noAnswers());
+  const issues = askIssues(c, m.ask, answers, undefined, c.abilities);
+  return (
+    <div className="missed">
+      <p className="label-caps">{m.feature.name}</p>
+      <FeatAsk c={c} ask={m.ask} answers={answers} scores={c.abilities} onChange={setAnswers} />
+      {issues.length ? <p className="hint">{issues[0]}</p> : <button type="button" className="primary" onClick={() => replace(pickMissedFeat(c, m, answers))}>Add to sheet</button>}
+    </div>
   );
 }
 

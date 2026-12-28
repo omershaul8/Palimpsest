@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { newId } from '../../lib/character';
 import { SRD } from '../../lib/srd';
-import { attunedCount, carriedWeight, carryingCapacity, fitHp, MAX_ATTUNED } from '../../lib/rules';
+import { attunedCount, carriedWeight, carryingCapacity, fitHp, maxAttuned } from '../../lib/rules';
 import { addItem, addSrdItem, canEquip, itemTitle, syncItemAttack, toggleStudy, updateItem } from '../../lib/items';
 import { takeUp } from '../../lib/hands';
 import { AddItemSheet } from '../AddItem';
@@ -34,6 +34,7 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
   const weight = carriedWeight(c);
   const cap = carryingCapacity(c);
   const attuned = attunedCount(c);
+  const slots = maxAttuned(c);
   const openIndex = c.items.findIndex((i) => i.id === openId);
   return (
     <>
@@ -58,10 +59,10 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
         <ExchangeSheet purse={c.coins} onClose={() => setMoney(null)} onDone={(coins) => { edit((d) => { d.coins = coins; }); setMoney(null); }} />
       )}
       <Section title="Items" actions={<button type="button" className="add" onClick={() => setAdding(true)}>+ Item</button>}>
-        <div className={`att-slots${attuned > MAX_ATTUNED ? ' over' : ''}`} aria-label={`Attuned to ${attuned} of ${MAX_ATTUNED} items`}>
-          <span>Bound to <b>{attuned}</b> of <b>{MAX_ATTUNED}</b> relics</span>
-          <span className="att-boxes" aria-hidden>{Array.from({ length: Math.max(MAX_ATTUNED, attuned) }, (_, k) => <i key={k} className={k < attuned ? 'on' : ''}>{k < attuned ? '✦' : ''}</i>)}</span>
-          <span className="att-left">— {bondsLeft(MAX_ATTUNED - attuned)}</span>
+        <div className={`att-slots${attuned > slots ? ' over' : ''}`} aria-label={`Attuned to ${attuned} of ${slots} items`}>
+          <span>Bound to <b>{attuned}</b> of <b>{slots}</b> relics</span>
+          <span className="att-boxes" aria-hidden>{Array.from({ length: Math.max(slots, attuned) }, (_, k) => <i key={k} className={k < attuned ? 'on' : ''}>{k < attuned ? '✦' : ''}</i>)}</span>
+          <span className="att-left">— {bondsLeft(slots - attuned)}</span>
         </div>
         <p className={weight > cap ? 'warn' : 'hint'}>Carrying {weight} / {cap} lb · Tap an item for its card.</p>
         {c.items.length === 0 && <p className="hint">No items yet.</p>}
@@ -85,7 +86,7 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
         <ItemCard
           c={c}
           item={c.items[openIndex]}
-          attunedFull={attuned >= MAX_ATTUNED}
+          attunedFull={attuned >= slots}
           onChange={(fn) => edit((d) => { fn(d.items[openIndex]); d.attacks = syncItemAttack(d, d.items[openIndex].id).attacks; d.hp = fitHp(d).hp; })}
           onStudy={() => { const it = c.items[openIndex], g = SRD[c.edition].gear.find((x) => x.id === it.srdId); if (g?.magic?.study) replace(toggleStudy(c, it, g.magic.study, g.desc)); }}
           onEquip={(v) => edit((d) => setEquipped(d, openIndex, v))}

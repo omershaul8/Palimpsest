@@ -1,8 +1,10 @@
 // Reads and checks a book file (the "palimpsest-data" JSON described in docs/book-format.md). Every entry is checked
 // on its own, so one mistake never blocks the rest. Imported text is only ever shown as text. Pure logic, no React.
+import { DEFENSE_CONDITIONS } from './defenses';
 import { hasNoAmount, modTargets } from './items';
 import { OLD_NAME } from './oldName';
-import { ABILITIES, SKILLS } from './rules';
+import { ABILITIES, SKILLS, WORN } from './rules';
+import { SCHOOLS } from './spells';
 import { DAMAGE_TYPES, ITEM_KINDS, RARITIES, RECHARGE_AMOUNTS, RECHARGE_TIMES, type Edition, type OnHit } from './types';
 
 export const KINDS = ['classes', 'subclasses', 'species', 'backgrounds', 'feats', 'spells', 'items', 'creatures', 'options'] as const;
@@ -108,33 +110,56 @@ const ARMOR = ['light', 'medium', 'heavy', 'shields'];
 const TARGETS = new Set(modTargets().flatMap((g) => g.options.map((o) => o.id)));
 /** Words for when extra damage counts, and what the app keeps for them. */
 export const HIT_COUNTS: Record<string, Partial<OnHit>> = { always: { auto: 'always' }, 'natural 20': { auto: 'nat20' }, ask: {}, switch: { lasting: true } };
+/** Amounts worked out from the sheet, as a book writes them. */
+export const AMOUNT_WORDS: Record<string, string> = { proficiency: 'prof', 'half proficiency': 'half-prof', level: 'level', 'half level': 'half-level', speed: 'speed', ...Object.fromEntries(AB.flatMap((a) => [[a, a], [`${a} score`, `${a}-score`]])) };
+const scale = oneOf(Object.keys(AMOUNT_WORDS));
+const dieByLevel = either('dice such as "1d6", or dice by level', dice, map(levelKey, 'a level from 1 to 20', dice));
+const SETS = /^(score|sense|speed):|^(speed|crit)$/;
+const wornWords = test(`words such as "${Object.keys(WORN).slice(0, 4).join('", "')}"`, (v) => typeof v === 'string' && v.split(' ').every((w) => WORN[w] || w === 'unarmored'));
 const bonus: Check = (v, at, out) => {
-  obj({ to: test('something a bonus can change, such as "ac", "save:dex" or "skill:stealth"', (x) => typeof x === 'string' && TARGETS.has(x)), amount: [num(-30, 30)], set: [num(1, 30)], when: [text] })(v, at, out);
-  if (isObj(v) && v.amount === undefined && v.set === undefined && !hasNoAmount(String(v.to))) out.errors.push(`${at}: amount is missing (a number).`);
-  if (isObj(v) && v.set !== undefined && !String(v.to).startsWith('score:')) out.errors.push(`${at}: “set” only works for ability scores, such as "score:str".`);
+  obj({ to: test('something a bonus can change, such as "ac", "save:dex" or "skill:stealth"', (x) => typeof x === 'string' && TARGETS.has(x)), amount: [either('a number, or a word such as "proficiency" or "str"', num(-300, 300), scale)], times: [num(1, 10)],
+    set: [either('a number, "speed", or a word such as "con score"', num(1, 300), oneOf(['speed', ...AB.map((a) => `${a} score`)]))], when: [text], dice: [dieByLevel], only: [list(text, 1)], while: [wornWords], damage: [num(-30, 30)], uses: [num(1, 20)], instead: [text], orMore: [num(5, 300)] })(v, at, out);
+  if (isObj(v) && v.amount === undefined && v.set === undefined && v.dice === undefined && !hasNoAmount(String(v.to))) out.errors.push(`${at}: amount is missing (a number).`);
+  if (isObj(v) && v.set !== undefined && !SETS.test(String(v.to))) out.errors.push(`${at}: “set” only works for ability scores, senses, speeds and "crit", such as "score:str".`);
 };
 const onHit: Check = (v, at, out) => {
-  obj({ dice: [dice], bonus: [num(-9, 9)], type: [damage], when: [text], counts: [oneOf(Object.keys(HIT_COUNTS))], charges: [num(1, 100)] })(v, at, out);
-  if (isObj(v) && v.dice === undefined && v.bonus === undefined) out.errors.push(`${at}: dice is missing (such as "2d6").`);
+  obj({ dice: [dieByLevel], amount: [scale], only: [list(text, 1)], uses: [num(1, 20)], bonus: [num(-9, 9)], type: [damage], when: [text], counts: [oneOf(Object.keys(HIT_COUNTS))], charges: [num(1, 100)] })(v, at, out);
+  if (isObj(v) && v.dice === undefined && v.bonus === undefined && v.amount === undefined) out.errors.push(`${at}: dice is missing (such as "2d6").`);
 };
 const resist = either('a list of damage types', list(damage), obj({ types: list(damage, 1), when: [text] }));
-const spellAt = obj({ level: [num(1, 20)], spell: ref, land: [text] });
-const spellPick = obj({ choose: num(1, 10), list: ref, level: [num(1, 9)] });
+const immuneTo = oneOf([...DAMAGE_TYPES, ...DEFENSE_CONDITIONS]);
+const immune = either('a list of damage types and conditions', list(immuneTo), obj({ types: list(immuneTo, 1), when: [text] }));
+const FREE = { free: [oneOf(['short rest', 'long rest', 'at will', 'uses'])], usesOf: [text], castLevel: [num(1, 9)] } as Fields;
+const spellAt = obj({ level: [num(1, 20)], spell: ref, land: [text], ...FREE });
+const spellPick = obj({ choose: either('a number, "proficiency" or "half proficiency"', num(1, 10), oneOf(['proficiency', 'half proficiency', 'proficiency - 1'])), list: [either('a class id or a list of them', ref, list(ref, 1))], level: [num(1, 9)], exact: [flag], schools: [list(oneOf(SCHOOLS.map((s) => s.toLowerCase())), 1)], ritual: [flag], from: [list(ref, 1)], attack: [flag], ...FREE });
+const attackGiven = obj({ name: text, ability: either('an ability or a list of them', ability, list(ability, 1)), damage: dieByLevel, damageType: damage, range: [text], properties: [text], bonusAction: [flag] });
+const lessDamage: Check = (v, at, out) => {
+  obj({ half: [flag], amount: [either('a number, or a word such as "proficiency"', num(1, 100), scale)], times: [num(1, 10)], dice: [dice], perProficiency: [flag], when: [text], while: [wornWords], reaction: [flag], uses: [num(1, 20)] })(v, at, out);
+  if (isObj(v) && !v.half && v.amount === undefined && v.dice === undefined) out.errors.push(`${at}: say how much with "half", "amount" or "dice".`);
+};
 const gives = obj({
-  skills: [someOf(skill)], armor: [list(oneOf(ARMOR))], weapons: [list(text)], tools: [someOf(text)], languages: [either('a list, a number, or { "choose": 1, "from": [ … ] }', num(1, 10), someOf(text))],
-  expertise: [either('a number, or { "choose": 1, "from": [ … ] }', num(1, 10), pick(skill))],
-  spells: [either('a list of spells, or { "choose": 1, "list": "wizard" }', list(spellAt), spellPick)],
-  cantrips: [either('a list of spells, or { "choose": 1, "list": "wizard" }', list(either('a spell id', ref, spellAt)), spellPick)],
-  hpPerLevel: [num(1, 5)], resistances: [resist], immunities: [resist],
+  skills: [someOf(skill)], orExpertise: [flag], armor: [list(oneOf(ARMOR))], weapons: [either('a list, or { "choose": 1, "from": [ … ] }', list(text), obj({ choose: num(1, 10), from: [list(text, 1)], label: [text] }))],
+  training: [obj({ choose: num(1, 10), from: [list(text, 1)], label: [text] })], masteries: [obj({ choose: num(1, 10), from: [list(text, 1)] })],
+  saves: [either('a list of abilities, "raised", or { "choose": 1, "from": [ … ] }', list(ability, 1), oneOf(['raised']), obj({ choose: num(1, 6), from: list(ability, 1) }))],
+  tools: [someOf(text)], languages: [either('a list, a number, or { "choose": 1, "from": [ … ] }', num(1, 10), list(text), obj({ choose: num(1, 10), from: [list(text, 1)], also: [list(text, 1)], label: [text] }))],
+  expertise: [either('a number, or { "choose": 1, "from": [ … ] }', num(1, 10), list(text, 1), pick(skill))],
+  spells: [either('a list of spells, or { "choose": 1, "list": "wizard" }', list(either('a spell or a pick', spellAt, spellPick)), spellPick)],
+  cantrips: [either('a list of spells, or { "choose": 1, "list": "wizard" }', list(either('a spell id', ref, spellAt, spellPick)), spellPick)],
+  spellAbility: [either('an ability, a list of them, or "raised"', ability, oneOf(['raised']), list(ability, 1))],
+  onHit: [list(onHit)], attacks: [list(attackGiven)], weaponDice: [list(obj({ only: list(text, 1), damage: [dice], versatile: [dice] }))], attackWith: [list(obj({ only: list(text, 1), ability }))],
+  reminders: [list(obj({ on: test('a roll such as "attack", "save:dex" or "crit"', (v) => typeof v === 'string' && (v === 'crit' || v === 'spell-damage' || TARGETS.has(v))), text, only: [list(text, 1)] }))],
+  lessDamage: [list(lessDamage)], spellList: [list(ref, 1)], prepareLists: [flag],
+  hpPerLevel: [num(1, 5)], resistances: [resist], immunities: [immune],
   unarmoredAC: [obj({ base: num(5, 25), add: [list(ability)], shield: [flag] })],
   bonuses: [list(bonus)], when: [text], feat: [oneOf(['origin'])],
 });
 const count = either('a number, or numbers by level such as { "2": 2, "10": 3 }', num(1, 30), map(levelKey, 'a level from 1 to 20', num(1, 30)));
-const usesMax = either('a number, "proficiency", an ability such as "cha", "unlimited", or numbers by level', num(1, 200), oneOf(['proficiency', 'unlimited', ...AB]),
+const usesMax = either('a number, "proficiency", an ability such as "cha", "raised", "unlimited", or numbers by level', num(1, 200), oneOf(['proficiency', 'raised', 'unlimited', ...AB]),
   map(levelKey, 'a level from 1 to 20', either('a number or "unlimited"', num(1, 200), oneOf(['unlimited']))));
 const uses = obj({ max: usesMax, recharge: oneOf(['short rest', 'long rest', 'dawn']) });
+const raise = obj({ choose: num(1, 6), from: list(ability, 1), amount: [num(1, 2)], max: [num(20, 30)], untilLevel: [num(1, 19)], fromLevel: [num(2, 20)] });
 const named: Fields = { name: text, text: anyText, uses: [uses], gives: [gives] };
-const choose = obj({ count, from: [list(obj(named), 1)], options: [text], feats: [text], write: [text], label: [text] });
+const choose = obj({ count, from: [list(obj({ ...named, abilityIncrease: [raise] }), 1)], options: [text], feats: [text], write: [text], label: [text] });
 const feature = obj({ level: num(1, 20), ...named, choose: [choose] });
 const trait = obj({ ...named, choose: [choose] });
 
@@ -180,7 +205,7 @@ const CHECKS: Record<Kind, Check> = {
   feats: obj({
     ...COMMON, text: anyText, category: [oneOf(['origin', 'general', 'fighting-style', 'epic-boon'])],
     requires: [obj({ level: [num(1, 20)], scores: [scores], anyScore: [scores], species: [text], spellcasting: [flag], text: [text] })],
-    abilityIncrease: [obj({ choose: num(1, 6), from: list(ability, 1), amount: [num(1, 2)], max: [num(20, 30)] })], uses: [uses], gives: [gives], choose: [choose],
+    abilityIncrease: [raise], uses: [uses], gives: [gives], choose: [choose],
   }),
   spells: obj({
     ...COMMON, text: anyText, level: num(0, 9), school: text, classes: list(ref), castingTime: text, range: text, components: text, material: [anyText], duration: text,

@@ -547,7 +547,11 @@ artifact build, Pages workflow, version = commit count).
 - v1.185: the free rules' feats and fighting styles do what they say (Omer: "Fix the feats that are in the free srd"). `src/lib/featEffects.ts`, by name, wherever the feat came from. In the numbers: Archery, Dueling (`toHitParts`, `damageParts` in rules.ts). On the roll card: what a bonus
   is made of ("DEX +3 · Alert +3", `made-of`), Great Weapon Fighting (`DiceRoll.was`), Savage Attacker (`turn.savage`), Grappler's advantage chip, Combat Prowess (`turn.aim`), Boon of Fate (one use, back with initiative), Irresistible Offense on a 20. Combat has "Epic boons" (`tabs/Boons.tsx`), Protection is a
   reaction, a versatile weapon's two-handed damage can be tapped to attack. Magic Initiate has its free casting (`syncFeatUses`, `Feature.spellId`) and a spell swap at Level up (`initiateSwaps`). Spell Recall rolls 1d4 when casting. Features says under each feat where it counts (`featWorks`). Feats from
-  books that carry only text still change nothing. Not enforced: pinning, grapple movement, teleporting.
+  books do what their `gives` says (v1.186). Not enforced: pinning, grapple movement, teleporting.
+- v1.186: feats from books do what they say (Omer: "go over them one at a time"; all 781 feats of the seven converted books). `gives` in bookFile.ts/compileBooks.ts knows much more (all in `docs/book-format.md`): saves (`"raised"`), `orExpertise`, picks of weapons, training and masteries, spells
+  with `free` castings (`Feature.paidBy` = whose uses pay) and picks by school, list or attack, amounts in words (`SCALES`/`scaled` in rules.ts), bonuses for some weapons (`only`, `weaponFits`) or while worn (`while`, `WORN`/`holds`), dice on checks, senses, extra speeds, critical range, `weaponDice`, `attackWith`,
+  `attacks`, `reminders`, `lessDamage` (HP pad), `spellList`, `abilityIncrease.fromLevel`/`untilLevel`. `src/lib/bookFeats.ts`: feats already on a sheet follow a better version of their book (matched by name and text, on load and on every Library change through `whenBooksChanged` in App), and missing picks are asked for under
+  Features › Choices to make. Metamagic Adept has its own points (`hasFont` = can swap for slots). A fixed unarmored AC no longer adds DEX. The corrected books and the scripts that made them are in the project files, `custom-data/fight-club/` (never in this repo). What only the table can judge stays a line on the roll card or text.
 
 ## Backlog / ideas raised
 

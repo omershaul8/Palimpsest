@@ -48,7 +48,7 @@ export function Hands({ c, replace }: { c: Character; replace: Replace }) {
             <RollButton className="dmg" label={`Roll ${x.attack.name} off-hand damage`} onTap={() => roll({ ...offHandRoll(x), kind: 'damage', label: `${x.attack.name} (off hand) damage` })}>{x.damage} {x.attack.damageType}</RollButton>
           </div>
           <p>
-            {x.nick ? 'Part of the same Attack action (Nick).' : 'Costs your bonus action.'}
+            {x.nick ? `Part of the same Attack action (${x.nickBy}).` : 'Costs your bonus action.'}
             {x.mod > 0 && (x.style ? ` Your fighting style keeps the +${x.mod} damage.` : ` No +${x.mod} to the damage.`)}
             {x.swap && ' Change hands to use Nick and save the bonus action.'}
           </p>

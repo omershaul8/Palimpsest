@@ -1,4 +1,5 @@
 import { archery, dueling } from './featEffects';
+import { held } from './hands';
 import { restPsi } from './psionics';
 import type { Ability, Attack, Character, Edition, Item, ItemModifier, ProfLevel } from './types';
 
@@ -63,29 +64,86 @@ export const modifierSources = (c: Character): { name: string; modifiers?: ItemM
 /** Keep current HP within the highest HP after an item that raised it comes off. */
 export const fitHp = (c: Character): Character => (c.hp.current > maxHp(c) ? { ...c, hp: { ...c.hp, current: maxHp(c) } } : c);
 
-/** Whether a bonus with a condition counts now. One for a situation ("against spells") is never in the numbers. */
+/** Conditions the sheet can check for a bonus (`ItemModifier.if`). */
+export const WORN: Record<string, { text: string; holds: (c: Character) => boolean }> = (() => {
+  const wears = (c: Character, ...kinds: string[]) => c.items.some((i) => i.equipped && i.armor && kinds.includes(i.armor.category));
+  const body = ['Light', 'Medium', 'Heavy'];
+  return {
+    armored: { text: 'in armor', holds: (c) => wears(c, ...body) }, 'no-armor': { text: 'without armor', holds: (c) => !wears(c, ...body) },
+    'light-armor': { text: 'in light armor', holds: (c) => wears(c, 'Light') }, 'medium-armor': { text: 'in medium armor', holds: (c) => wears(c, 'Medium') }, 'heavy-armor': { text: 'in heavy armor', holds: (c) => wears(c, 'Heavy') },
+    'no-medium': { text: 'without medium armor', holds: (c) => !wears(c, 'Medium') }, 'no-heavy': { text: 'without heavy armor', holds: (c) => !wears(c, 'Heavy') },
+    shield: { text: 'with a shield', holds: (c) => wears(c, 'Shield') }, 'no-shield': { text: 'without a shield', holds: (c) => !wears(c, 'Shield') },
+    'two-weapons': { text: 'with a melee weapon in each hand', holds: (c) => { const h = held(c); return !!h.main && !!h.off && !h.main.weapon?.ranged && !h.off.weapon?.ranged; } },
+    'one-weapon': { text: 'with a single weapon in hand', holds: (c) => { const h = held(c); return !!h.main && !h.off; } },
+    'finesse-weapon': { text: 'with a finesse weapon in hand', holds: (c) => !!held(c).main?.weapon?.properties.includes('Finesse') },
+    'versatile-weapon': { text: 'with a versatile weapon in hand', holds: (c) => !!held(c).main?.weapon?.versatile },
+    'armor-or-shield': { text: 'in armor or with a shield', holds: (c) => wears(c, ...body, 'Shield') },
+    bloodied: { text: 'at half your Hit Points or less', holds: (c) => c.hp.current > 0 && c.hp.current <= c.hp.max / 2 },
+  };
+})();
+
+/** Whether a bonus with a condition counts now. One for a situation ("against spells") is never in the numbers, nor is one that is rolled. */
 function counts(c: Character, m: ItemModifier): boolean {
-  if (m.when) return false;
+  if (m.when || m.dice || m.uses) return false;
+  return holds(c, m);
+}
+/** The part of a bonus's conditions that the sheet can check. */
+export function holds(c: Character, m: Pick<ItemModifier, 'if'>): boolean {
+  if (!m.if) return true;
   if (m.if === 'unarmored') return !c.items.some((i) => i.equipped && i.armor);
   if (m.if === 'giant-strength') {
     const worn = (id: string) => activeItems(c).some((i) => i.srdId?.startsWith(id));
     const belt = worn('belt-of-giant-strength'), gloves = worn('gauntlets-of-ogre-power');
     return c.edition === '2014' ? belt && gloves : belt || gloves;
   }
-  return true;
+  return m.if.split(' ').every((w) => WORN[w]?.holds(c) ?? true);
+}
+
+/** Words a bonus can take its amount from. */
+export const SCALES: Record<string, string> = { prof: 'proficiency bonus', 'half-prof': 'half your proficiency bonus', level: 'level', 'half-level': 'half your level', speed: 'speed', ...Object.fromEntries(ABILITIES.flatMap((a) => [[a.id, `${a.name} modifier`], [`${a.id}-score`, `${a.name} score`]])) };
+/** What a bonus comes to on this sheet. */
+export function scaled(c: Character, by: string | undefined, amount: number): number {
+  if (!by) return amount;
+  const level = totalLevel(c), pb = proficiencyBonus(level);
+  const n = by === 'prof' ? pb : by === 'half-prof' ? Math.ceil(pb / 2) : by === 'level' ? level : by === 'half-level' ? Math.floor(level / 2) : by === 'speed' ? speedBreakdown(c).total : by.endsWith('-score') ? abilityScore(c, by.slice(0, 3) as Ability) : abilityMod(c, by as Ability);
+  return n * amount;
+}
+
+const isUnarmed = (a: Attack): boolean => /\bunarmed\b|\bfists?\b|\bkick\b/i.test(a.name);
+/** Does this attack match one of the words ("ranged", "melee heavy", "unarmed", "Longsword")? */
+export function weaponFits(c: Character, a: Attack | undefined, only: string[] | undefined): boolean {
+  if (!only) return true;
+  if (!a) return false;
+  const w = c.items.find((i) => i.id === a.itemId)?.weapon;
+  const ranged = w ? w.ranged : /ammunition/i.test(a.properties) || (/^\d+/.test(a.range) && parseInt(a.range, 10) > 15 && !/thrown/i.test(a.properties));
+  const props = (w ? w.properties.join(' ') : a.properties).toLowerCase();
+  const key = attackWeapon(c, a), unarmed = isUnarmed(a);
+  const word = (x: string): boolean => {
+    switch (x) {
+      case 'any': return true;
+      case 'weapon': return !unarmed;
+      case 'unarmed': return unarmed;
+      case 'ranged': return ranged;
+      case 'melee': return !ranged;
+      case 'one-handed': return !unarmed && !props.includes('two-handed');
+      case 'simple': case 'martial': return w?.category.toLowerCase() === x;
+      default: return props.includes(x);
+    }
+  };
+  return only.some((o) => weaponKey(o) === key || o.toLowerCase().split(' ').every(word));
 }
 
 /** Each item or feature bonus to a target, for breakdowns. Bonuses for some weapons only count when `weapon` is one of them. */
-export const itemBonusParts = (c: Character, target: string, weapon?: string): Part[] =>
-  modifierSources(c).flatMap((i) => i.modifiers!.filter((m) => m.target === target && !m.set && !m.max && counts(c, m) && (!m.weapons || (!!weapon && m.weapons.some((w) => weaponKey(w) === weapon))))
-    .map((m) => ({ label: i.name, value: m.amount })));
+export const itemBonusParts = (c: Character, target: string, weapon?: string, attack?: Attack): Part[] =>
+  modifierSources(c).flatMap((i) => i.modifiers!.filter((m) => m.target === target && !m.set && !m.max && counts(c, m) && (!m.weapons || (!!weapon && m.weapons.some((w) => weaponKey(w) === weapon))) && (!m.only || weaponFits(c, attack, m.only)))
+    .map((m) => ({ label: i.name, value: scaled(c, m.by, m.amount) })));
 
 export const itemBonus = (c: Character, ...targets: string[]): number =>
   targets.reduce((n, t) => n + itemBonusParts(c, t).reduce((x, p) => x + p.value, 0), 0);
 
 /** Items that set a number ("your Strength is 19", "your speed becomes 30"): the highest one. */
 const itemSet = (c: Character, target: string): Part | undefined =>
-  modifierSources(c).flatMap((i) => i.modifiers!.filter((m) => m.target === target && m.set && !m.when).map((m) => ({ label: i.name, value: m.amount }))).sort((x, y) => y.value - x.value)[0];
+  modifierSources(c).flatMap((i) => i.modifiers!.filter((m) => m.target === target && m.set && counts(c, m)).map((m) => ({ label: i.name, value: scaled(c, m.by, m.amount) }))).sort((x, y) => y.value - x.value)[0];
 
 /** Proficiency bonus, with an Ioun Stone of Mastery. */
 export const profBonus = (c: Character): number => proficiencyBonus(totalLevel(c)) + itemBonus(c, 'prof');
@@ -100,7 +158,7 @@ export function abilityScore(c: Character, a: Ability): number {
 /** Highest HP: a Constitution raised by an item counts for every level, and so does a Berserker Axe, as long as it is worn. Hand-made sheets: as typed. */
 export function maxHp(c: Character): number {
   if (!c.locked) return c.hp.max;
-  return Math.max(1, c.hp.max + (abilityMod(c, 'con') - modifier(c.abilities.con) + itemBonus(c, 'hp-level')) * totalLevel(c));
+  return Math.max(1, c.hp.max + (abilityMod(c, 'con') - modifier(c.abilities.con) + itemBonus(c, 'hp-level')) * totalLevel(c) + itemBonus(c, 'hp'));
 }
 
 export const abilityMod = (c: Character, a: Ability): number => modifier(abilityScore(c, a));
@@ -133,7 +191,7 @@ export const skillBonus = (c: Character, skillId: string): number => partsTotal(
 export function passive(c: Character, skillId: string): number {
   const all = modifierSources(c).flatMap((i) => i.modifiers!).filter((m) => !m.when).map((m) => m.target);
   const has = (side: string) => all.includes(`${side}:skill:${skillId}`) || all.includes(`${side}:checks`);
-  return 10 + skillBonus(c, skillId) + (has('adv') ? 5 : 0) - (has('dis') ? 5 : 0);
+  return 10 + skillBonus(c, skillId) + itemBonus(c, `passive:${skillId}`) + (has('adv') ? 5 : 0) - (has('dis') ? 5 : 0);
 }
 
 /** Initiative; the Alert feat (2024) keeps its share in `initiativeBonus`. */
@@ -165,13 +223,30 @@ const attackOf = (c: Character, attackId: string): Attack => {
 const ownBonus = (atk: Attack): Part => ({ label: atk.itemId ? 'Magic weapon' : 'Bonus', value: atk.bonus });
 const real = (parts: Part[]): Part[] => parts.filter((p, i) => i === 0 || p.value);
 
+/** The ability an attack uses: its own, or a better one a feat allows (Strength with a bow). */
+export const attackAbility = (c: Character, atk: Attack): Ability =>
+  (c.features ?? []).flatMap((f) => f.attackWith ?? []).filter((x) => weaponFits(c, atk, x.only)).reduce((best, x) => (abilityMod(c, x.ability) > abilityMod(c, best) ? x.ability : best), atk.ability);
+
+const average = (dice: string): number => { const m = /^(\d+)d(\d+)/.exec(dice.trim()); return m ? (Number(m[1]) * (Number(m[2]) + 1)) / 2 : Number(dice) || 0; };
+/** The attack's damage dice, or better ones a feat gives this weapon. */
+export function attackDice(c: Character, atk: Attack, twoHands?: boolean): string {
+  const versatile = c.items.find((i) => i.id === atk.itemId)?.weapon?.versatile;
+  const own = (twoHands && versatile) || atk.damage.trim() || '0';
+  return (c.features ?? []).flatMap((f) => f.weaponDice ?? []).filter((x) => weaponFits(c, atk, x.only)).map((x) => (twoHands ? x.versatile ?? x.damage : x.damage))
+    .reduce<string>((best, d) => (d && average(d) > average(best) ? d : best), own);
+}
+
+/** Natural rolls from this number up are critical hits with this attack. */
+export const critFrom = (c: Character, atk: Attack | undefined): number =>
+  Math.min(20, ...modifierSources(c).flatMap((s) => s.modifiers!.filter((m) => m.target === 'crit' && m.set && counts(c, m) && weaponFits(c, atk, m.only)).map((m) => m.amount)));
+
 /** What an attack roll adds up to: ability, proficiency, the weapon, fighting style and items. */
 export function toHitParts(c: Character, attackId: string): Part[] {
   const atk = attackOf(c, attackId);
   const weapon = attackWeapon(c, atk);
   // Bracers of Archery also make you proficient with the bows they help.
   const proficient = atk.proficient || activeItems(c).some((i) => i.modifiers!.some((m) => m.weapons?.some((w) => weaponKey(w) === weapon)));
-  return real([abilityPart(c, atk.ability), { label: 'Proficiency', value: proficient ? profBonus(c) : 0 }, ownBonus(atk), { label: 'Archery', value: archery(c, atk) }, ...itemBonusParts(c, 'attack', weapon)]);
+  return real([abilityPart(c, attackAbility(c, atk)), { label: 'Proficiency', value: proficient ? profBonus(c) : 0 }, ownBonus(atk), { label: 'Archery', value: archery(c, atk) }, ...itemBonusParts(c, 'attack', weapon, atk)]);
 }
 export const attackToHit = (c: Character, attackId: string): number => partsTotal(toHitParts(c, attackId));
 
@@ -180,13 +255,13 @@ export interface Swing { extra?: boolean; twoHands?: boolean }
 /** What is added to an attack's damage dice. */
 export function damageParts(c: Character, attackId: string, { extra, twoHands }: Swing = {}): Part[] {
   const atk = attackOf(c, attackId);
-  const own = abilityPart(c, atk.ability);
-  return real([extra ? { ...own, value: Math.min(0, own.value) } : own, ownBonus(atk), { label: 'Dueling', value: dueling(c, atk, twoHands) }, ...itemBonusParts(c, 'damage', attackWeapon(c, atk))]);
+  const own = abilityPart(c, attackAbility(c, atk));
+  return real([extra ? { ...own, value: Math.min(0, own.value) } : own, ownBonus(atk), { label: 'Dueling', value: dueling(c, atk, twoHands) }, ...itemBonusParts(c, 'damage', attackWeapon(c, atk), atk)]);
 }
 export function attackDamage(c: Character, attackId: string, swing: Swing = {}): string {
   const atk = attackOf(c, attackId);
   const flat = partsTotal(damageParts(c, attackId, swing));
-  const dice = (swing.twoHands && c.items.find((i) => i.id === atk.itemId)?.weapon?.versatile) || atk.damage.trim() || '0';
+  const dice = attackDice(c, atk, swing.twoHands);
   return flat === 0 ? dice : `${dice}${flat > 0 ? '+' : ''}${flat}`;
 }
 
@@ -196,7 +271,24 @@ export const carriedWeight = (c: Character): number =>
   Math.round(c.items.reduce((sum, i) => sum + i.qty * i.weight, 0) * 100) / 100;
 
 export const attunedCount = (c: Character): number => c.items.filter((i) => i.attuned).length;
-export const MAX_ATTUNED = 3;
+/** Items you can attune to: 3, or more with some feats. */
+export const maxAttuned = (c: Character): number => 3 + itemBonus(c, 'attunement');
+
+export const SENSES = ['darkvision', 'blindsight', 'tremorsense', 'truesight'] as const;
+export const MOVES = ['climb', 'swim', 'fly', 'burrow'] as const;
+/** Senses and extra speeds in feet: from traits named after them, and from feats and items. */
+export function sensesAndSpeeds(c: Character): { name: string; feet: number }[] {
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  const sense = (id: string): number => {
+    const traits = (c.features ?? []).filter((f) => new RegExp(`\\b${id}\\b`, 'i').test(f.name)).map((f) => Number(/(\d+)[ -]?(?:feet|foot|ft)/i.exec(`${f.name} ${f.description}`)?.[1] ?? 0));
+    const all = modifierSources(c).flatMap((s) => s.modifiers!).filter((m) => m.target === `sense:${id}` && m.set && counts(c, m));
+    const plain = Math.max(0, ...all.filter((m) => !m.orMore).map((m) => scaled(c, m.by, m.amount)), ...traits);
+    // "60 feet, or 30 feet more if you already have it."
+    const more = all.filter((m) => m.orMore).reduce((n, m) => (n ? n + m.orMore! : m.amount), plain);
+    return more + itemBonus(c, `sense:${id}`);
+  };
+  return [...SENSES.map((id) => ({ name: cap(id), feet: sense(id) })), ...MOVES.map((id) => ({ name: `${cap(id)} speed`, feet: Math.ceil(((itemSet(c, `speed:${id}`)?.value ?? 0) + itemBonus(c, `speed:${id}`)) / 5) * 5 }))].filter((x) => x.feet > 0);
+}
 
 /** What the current exhaustion level does under the character's rules. */
 export function exhaustionEffects(edition: Edition, level: number): string[] {
@@ -304,14 +396,15 @@ export function acBreakdown(c: Character): { total: number; parts: Part[] } {
     const a = armor.armor!;
     parts = [{ label: armor.name, value: a.base }];
     if (armor.magicBonus) parts.push({ label: `${armor.name} (magic)`, value: armor.magicBonus });
-    if (a.dex) parts.push({ label: a.maxDex === null ? 'DEX' : `DEX (max ${a.maxDex})`, value: a.maxDex === null ? dex : Math.min(dex, a.maxDex) });
+    const maxDex = a.maxDex === null ? null : a.maxDex + (a.category === 'Medium' ? itemBonus(c, 'medium-dex') : 0);
+    if (a.dex) parts.push({ label: maxDex === null ? 'DEX' : `DEX (max ${maxDex})`, value: maxDex === null ? dex : Math.min(dex, maxDex) });
     // Defense fighting style: +1 AC while wearing armor.
     if (c.features.some((f) => f.name === 'Fighting Style: Defense')) parts.push({ label: 'Defense (fighting style)', value: 1 });
   } else {
     parts = [{ label: 'Unarmored', value: 10 }, { label: 'DEX', value: dex }];
-    const u = c.unarmored;
-    if (u && (u.shieldAllowed || !shield)) {
-      const alt: Part[] = [{ label: u.name, value: u.base }, { label: 'DEX', value: dex }, ...u.abilities.map((a) => ({ label: a.toUpperCase(), value: abilityMod(c, a) }))];
+    for (const u of [c.unarmored, ...c.features.map((f) => f.unarmored)]) {
+      if (!u || (shield && !u.shieldAllowed)) continue;
+      const alt: Part[] = [{ label: u.name, value: u.base }, ...(u.noDex ? [] : [{ label: 'DEX', value: dex }]), ...u.abilities.map((a) => ({ label: a.toUpperCase(), value: abilityMod(c, a) }))];
       if (partsTotal(alt) > partsTotal(parts)) parts = alt;
     }
     // A Robe of the Archmagi: base AC 15 without armor.

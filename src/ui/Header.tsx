@@ -2,7 +2,7 @@ import { newId } from '../lib/character';
 import { addToLog, diceDetail, rollDice } from '../lib/dice';
 import { afterCut, damageCuts, spendReaction, type Reaction } from '../lib/reactions';
 import { newTurn } from '../lib/turn';
-import { acSituations } from '../lib/situations';
+import { acSituations, saveNotes } from '../lib/situations';
 import { useEffect, useRef, useState } from 'react';
 import {
   acBreakdown, applyDamage, applyHealing, classSummary, concentrationDC, saveBonus, CONDITIONS, exhaustionEffects, initiative, inspirationLabel,
@@ -136,6 +136,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
           <b>Death saves</b>
           <span>Successes <Pips count={3} filled={c.deathSaves.successes} label="Success" kind="good" onChange={(v) => edit((d) => { d.deathSaves.successes = v; })} /></span>
           <span>Failures <Pips count={3} filled={c.deathSaves.failures} label="Failure" kind="bad" onChange={(v) => edit((d) => { d.deathSaves.failures = v; })} /></span>
+          {saveNotes(c, 'death').map((x) => <span key={x} className="hint">{x}</span>)}
         </div>
       )}
 
@@ -249,19 +250,20 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
             : <button key={key} type="button" className="key" onClick={() => setAmount((a) => pressKey(a, key))} aria-label={key === 'back' ? 'Delete digit' : label}>{label}</button>)}
         </div>
         {!check && rolled && <p className="pad-react" aria-live="polite">{rolled}</p>}
-        {!check && !rolled && cuts.length > 0 && (c.turn.reaction ? (
+        {!check && !rolled && cuts.some((r) => !r.free) && c.turn.reaction && (
           <div className="psi-row pad-react">
-            <div className="grow"><small>Your reaction is used until your next turn ({cuts.map((r) => r.name).join(', ')}).</small></div>
+            <div className="grow"><small>Your reaction is used until your next turn ({cuts.filter((r) => !r.free).map((r) => r.name).join(', ')}).</small></div>
             <button type="button" className="ghost" onClick={() => edit((d) => { d.turn = newTurn(); })}>New turn</button>
           </div>
-        ) : cuts.map((r) => (
+        )}
+        {!check && !rolled && cuts.filter((r) => r.free || !c.turn.reaction).map((r) => (
           <div key={r.id} className={r.blocked ? 'psi-row pad-react off' : 'psi-row pad-react'}>
-            <div className="grow"><b>{r.name}</b><small>{r.hint.replace(/: [^:]*less damage/, '').replace(/: half damage$/, '')}{cuts.length < 3 && '; uses your reaction'}{r.blocked && ` (${r.blocked})`}</small></div>
+            <div className="grow"><b>{r.name}</b><small>{r.hint.replace(/: [^:]*less damage/, '').replace(/: half damage$/, '')}{cuts.length < 3 && !r.free && '; uses your reaction'}{r.blocked && ` (${r.blocked})`}</small></div>
             <button type="button" className="ghost accent" disabled={!ready || !!r.blocked} onClick={() => react(r)}>
               {typeof r.cut === 'object' ? `Roll ${r.cut.dice}` : ready ? `Take ${afterCut(r, n)}` : r.cut === 'half' ? 'Take half' : `Take ${r.cut} less`}
             </button>
           </div>
-        )))}
+        ))}
         {check ? (
           check.ended ? (
             <div className="conc-check" role="alert">
@@ -269,7 +271,7 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
               <div className="pad-go"><button type="button" onClick={() => { setCheck(null); onClose(); }}>OK</button></div>
             </div>
           ) : <div className="conc-check" role="alert">
-            <p><b>Concentration check:</b> you took {check.damage} damage. Make a CON save, DC {check.dc}, to keep {check.spell}. Your CON save: {signed(saveBonus(c, 'con'))}.</p>
+            <p><b>Concentration check:</b> you took {check.damage} damage. Make a CON save, DC {check.dc}, to keep {check.spell}. Your CON save: {signed(saveBonus(c, 'con'))}{saveNotes(c, 'concentration').map((x) => `, ${x.replace(/^(.*?): (.*)$/, '$2 ($1)')}`)}.</p>
             <div className="pad-go">
               <button type="button" onClick={() => { setCheck(null); onClose(); }}>Kept it</button>
               <button type="button" className="hurt" onClick={() => { edit((d) => { d.spellcasting.concentration = ''; }); setCheck(null); onClose(); }}>Lost it (stop)</button>

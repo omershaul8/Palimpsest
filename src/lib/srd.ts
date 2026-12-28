@@ -7,7 +7,7 @@ import magic2014 from '../data/magic-items-2014.json';
 import magic2024 from '../data/magic-items-2024.json';
 import { invocationList, invocationText } from './invocations';
 import { SKILLS } from './rules';
-import type { Ability, Edition, Item, ItemModifier, UnarmoredDefense, UsesRule } from './types';
+import type { Ability, AttackWith, Edition, FeatAttack, FeatSpell, Item, ItemModifier, LessDamage, OnHit, Reminder, UnarmoredDefense, UsesRule, WeaponDie } from './types';
 
 /** What a feature from a Library book changes on the sheet, besides its text. */
 export interface FeatureFx {
@@ -16,8 +16,19 @@ export interface FeatureFx {
   when?: string;
   hpPerLevel?: number;
   unarmored?: UnarmoredDefense;
-  spells?: { level: number; id: string }[];
-  grants?: { skills?: string[]; armor?: string[]; weapons?: string[]; tools?: string[]; languages?: string[] };
+  spells?: FeatSpell[];
+  /** `better`: a skill already known gets Expertise instead. `experts`: skills (and tools) that get Expertise as they are. */
+  grants?: { skills?: string[]; armor?: string[]; weapons?: string[]; tools?: string[]; languages?: string[]; saves?: Ability[]; experts?: string[]; better?: boolean };
+  /** Proficiency in the saving throw of the score the feat raises. */
+  saveRaised?: boolean;
+  onHit?: OnHit[];
+  weaponDice?: WeaponDie[];
+  attackWith?: AttackWith[];
+  reminders?: Reminder[];
+  lessDamage?: LessDamage[];
+  spellList?: string[];
+  prepareLists?: boolean;
+  attacks?: FeatAttack[];
 }
 export interface Named { name: string; desc: string; fx?: FeatureFx }
 /** Which Library book an element comes from; none for the free rules. */
@@ -25,7 +36,17 @@ export interface FromBook { book?: string; page?: number }
 /** Spells picked from a class list when a feature arrives. `level` 0 = cantrips, else up to the highest castable level. */
 export interface SpellPick { key: string; label: string; count: number; list: string; cantrips: boolean;
   /** Highest spell level to pick from, when the book says so. */
-  maxLevel?: number }
+  maxLevel?: number;
+  /** Only these schools, or only rituals. `list` "" is any class; `lists` are several classes. */
+  schools?: string[]; ritual?: boolean; lists?: string[];
+  /** Only these spells (ids), or only spells with a spell attack. */
+  ids?: string[]; attack?: boolean;
+  /** Only spells of `maxLevel` itself. */
+  exact?: boolean;
+  /** As many as the proficiency bonus, half of it, or one less. */
+  perProf?: boolean | 'half' | 'less';
+  /** Can be cast once without a slot, back after this rest; `castLevel`: at this level. */
+  free?: 'short' | 'long' | 'will' | 'uses'; usesOf?: string; castLevel?: number }
 /** `cantripsFrom`: the extra cantrips come from this class's list. `skill`: the skill the option gives. */
 export interface OptionNamed extends Named { profs?: string[]; cantrips?: number; cantripsFrom?: string; skill?: string;
   /** What the option itself lets you pick, and the scores it raises when it is a feat (books only). */
@@ -35,13 +56,20 @@ export interface OptionNamed extends Named { profs?: string[]; cantrips?: number
   /** The Library book it comes from. */
   book?: string }
 /** `training`: skills and tools in one list; the options without a `skill` are tools. */
-export interface ClassChoice { id: string; label: string; kind: 'option' | 'expertise' | 'text' | 'skill' | 'language' | 'tool' | 'training'; count: number; options?: OptionNamed[];
+export interface ClassChoice { id: string; label: string; kind: 'option' | 'expertise' | 'text' | 'skill' | 'language' | 'tool' | 'training' | 'save' | 'weapon' | 'mastery'; count: number; options?: OptionNamed[];
+  /** Skills: one already known can be picked too and gets Expertise; or only known ones can. */
+  better?: boolean; expert?: boolean;
   /** Level up only asks for this since v1.102, so older sheets may still have to choose. */
   late?: boolean }
 /** What a feat (or species trait) from a book asks the player to pick. */
-export interface AskedPicks { choices: ClassChoice[]; expertise: number; spells: SpellPick[] }
+export interface AskedPicks { choices: ClassChoice[]; expertise: number; spells: SpellPick[];
+  /** What its spells can be cast with, when not Intelligence, Wisdom or Charisma; "raised": the score the feat raises. */
+  castWith?: Ability[] | 'raised' }
 /** A feat's ability score increase: `raiseCount` of the `increase` scores go up by `raiseBy` (both 1 unless a book says otherwise). */
-export interface FeatRaise { increase?: Ability[]; raiseCount?: number; raiseBy?: number; maxScore?: number }
+/** `raiseUntil`, `raiseFrom`: the last or first character level at which taking the feat raises a score. */
+export interface FeatRaise { increase?: Ability[]; raiseCount?: number; raiseBy?: number; maxScore?: number; raiseUntil?: number; raiseFrom?: number }
+/** The feat as it is when taken at this level. */
+export const takenAt = <T extends FeatRaise>(f: T, level: number): T => ((f.raiseUntil && level > f.raiseUntil) || (f.raiseFrom && level < f.raiseFrom) ? { ...f, increase: [] } : f);
 export interface Pick { label: string; from: string[]; count: number }
 export interface EquipOption { label: string; items: { id: string; name: string; qty: number }[]; gold: number; picks: Pick[] }
 export interface EquipGroup { desc: string; options: EquipOption[] }

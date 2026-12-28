@@ -2,16 +2,16 @@
 // player's own. The feat remembers what it changed (`Feature.added`), so it can be taken off again. Pure logic, no React.
 import { newId } from './character';
 import { otherProfsText } from './creation';
-import { addFeatureSpells, applyFx, featureFields, featureHp, usesNow } from './effects';
+import { addFeatureExtras, applyFx, featureFields, featureHp, usesNow, withParts } from './effects';
 import { syncFeatUses } from './featEffects';
 import { setFeatureLimits } from './featureUses';
 import { applyAnswers, askIssues, castAbility, noAnswers, raiseIssues, raiseScores, type Asking, type FeatAnswers } from './featPicks';
 import { syncItemAttack } from './items';
 import { addInitiateSpells, featLists, initiateIssues, initiateText, isMagicInitiate, miName, newFeatPick, syncAlert, type FeatPick } from './originFeat';
 import { facts, featLacks } from './prereq';
-import { ABILITIES, fitHp, modifier, proficiencyBonus, totalLevel } from './rules';
+import { ABILITIES, fitHp, itemBonus, modifier, proficiencyBonus, totalLevel } from './rules';
 import { matches } from './search';
-import { keyOf, SRD, type SrdLevelFeat } from './srd';
+import { keyOf, SRD, takenAt, type SrdLevelFeat } from './srd';
 import type { Ability, Character, Feature, ItemModifier, ProfLevel, UsesRule } from './types';
 
 export const ADDED = 'Added feats';
@@ -28,7 +28,7 @@ export function allFeats(c: Character): SrdLevelFeat[] {
   // In the 2024 rules fighting styles are feats too; the data has them as the fighter's options.
   const styles = c.edition === '2024' ? srd.classes.find((k) => keyOf(k) === 'fighter' && !k.book)?.choices.find((ch) => ch.label === STYLE)?.options ?? [] : [];
   return [
-    ...srd.levelFeats,
+    ...srd.levelFeats.map((f) => takenAt(f, totalLevel(c))),
     ...srd.feats.filter((f) => !have.has(f.id)).map((f): SrdLevelFeat => ({ ...plain, ...f })),
     ...styles.map((o): SrdLevelFeat => ({ ...plain, ...o.raise, id: `style:${o.book ?? ''}:${o.name}`, ...(o.book ? { book: o.book } : {}), name: o.name, type: 'fighting-style', desc: o.desc, ...(o.fx ? { fx: o.fx } : {}), ...(o.picks ? { picks: o.picks } : {}), ...(o.needs ? { needs: o.needs } : {}) })),
   ].sort((a, b) => a.name.localeCompare(b.name));
@@ -69,8 +69,21 @@ function settle(n: Character, was: Character): Character {
   n.otherProfs = otherProfsText(n.profSources ?? {});
   const hp = (featureHp(n) - featureHp(was) + modifier(n.abilities.con) - modifier(was.abilities.con)) * totalLevel(n);
   if (hp) { const max = Math.max(1, n.hp.max + hp); n.hp = { ...n.hp, max, current: hp > 0 ? n.hp.current + hp : n.hp.current }; }
+  n.hp = { ...n.hp, current: n.hp.current + Math.max(0, itemBonus(n, 'hp') - itemBonus(was, 'hp')) };
   for (const it of n.items) if (it.weapon) n.attacks = syncItemAttack(n, it.id).attacks;
   return fitHp(setFeatureLimits(syncAlert(n)));
+}
+
+/** Remember on an added feat which skills, saves and masteries it changed, so that removing it can take them back. */
+export function noteAdded(feature: Feature, n: Character, was: Character): void {
+  const added = (feature.added ??= { level: totalLevel(was) });
+  const saves = n.saveProfs.filter((a) => !was.saveProfs.includes(a));
+  if (saves.length) added.saves = [...(added.saves ?? []), ...saves];
+  const known = was.masteries.split(/,\s*/);
+  const masteries = n.masteries.split(/,\s*/).filter((m) => m && !known.includes(m));
+  if (masteries.length) added.masteries = [...(added.masteries ?? []), ...masteries];
+  const skills = Object.keys(n.skills).filter((s) => (n.skills[s] ?? 0) !== (was.skills[s] ?? 0));
+  if (skills.length) added.skills = { ...Object.fromEntries(skills.map((s) => [s, was.skills[s] ?? 0])), ...added.skills } as Record<string, ProfLevel>;
 }
 
 /** Put a feat on the sheet with its picks. */
@@ -84,7 +97,7 @@ export function addFeat(c: Character, feat: SrdLevelFeat, picked: Picked, id = n
     const tag = `${name} (added)`;
     const written: string[] = [];
     const grant = (key: string, source: string) => {
-      if (!n.locked) { if (!/^(skill|expertise):/.test(key)) written.push(key.slice(key.indexOf(':') + 1)); return; }
+      if (!n.locked) { if (!/^(skill|expertise|save):/.test(key)) written.push(key.slice(key.indexOf(':') + 1)); return; }
       const list = ((n.profSources ??= {})[key] ??= []);
       if (!list.includes(source)) list.push(source);
     };
@@ -92,20 +105,18 @@ export function addFeat(c: Character, feat: SrdLevelFeat, picked: Picked, id = n
     const feature: Feature = { id, name, source: ADDED, description: feat.desc + (initiate ? initiateText(picked.initiate) : ''), usesMax: 0, usesUsed: 0, recharge: feat.fx?.uses?.recharge ?? 'long', ...featureFields(feat.fx), added };
     n.features.push(feature);
     applyFx(n, feat.fx, tag, grant);
-    if (n.unarmored && !was.unarmored) added.unarmored = true;
     if (initiate) addInitiateSpells(n, picked.initiate);
     else {
       const ask = featAsk(feat);
       n.abilities = raiseScores(was.abilities, ask, picked.answers);
       const up = ABILITIES.flatMap(({ id: a }) => (n.abilities[a] !== was.abilities[a] ? [[a, n.abilities[a] - was.abilities[a]]] : []));
       if (up.length) feature.raised = Object.fromEntries(up);
-      applyAnswers(n, { ...ask, name }, picked.answers, feature, grant, tag, castAbility(ask, picked.answers, was.abilities));
+      applyAnswers(n, { ...ask, name }, picked.answers, feature, grant, tag, castAbility(ask, picked.answers, was.abilities), was.abilities);
     }
     if (!n.locked && c.edition === '2024' && feat.name === 'Alert') { added.initiative = proficiencyBonus(totalLevel(was)); n.initiativeBonus += added.initiative; }
-    const skills = Object.keys(n.skills).filter((s) => (n.skills[s] ?? 0) !== (was.skills[s] ?? 0));
-    if (skills.length) added.skills = Object.fromEntries(skills.map((s) => [s, was.skills[s] ?? 0])) as Record<string, ProfLevel>;
+    noteAdded(feature, n, was);
     if (written.length) { added.profs = `${name}: ${written.join(', ')}`; n.otherProfs = [n.otherProfs.trimEnd(), added.profs].filter(Boolean).join('\n'); }
-    const full = addFeatureSpells(n);
+    const full = addFeatureExtras(n);
     const spells = full.spells.filter((s) => !was.spells.some((x) => x.id === s.id)).map((s) => s.id);
     if (spells.length) added.spells = spells;
     return syncFeatUses(settle(full === n ? n : { ...full }, was));
@@ -118,8 +129,8 @@ export function removeFeat(c: Character, id: string): Character {
     const feat = was.features.find((f) => f.id === id);
     if (!feat?.added) return was;
     const { added } = feat;
-    const n: Character = structuredClone(was);
-    const gone = n.features.filter((f) => f.id === id || f.from === id);
+    let n: Character = structuredClone(was);
+    const gone = withParts(n.features, id);
     n.features = n.features.filter((f) => !gone.some((g) => g.id === f.id));
     // Spells that came later with a level carry the feat's name.
     const later = new Set(gone.flatMap((f) => (f.spells ?? []).map((s) => s.id)));
@@ -139,6 +150,12 @@ export function removeFeat(c: Character, id: string): Character {
     }
     for (const [a, by] of Object.entries(feat.raised ?? {})) n.abilities[a as Ability] -= by;
     if (added.unarmored) n.unarmored = null;
+    n.saveProfs = n.saveProfs.filter((a) => !added.saves?.includes(a) || sources[`save:${a}`]);
+    if (added.masteries) {
+      n.masteries = n.masteries.split(/,\s*/).filter((m) => !added.masteries!.includes(m)).join(', ');
+      for (const it of n.items) if (it.weapon) n.attacks = syncItemAttack(n, it.id).attacks;
+    }
+    n = addFeatureExtras(n);
     if (n.locked && feat.name === 'Alert' && !n.features.some((f) => f.name === 'Alert')) n.initiativeBonus = 0;
     n.initiativeBonus -= added.initiative ?? 0;
     if (added.profs) n.otherProfs = n.otherProfs.split('\n').filter((l) => l !== added.profs).join('\n');

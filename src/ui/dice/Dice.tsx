@@ -5,7 +5,7 @@ import {
 import { newId } from '../../lib/character';
 import { compose, dieFaces, dot, rollPath, tilt, rotate, rotationCss, type Vec } from '../../lib/polyhedra';
 import { canAim, fateReady, greatWeapon, greatWeaponDice, greatWeaponLine, savageFor, setFate } from '../../lib/featEffects';
-import { checkParts, damageParts, initiativeParts, saveParts, signed, skillParts, toHitParts, type Part } from '../../lib/rules';
+import { checkParts, critFrom, damageParts, initiativeParts, type Part, saveParts, signed, skillParts, toHitParts } from '../../lib/rules';
 import { paySeeking, seekCost } from '../../lib/metamagic';
 import { canPay, rollSituations, settle, type RollOption } from '../../lib/situations';
 import type { Ability, Character } from '../../lib/types';
@@ -306,7 +306,8 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const sneakRest = sneak ? sneakLeft(sneak, picks) : '0';
   // Great Weapon Fighting changes low damage dice: every die in the 2024 rules, the weapon's own in the 2014 rules.
   const heavy = !req.who && greatWeapon(c, c.attacks.find((a) => a.id === req.attackId), req.twoHands);
-  const isCrit = (d20: number[], m: RollMode) => req.kind === 'attack' && d20From(d20, 0, m).kept === 20;
+  const critAt = req.who || req.kind !== 'attack' ? 20 : critFrom(c, c.attacks.find((a) => a.id === req.attackId));
+  const isCrit = (d20: number[], m: RollMode) => req.kind === 'attack' && d20From(d20, 0, m).kept >= critAt;
   /** The weapon's dice, and those of every extra that can apply (shown and added when ticked). Extras of a natural 20 don't grow on a crit. */
   const weaponDice = (crit: boolean) => { const r = rollDice(dmgExpr, { crit: crit && critRule }); return heavy ? greatWeaponDice(c, r) : r; };
   const extraDice = (expr: string, crit: boolean) => { const r = rollDice(expr, { crit: crit && critRule }); return heavy && c.edition === '2024' ? greatWeaponDice(c, r) : r; };
@@ -315,9 +316,11 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
     sneak: sneak ? extraDice(sneakRest, crit) : null,
     extra: Object.fromEntries(options.filter((o) => o.dice).map((o) => [o.id, extraDice(o.dice!, crit && !o.nat20)])) as Record<string, DiceRoll>,
   });
+  /** Dice added to the d20 test itself, such as a feat's 1d4: rolled with it, counted when ticked. */
+  const rollPlus = () => Object.fromEntries(options.filter((o) => o.plus).map((o) => [o.id, rollDice(o.plus!).total])) as Record<string, number>;
   const [round, setRound] = useState(() => {
     const d20 = [rollDie(20), rollDie(20)];
-    return { n: 0, d20, ...rollDamage(isCrit(d20, effects.mode)) };
+    return { n: 0, d20, plus: rollPlus(), ...rollDamage(isCrit(d20, effects.mode)) };
   });
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [ids] = useState(() => ({ test: newId(), dmg: newId() }));
@@ -336,7 +339,9 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   // Savage Attacker: both totals of the weapon's dice, the better one counts. Peerless Aim: this miss is a hit.
   const [savage, setSavage] = useState<[number, number] | null>(null);
   const [aimed, setAimed] = useState(false);
-  const test = isD20 ? d20From(round.d20, bonus + psiBonus + fateBonus, mode) : null;
+  const added = ticked.filter((o) => o.plus);
+  const addedBonus = added.reduce((n, o) => n + round.plus[o.id], 0);
+  const test = isD20 ? d20From(round.d20, bonus + psiBonus + fateBonus + addedBonus, mode) : null;
   const extras: { o: Pick<RollOption, 'id' | 'type'>; roll: DiceRoll }[] = round.dmg ? ticked.filter((o) => o.dice).map((o) => ({ o, roll: round.extra[o.id] })) : [];
   if (round.dmg && sneaked && round.sneak?.dice.length) extras.push({ o: { id: 'sneak', type: 'sneak' }, roll: round.sneak });
   const dmgFlat = (round.dmg?.flat ?? 0) + ticked.reduce((n, o) => n + (o.damageBonus ?? 0), 0);
@@ -375,7 +380,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const again = () => {
     spend(edit, req);
     const d20 = [rollDie(20), rollDie(20)];
-    setRound((r) => ({ n: r.n + 1, d20, ...rollDamage(isCrit(d20, mode)) }));
+    setRound((r) => ({ n: r.n + 1, d20, plus: rollPlus(), ...rollDamage(isCrit(d20, mode)) }));
     nextRoll();
     setPsi([]);
     setFated(null);
@@ -480,7 +485,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
         </div>
         {madeLine && <p className="made-of">{madeLine}</p>}
         {req.notes?.map((n) => <div key={n} className="roll-note good">{n}</div>)}
-        {effects.notes.map((n) => <div key={n.text} className={n.effect === 'adv' || n.effect === 'good' ? 'roll-note good' : 'roll-note'}>{n.text}{n.effect === 'adv' || n.effect === 'dis' ? ' (set for you)' : ''}</div>)}
+        {effects.notes.filter((n) => n.effect !== 'info' || !/ on a critical hit, /.test(n.text) || crit).map((n) => <div key={n.text} className={n.effect === 'adv' || n.effect === 'good' ? 'roll-note good' : 'roll-note'}>{n.text}{n.effect === 'adv' || n.effect === 'dis' ? ' (set for you)' : ''}</div>)}
 
         {test && (
           <>
@@ -492,8 +497,9 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
             </div>
             {mode !== 'normal' && <p className="muted small center-text">{MODE_NAME[mode]}: {round.d20.join(' and ')}, the {mode === 'adv' ? 'higher' : 'lower'} counts</p>}
             {test.kept === 20 && <p className="crit-text">Natural 20{req.kind === 'attack' ? ' · critical hit' : ''}</p>}
+            {crit && test.kept < 20 && <p className="crit-text">{test.kept} is a critical hit too</p>}
             {test.kept === 1 && <p className="fumble-text">Natural 1{req.kind === 'attack' ? ' · miss' : ''}</p>}
-            <div className="roll-sum"><span>{test.kept} {bonus < 0 ? '−' : '+'} {Math.abs(bonus)}{psiBonus > 0 && <em className="psi-ink"> + {psiBonus}</em>}{fate && <em className="fate-ink"> + {fateBonus}</em>} =</span><b className={test.kept === 20 ? 'gold' : ''}>{test.total}</b></div>
+            <div className="roll-sum"><span>{test.kept} {bonus < 0 ? '−' : '+'} {Math.abs(bonus)}{psiBonus > 0 && <em className="psi-ink"> + {psiBonus}</em>}{fate && <em className="fate-ink"> + {fateBonus}</em>}{added.map((o) => <em key={o.id} className="fate-ink"> + {round.plus[o.id]}</em>)} =</span><b className={test.kept === 20 ? 'gold' : ''}>{test.total}</b></div>
             <div className="seg" role="radiogroup" aria-label="Advantage">
               {(['normal', 'adv', 'dis'] as const).map((m) => <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onClick={() => pickMode(m)}>{MODE_NAME[m]}</button>)}
             </div>
@@ -588,7 +594,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
           <div className="next-off">
             <div className="grow">
               <b>Now your off hand?</b>
-              <p>{next.attack.name} {signed(next.toHit)}, {next.damage} {next.attack.damageType}. {next.nick ? 'Same action (Nick).' : 'Bonus action.'}</p>
+              <p>{next.attack.name} {signed(next.toHit)}, {next.damage} {next.attack.damageType}. {next.nick ? `Same action (${next.nickBy}).` : 'Bonus action.'}</p>
             </div>
             <button type="button" className="primary" onClick={() => roll(offHandRoll(next))}>Roll {next.attack.name}</button>
           </div>

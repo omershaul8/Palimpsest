@@ -2,10 +2,10 @@
 // sometimes ("against spells"), extra damage on a hit and magic ammunition. Pure logic, no React.
 import { itemTitle } from './items';
 import type { D20Kind, RollEffects } from './dice';
-import { modText, onHitText } from './items';
+import { hasNoAmount, modText, onHitText } from './items';
 import { featSituations } from './featEffects';
-import { modifierSources, weaponKey } from './rules';
-import type { Ability, Character, Item, ItemModifier, OnHit } from './types';
+import { holds, modifierSources, scaled, totalLevel, weaponFits, weaponKey } from './rules';
+import type { Ability, Character, Feature, Item, ItemModifier, OnHit } from './types';
 
 /** What is being rolled, for finding what applies to it. */
 export interface RollContext { kind: D20Kind | 'damage'; ability?: Ability; skill?: string; attackId?: string; spell?: boolean; damageType?: string; label?: string; reaction?: boolean }
@@ -21,6 +21,8 @@ export interface RollOption {
   /** Added to the damage. */
   damageBonus?: number;
   dice?: string;
+  /** Rolled and added to the d20 test ("1d4"). */
+  plus?: string;
   /** Damage type of the extra dice. */
   type?: string;
   /** Only on a natural 20. */
@@ -28,7 +30,7 @@ export interface RollOption {
   /** Ticked to begin with (natural 20 ones: once a 20 is rolled). */
   on: boolean;
   /** What ticking it uses up. */
-  cost?: { itemId: string; charges?: number; qty?: number };
+  cost?: { itemId?: string; charges?: number; qty?: number; featureId?: string; uses?: number };
   /** A switch on the item itself, remembered between rolls. */
   lasting?: { itemId: string };
   group?: string;
@@ -40,6 +42,7 @@ function applies(target: string, x: RollContext): boolean {
   switch (target) {
     case 'attack': return x.kind === 'attack';
     case 'spell-attack': return x.kind === 'attack' && !!x.spell;
+    case 'spell-damage': return !!x.spell && (x.kind === 'attack' || x.kind === 'damage');
     case 'damage': return (x.kind === 'attack' || x.kind === 'damage') && !!x.attackId;
     case 'saves': return x.kind === 'save';
     case 'checks': return check;
@@ -61,6 +64,11 @@ function shoots(weapon: Item, ammo: Item): boolean {
   return !known || !need || need.test(a);
 }
 
+/** Dice that grow with the character's level. */
+export const diceNow = (grows: Record<string, string> | undefined, level: number): string | undefined =>
+  Object.entries(grows ?? {}).filter(([l]) => Number(l) <= level).sort((a, b) => Number(b[0]) - Number(a[0]))[0]?.[1];
+/** The feature whose uses pay for this: itself, or the feat it was picked for. */
+const payer = (c: Character, f: Feature): Feature | undefined => [f, c.features.find((x) => x.id === f.from)].find((x) => x?.usesMax);
 const attunedIfNeeded = (i: Item) => !i.requiresAttunement || i.attuned;
 
 /** Everything items and feats do to this roll: `notes` count by themselves, `options` are for the player to tick. */
@@ -70,19 +78,34 @@ export function rollSituations(c: Character, x: RollContext): { notes: RollEffec
   const attack = x.attackId ? c.attacks.find((a) => a.id === x.attackId) : undefined;
   const weapon = attack?.itemId ? c.items.find((i) => i.id === attack.itemId) : undefined;
 
-  modifierSources(c).forEach((src, i) => src.modifiers!.forEach((m, j) => {
+  const replaced = modifierSources(c).flatMap((s) => s.modifiers!.flatMap((m) => m.instead?.toLowerCase() ?? []));
+  modifierSources(c).forEach((src, i) => src.modifiers!.forEach((given, j) => {
+    const m = given.grows ? { ...given, dice: diceNow(given.grows, totalLevel(c)) ?? given.dice } : given;
     const side = /^(adv|dis):(.+)$/.exec(m.target);
-    if (!side && !m.when) return;
+    // The rest is in the numbers already.
+    if (!side && !m.when && !m.dice && !m.uses) return;
+    if (m.dice && !m.instead && replaced.some((r) => src.name.toLowerCase().includes(r))) return;
+    if (m.target === 'crit' || !holds(c, m) || (m.only && !weaponFits(c, attack, m.only))) return;
     if (m.with === 'this' && src !== weapon) return;
     if (m.with === 'other' && (!attack || src === weapon)) return;
     if (!applies(side ? side[2] : m.target, x)) return;
-    if (side && !m.when) { notes.push({ text: `${src.name}: ${side[1] === 'adv' ? 'advantage' : 'disadvantage'}`, effect: side[1] as 'adv' | 'dis' }); return; }
-    const damage = m.target === 'damage';
+    if (side && !m.when && !m.uses) { notes.push({ text: `${src.name}: ${side[1] === 'adv' ? 'advantage' : 'disadvantage'}`, effect: side[1] as 'adv' | 'dis' }); return; }
+    const damage = m.target === 'damage' || m.target === 'spell-damage';
+    const amount = scaled(c, m.by, m.amount);
+    const pay = m.uses && 'usesMax' in src ? payer(c, src as Feature) : undefined;
+    if (m.uses && 'usesMax' in src && !pay) return;
+    const spend = pay && { featureId: pay.id, uses: m.uses };
     options.push({
-      id: `m${i}.${j}`, source: src.name, on: false, ...(side ? { effect: side[1] as 'adv' | 'dis' } : damage ? { damageBonus: m.amount } : { bonus: m.amount }),
-      label: `${side ? (side[1] === 'adv' ? 'Advantage' : 'Disadvantage') : `${m.amount < 0 ? '' : '+'}${m.amount}${damage ? ' damage' : ''}`} ${m.when}`,
+      id: `m${i}.${j}`, source: src.name, on: !!m.dice && !m.when && !m.uses,
+      ...(side ? { effect: side[1] as 'adv' | 'dis' } : m.dice ? (damage ? { dice: m.dice, type: x.damageType || 'damage' } : { plus: m.dice }) : damage ? { damageBonus: amount } : { bonus: amount, ...(m.damage ? { damageBonus: m.damage } : {}) }),
+      ...(spend ? { cost: spend } : {}),
+      label: [side ? (side[1] === 'adv' ? 'Advantage' : 'Disadvantage') : m.dice ? `+${m.dice}` : `${amount < 0 ? '−' : '+'}${Math.abs(amount)}${damage ? ' damage' : ''}${m.damage ? ` to hit, +${m.damage} damage` : ''}`, m.when, pay && `(${pay.usesMax - pay.usesUsed} left)`].filter(Boolean).join(' '),
     });
   }));
+  for (const f of c.features ?? []) for (const r of f.reminders ?? []) {
+    if ((r.only && !weaponFits(c, attack, r.only)) || (r.on === 'crit' ? x.kind !== 'attack' : !applies(r.on, x))) continue;
+    notes.push({ text: `${f.name}: ${r.on === 'crit' ? 'on a critical hit, ' : ''}${r.text}`, effect: 'info' });
+  }
 
   // Armor that is noisy: disadvantage on Dexterity (Stealth) checks.
   if (x.skill === 'stealth') for (const a of c.items) if (a.equipped && a.armor?.stealthDis) notes.push({ text: `${a.name}: disadvantage on Stealth`, effect: 'dis' });
@@ -102,6 +125,18 @@ export function rollSituations(c: Character, x: RollContext): { notes: RollEffec
         add(it, it.onHit?.map((o) => ({ ...o, group: 'ammo' })), { itemId: it.id, qty: 1 });
       } else if (!it.weapon && it.equipped && attunedIfNeeded(it)) add(it, it.onHit);
     }
+    for (const f of c.features ?? []) f.onHit?.forEach((o, k) => {
+      const pay = o.uses ? payer(c, f) : undefined;
+      if (!weaponFits(c, attack, o.only) || (o.uses && !pay)) return;
+      const level = totalLevel(c);
+      const dice = diceNow(o.grows, level) ?? o.dice;
+      const flat = o.by ? scaled(c, o.by, o.bonus ?? 1) : 0;
+      options.push({
+        id: `f${f.id}.${k}`, source: f.name, label: `+${[dice, flat || '', dice ? o.type || attack.damageType : 'damage'].filter(Boolean).join(' ')}${o.when ? ` ${o.when}` : ''}${pay ? ` (${pay.usesMax - pay.usesUsed} left)` : ''}`,
+        ...(dice ? { dice, type: o.type || attack.damageType } : {}), ...(flat ? { damageBonus: flat } : {}),
+        nat20: o.auto === 'nat20' || undefined, on: o.auto === 'always' || (o.auto === 'nat20' && !o.ask), ...(pay ? { cost: { featureId: pay.id, uses: o.uses } } : {}), ...(o.group ? { group: `${f.id}.${o.group}` } : {}),
+      });
+    });
     // Every pick of magic ammunition is one piece shot, whatever item it comes from.
     for (const o of options) if (o.group?.endsWith('.ammo')) o.group = 'ammo';
   }
@@ -111,6 +146,7 @@ export function rollSituations(c: Character, x: RollContext): { notes: RollEffec
 
 /** Is there enough left to pay for an option? */
 export function canPay(c: Character, o: RollOption): boolean {
+  if (o.cost?.featureId) { const f = c.features.find((x) => x.id === o.cost!.featureId); return !!f && f.usesMax - f.usesUsed >= (o.cost.uses ?? 1); }
   const it = o.cost && c.items.find((i) => i.id === o.cost!.itemId);
   if (!o.cost) return true;
   return !!it && (o.cost.qty ? it.qty >= o.cost.qty : !!it.charges && it.charges.max - it.charges.used >= (o.cost.charges ?? 0));
@@ -118,6 +154,8 @@ export function canPay(c: Character, o: RollOption): boolean {
 
 /** Pay for an option, or (`back`) take the payment back; also flips a lasting switch. Changes `d`. */
 export function settle(d: Character, o: RollOption, back = false): void {
+  const f = o.cost?.featureId ? d.features.find((x) => x.id === o.cost!.featureId) : undefined;
+  if (f) f.usesUsed = Math.min(f.usesMax, Math.max(0, f.usesUsed + (back ? -1 : 1) * (o.cost!.uses ?? 1)));
   const it = d.items.find((i) => i.id === (o.cost?.itemId ?? o.lasting?.itemId));
   if (!it) return;
   if (o.lasting) it.lit = !back;
@@ -130,7 +168,12 @@ export function steadyExtra(c: Character, attackId: string): string {
   return rollSituations(c, { kind: 'damage', attackId }).options.filter((o) => o.on && !o.nat20 && o.dice).map((o) => `${o.dice} ${o.type}`).join(' + ');
 }
 
+/** What feats and items do to one kind of roll the app doesn't make itself, in words: death saves, or keeping concentration. */
+export const saveNotes = (c: Character, what: 'death' | 'concentration'): string[] =>
+  modifierSources(c).flatMap((s) => s.modifiers!.filter((m) => holds(c, m) && (what === 'death' ? /^((adv|dis):)?death$/.test(m.target) : /(^|:)(saves|save:con)$/.test(m.target) && (hasNoAmount(m.target) || m.when || m.dice) && (!m.when || /concentrat/i.test(m.when))))
+    .map((m) => `${s.name}: ${what === 'death' && m.target !== 'death' ? (m.target[0] === 'a' ? 'advantage' : 'disadvantage') : m.by ? `+${scaled(c, m.by, m.amount)}` : modText({ ...m, when: undefined }).replace(/ on .*$/, '').toLowerCase()}`));
+
 /** What changes your Armor Class or attacks against you in some situations, for the AC breakdown. */
 export const acSituations = (c: Character): string[] =>
   modifierSources(c).flatMap((s) => s.modifiers!.filter((m: ItemModifier) => (m.target === 'ac' && m.when) || m.target === 'dis:attacked' || m.target === 'adv:attacked')
-    .map((m) => `${s.name}: ${m.target === 'ac' ? `${m.amount < 0 ? '' : '+'}${m.amount} AC ${m.when}` : modText(m).replace(/^Attacks/, 'attacks')}`));
+    .map((m) => `${s.name}: ${m.target === 'ac' ? `${m.amount < 0 ? '' : '+'}${scaled(c, m.by, m.amount)} AC ${m.when}` : modText(m).replace(/^Attacks/, 'attacks')}`));

@@ -1,7 +1,7 @@
 import { actionSurge, newTurn, spellBlocked, spellCost, surgeReady } from '../../lib/turn';
 import { useState } from 'react';
 import {
-  addPoints, castDC, effectLevel, endInnate, freeOption, hasInnate, INNATE_ADVANTAGE, innateCost, innateHelps, innateOn, metaLines, metaTarget, missingPoints, startInnate, transmutedType, transmuteTypes, castSlots, castSpell, costText, empowerDice, knownMetamagic, metaComboOk, metaCost, metaFits, metaLimit, metaTotal, pointsToSlot,
+  addPoints, castDC, effectLevel, endInnate, freeOption, hasFont, hasInnate, INNATE_ADVANTAGE, innateCost, innateHelps, innateOn, metaLines, metaTarget, missingPoints, startInnate, transmutedType, transmuteTypes, castSlots, castSpell, costText, empowerDice, knownMetamagic, metaComboOk, metaCost, metaFits, metaLimit, metaTotal, pointsToSlot,
   seekCost, setPoints, slotGain, slotOptions, slotsLeft, sorceryPoints, spellDamage, spellDamageType, STACKS, charLevel, slotToPoints, spellSave, isSpellAttack, spellBeams,
 } from '../../lib/metamagic';
 import { recallDie, recallLine } from '../../lib/featEffects';
@@ -30,7 +30,7 @@ export function SorcerySection({ c, replace }: { c: Character; replace: Replace 
       </div>
       {add}
       <InnateRow c={c} replace={replace} />
-      <div className="row sp-foot"><button type="button" className="ghost accent" onClick={() => setSwap(true)}>⇄ Font of Magic</button><span className="muted small">All back on a long rest.</span></div>
+      <div className="row sp-foot">{hasFont(c) && <button type="button" className="ghost accent" onClick={() => setSwap(true)}>⇄ Font of Magic</button>}<span className="muted small">All back on a long rest.</span></div>
       {known.length > 0 && (
         <>
           <h4 className="meta-h">Metamagic</h4>
@@ -184,7 +184,7 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
     // Attack spells roll to hit first (with Seeking ready), then damage.
     if (attack) {
       roll({ kind: 'attack', spell: true, label: `${s.name}${tag}${beams > 1 ? ` · ${beams} beams` : ''}`, bonus: spellAttack(c, s.ability) ?? 0, damage: dmg || undefined, damageType: dmgType, empower, seeking: seeking && seekCost(next) !== null, notes: said, advantage: innate ? INNATE_ADVANTAGE : undefined });
-    } else if (dmg) roll({ kind: 'damage', label: `${s.name}${tag}`, damage: dmg, damageType: dmgType, empower, notes: said });
+    } else if (dmg) roll({ kind: 'damage', spell: true, label: `${s.name}${tag}`, damage: dmg, damageType: dmgType, empower, notes: said });
     onCast();
   };
   const facts = [
@@ -278,7 +278,7 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
       {slotRow}
       {spentLine}
       <div className="row">
-        <span className="grow muted small">{!canPay ? `Needs ${cost} points, you have ${pts!.left}.` : dmg ? `Rolls ${dmg}${picked.includes('Empowered Spell') ? `, reroll up to ${empowerDice(c)} dice` : ''}` : attack ? 'Rolls the spell attack' : s.level > 0 && slot && slot.key !== 'ritual' ? (slot.key === 'free' ? 'Spends the free casting' : 'Spends the slot') : ''}</span>
+        <span className="grow muted small">{!canPay ? `Needs ${cost} points, you have ${pts!.left}.` : dmg ? `Rolls ${dmg}${picked.includes('Empowered Spell') ? `, reroll up to ${empowerDice(c)} dice` : ''}` : attack ? 'Rolls the spell attack' : s.level > 0 && slot && slot.key !== 'ritual' ? (slot.key !== 'free' ? 'Spends the slot' : slot.label === 'At will' ? 'Costs no slot' : 'Spends the free casting') : ''}</span>
         {button}
       </div>
     </div>

@@ -4,7 +4,8 @@
 // Pure logic, no React.
 import { masteryKinds } from './weaponKinds';
 import { newId } from './character';
-import { addFeatureSpells, applyFx, featureFields, featureHp } from './effects';
+import { refreshBookFeats } from './bookFeats';
+import { addFeatureExtras, applyFx, featureFields, featureHp, featSpellList } from './effects';
 import { baseName, setFeatureLimits } from './featureUses';
 import { otherProfsText } from './creation';
 import { findInvocation, invocationNeeds, invocationOptions, knownInvocations, pactBoon, PREFIX, invocationText, type Invocation, type InvocationContext } from './invocations';
@@ -17,7 +18,7 @@ import { ABILITIES, modifier, SKILLS, totalLevel, weaponKey } from './rules';
 import { addSpeciesSpells, speciesSpellsGained } from './speciesSpells';
 import { checkNeeds, facts, featLacks } from './prereq';
 import { srdSpell } from './spells';
-import { casterOf, keyOf, SRD, spellListOf, withSubclassMagic, type ClassChoice, type FeatureFx, type Named, type Srd, type SrdClass, type SrdClassLevel, type SrdLevelFeat, type SrdSubclass, type SrdWeapon } from './srd';
+import { casterOf, keyOf, SRD, spellListOf, takenAt, withSubclassMagic, type ClassChoice, type FeatureFx, type Named, type Srd, type SrdClass, type SrdClassLevel, type SrdLevelFeat, type SrdSubclass, type SrdWeapon } from './srd';
 import type { Ability, Character, Feature, ClassEntry } from './types';
 
 const ARCANUM = 'Mystic Arcanum';
@@ -191,7 +192,7 @@ export function scoresAfter(c: Character, d: LevelDraft): Record<Ability, number
 }
 /** The feat taken instead of an Ability Score Improvement. */
 export const pickedLevelFeat = (c: Character, d: LevelDraft): SrdLevelFeat | undefined =>
-  (d.asi.mode === 'feat' && asiDue(c, d) ? srdOf(c).levelFeats.find((f) => f.id === d.asi.featId) : undefined);
+  (d.asi.mode === 'feat' && asiDue(c, d) ? srdOf(c).levelFeats.filter((f) => f.id === d.asi.featId).map((f) => takenAt(f, totalLevel(c) + 1))[0] : undefined);
 
 const has = (c: Character, name: string) => c.features.some((f) => f.name === name || f.name.startsWith(`${name} (`));
 
@@ -466,7 +467,8 @@ export function featOptions(c: Character, d: LevelDraft): { feat: SrdLevelFeat; 
   return srdOf(c).levelFeats
     .filter((f) => f.type !== 'epic-boon' || boons)
     .filter((f) => !c.features.some((x) => x.name === f.name || x.name.startsWith(`${f.name} (`)))
-    .map((feat) => {
+    .map((f) => {
+      const feat = takenAt(f, level);
       const need = featLacks({ ...sheet, abilities: c.abilities }, feat, level, known).join(', ');
       return { feat, ok: !need, need };
     });
@@ -506,7 +508,7 @@ export function levelSpellGroups(c: Character, d: LevelDraft): LevelSpellGroup[]
   const owned = new Set(c.spells.map((s) => s.srdId).filter(Boolean));
   // A 2014 patron adds spells to the list the warlock learns from.
   const sub = chosenSubclass(c, d);
-  const extra = new Set(sub?.expandedList ? sub.spells.map((s) => s.id) : []);
+  const extra = new Set([...(sub?.expandedList ? sub.spells.map((s) => s.id) : []), ...featSpellList(c)]);
   const list = (from: number, to: number) => srd.spells.filter((s) => (s.classes.includes(spellListOf(cls)) || (s.level > 0 && extra.has(s.id))) && s.level >= from && s.level <= to && !owned.has(s.id))
     .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)).map((s) => s.id);
   const groups: LevelSpellGroup[] = [];
@@ -576,7 +578,7 @@ export function spellSwapOptions(c: Character, d: LevelDraft): { cls: string; ma
   if (!from.length) return null;
   // 2024 Magical Secrets also covers replaced spells.
   const lists = c.edition === '2024' && keyOf(cls) === 'bard' && level >= 10 ? ['bard', 'cleric', 'druid', 'wizard'] : [spellListOf(cls)];
-  const extra = new Set(sub?.expandedList ? sub.spells.map((s) => s.id) : []);
+  const extra = new Set([...(sub?.expandedList ? sub.spells.map((s) => s.id) : []), ...featSpellList(c)]);
   const taken = new Set([...c.spells.map((s) => s.srdId), ...Object.values(d.spells).flat(), ...subclassSpells(c, d), ...lessonsSpells(d), ...featSpellIds(d), ...(d.arcanumSwap?.to ? [d.arcanumSwap.to] : []), ...initiateIn(d)]);
   const to = srdOf(c).spells.filter((s) => s.level > 0 && s.level <= max && !taken.has(s.id) && (extra.has(s.id) || s.classes.some((x) => lists.includes(x))))
     .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)).map((s) => s.id);
@@ -957,7 +959,7 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
     const a = d.asi.answers ?? noAnswers();
     const up = (Object.keys(c.abilities) as Ability[]).filter((x) => n.abilities[x] > c.abilities[x]);
     if (up.length) features.find((f) => f.name === feat.name && f.source === source)!.raised = Object.fromEntries(up.map((x) => [x, n.abilities[x] - c.abilities[x]]));
-    applyAnswers(n, feat, a, features.find((f) => f.name === feat.name && f.source === source)!, grant, `${feat.name} (feat)`, castAbility(feat, a, c.abilities));
+    applyAnswers(n, feat, a, features.find((f) => f.name === feat.name && f.source === source)!, grant, `${feat.name} (feat)`, castAbility(feat, a, c.abilities), c.abilities);
   }
   if (!n.unarmored && level === 1 && keyOf(cls) === 'barbarian') n.unarmored = { name: 'Unarmored Defense', base: 10, abilities: ['con'], shieldAllowed: true };
   if (!n.unarmored && level === 1 && keyOf(cls) === 'monk') n.unarmored = { name: 'Unarmored Defense', base: 10, abilities: ['wis'], shieldAllowed: false };
@@ -998,7 +1000,7 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
   if (!n.spells.some((s) => s.name === n.spellcasting.concentration) && c.spells.some((s) => s.name === n.spellcasting.concentration)) n.spellcasting.concentration = '';
 
   n.levelUndo = { label: `${cls.name} ${level}`, before };
-  return addFeatureSpells(addSpeciesSpells(setFeatureLimits(syncFeatUses(syncAlert(n)))));
+  return addFeatureExtras(addSpeciesSpells(setFeatureLimits(syncFeatUses(syncAlert(n)))));
 }
 
 // ---------- choices Level up didn't ask for before v1.102 ----------
@@ -1040,7 +1042,7 @@ export function missedChoices(c: Character): MissedChoice[] {
 export function pickMissedLessons(c: Character, invocationId: string, p: FeatPick): Character {
   const n = addOriginFeat(c, invocationId, p);
   const hp = [pickedFeat(c, p)?.fx, ...pickedOptionFx(pickedFeat(c, p), p.answers)].reduce((x, fx) => x + (fx?.hpPerLevel ?? 0), modifier(n.abilities.con) - modifier(c.abilities.con)) * totalLevel(c);
-  return addFeatureSpells(setFeatureLimits({ ...n, otherProfs: otherProfsText(n.profSources ?? {}), hp: { ...n.hp, max: n.hp.max + hp, current: n.hp.current + hp } }));
+  return addFeatureExtras(setFeatureLimits({ ...n, otherProfs: otherProfsText(n.profSources ?? {}), hp: { ...n.hp, max: n.hp.max + hp, current: n.hp.current + hp } }));
 }
 
 /** 2024 ranger: Deft Explorer's Expertise, if Level up never asked for it. */
@@ -1090,7 +1092,7 @@ export function pickMissed(c: Character, m: MissedChoice, picked: string[], cant
     const s = srdOf(c).spells.find((x) => x.id === id);
     if (s && !n.spells.some((x) => x.srdId === id)) n.spells.push({ ...srdSpell(s), id: newId(), prepared: true, source: m.cls.name, ...(m.cls.spellcasting ? { ability: m.cls.spellcasting.ability } : {}) });
   }
-  return addFeatureSpells(setFeatureLimits(addSubclassSpells(n)));
+  return addFeatureExtras(setFeatureLimits(addSubclassSpells(n)));
 }
 
 /** Cantrips to pick along with a late option (Blessed Warrior, Druidic Warrior). */
@@ -1139,7 +1141,7 @@ export function undoLevelUp(c: Character): Character {
  * spells. Spells the player chooses can't be guessed; missed options are asked for on the Features page.
  */
 export function repairLevels(c: Character): Character {
-  if (!c.locked) return refreshRules(syncFeatUses(c));
+  if (!c.locked) return refreshBookFeats(refreshRules(syncFeatUses(c)));
   let out = c;
   for (const k of c.classes) {
     const cls = classOfEntry(c, k);
@@ -1148,7 +1150,7 @@ export function repairLevels(c: Character): Character {
       out = { ...out, spellcasting: { ...out.spellcasting, ability: out.spellcasting.ability || cls.spellcasting!.ability, slots: computeSlots(c).slots.map((max) => ({ max, used: 0 })) } };
     }
   }
-  return addFeatureSpells(addSpeciesSpells(setFeatureLimits(addSubclassSpells(refreshRules(longerTexts(mergeGrown(syncFeatUses(syncAlert(out)))))))));
+  return addFeatureExtras(addSpeciesSpells(setFeatureLimits(addSubclassSpells(refreshBookFeats(refreshRules(longerTexts(mergeGrown(syncFeatUses(syncAlert(out))))))))));
 }
 
 /** A class feature whose rules text had something added at the end (how Sneak Attack grows) gets the longer text. */

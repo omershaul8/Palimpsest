@@ -1,6 +1,6 @@
 import { defenseTargets, isDefenseTarget } from './defenses';
 import { newId } from './character';
-import { ABILITIES, fitHp, SKILLS, weaponKey } from './rules';
+import { ABILITIES, fitHp, MOVES, SCALES, SENSES, SKILLS, weaponKey, WORN } from './rules';
 import type { Srd } from './srd';
 import type { Ability, Attack, Character, CoinUnit, Item, ItemKind, ItemModifier, OnHit } from './types';
 
@@ -209,19 +209,20 @@ export const kindHas = (kind: ItemKind | undefined) => ({
 export function modTargets(): { group: string; options: { id: string; label: string }[] }[] {
   const ab = ABILITIES.map((a) => ({ id: a.id, name: a.name }));
   return [
-    { group: 'Defense and movement', options: [{ id: 'ac', label: 'Armor Class' }, { id: 'initiative', label: 'Initiative' }, { id: 'speed', label: 'Speed' }] },
+    { group: 'Defense and movement', options: [{ id: 'ac', label: 'Armor Class' }, { id: 'initiative', label: 'Initiative' }, { id: 'speed', label: 'Speed' }, ...MOVES.map((m) => ({ id: `speed:${m}`, label: `${m[0].toUpperCase()}${m.slice(1)} speed` })), { id: 'medium-dex', label: 'Most DEX in medium armor' }] },
+    { group: 'Senses', options: [...SENSES.map((m) => ({ id: `sense:${m}`, label: `${m[0].toUpperCase()}${m.slice(1)}` })), ...SKILLS.filter((k) => ['perception', 'investigation', 'insight'].includes(k.id)).map((k) => ({ id: `passive:${k.id}`, label: `Passive ${k.name}` }))] },
     { group: 'Proficiency', options: [{ id: 'prof', label: 'Proficiency bonus' }] },
-    { group: 'Hit points', options: [{ id: 'hp-level', label: 'Max HP per level' }] },
-    { group: 'Saving throws', options: [{ id: 'saves', label: 'All saving throws' }, ...ab.map((a) => ({ id: `save:${a.id}`, label: `${a.name} save` }))] },
+    { group: 'Hit points', options: [{ id: 'hp', label: 'Max HP' }, { id: 'hp-level', label: 'Max HP per level' }] },
+    { group: 'Saving throws', options: [{ id: 'saves', label: 'All saving throws' }, { id: 'death', label: 'Death saves' }, ...ab.map((a) => ({ id: `save:${a.id}`, label: `${a.name} save` }))] },
     { group: 'Ability scores', options: ab.map((a) => ({ id: `score:${a.id}`, label: `${a.name} score` })) },
     { group: 'Checks and skills', options: [{ id: 'checks', label: 'All ability checks' }, ...ab.map((a) => ({ id: `check:${a.id}`, label: `${a.name} checks` })), ...SKILLS.map((k) => ({ id: `skill:${k.id}`, label: k.name }))] },
-    { group: 'Attacks and spells', options: [{ id: 'attack', label: 'Attack rolls' }, { id: 'damage', label: 'Damage rolls' }, { id: 'spell-attack', label: 'Spell attack' }, { id: 'spell-dc', label: 'Spell save DC' }] },
+    { group: 'Attacks and spells', options: [{ id: 'attack', label: 'Attack rolls' }, { id: 'damage', label: 'Damage rolls' }, { id: 'spell-attack', label: 'Spell attack' }, { id: 'spell-dc', label: 'Spell save DC' }, { id: 'spell-damage', label: 'Spell damage' }, { id: 'crit', label: 'Critical hit from' }, { id: 'attunement', label: 'Attunement slots' }] },
     { group: 'Resistances and immunities', options: defenseTargets() },
     ...(['adv', 'dis'] as const).map((side) => {
       const word = side === 'adv' ? 'Advantage' : 'Disadvantage';
       return { group: word, options: [
         { id: `${side}:attack`, label: `${word} on attack rolls` }, { id: `${side}:saves`, label: `${word} on all saving throws` }, { id: `${side}:checks`, label: `${word} on all ability checks` },
-        { id: `${side}:initiative`, label: `${word} on initiative` }, ...ab.map((a) => ({ id: `${side}:save:${a.id}`, label: `${word} on ${a.name} saves` })),
+        { id: `${side}:initiative`, label: `${word} on initiative` }, { id: `${side}:death`, label: `${word} on death saves` }, ...ab.map((a) => ({ id: `${side}:save:${a.id}`, label: `${word} on ${a.name} saves` })),
         ...ab.map((a) => ({ id: `${side}:check:${a.id}`, label: `${word} on ${a.name} checks` })), ...SKILLS.map((k) => ({ id: `${side}:skill:${k.id}`, label: `${word} on ${k.name}` })),
         ...(side === 'dis' ? [{ id: 'dis:attacked', label: 'Attacks against you have disadvantage' }] : []),
       ] };
@@ -235,21 +236,34 @@ export const hasNoAmount = (target: string) => isDefenseTarget(target) || /^(adv
 export const modTargetLabel = (id: string): string =>
   modTargets().flatMap((g) => g.options).find((o) => o.id === id)?.label ?? id;
 
-const IF_TEXT = { unarmored: 'without armor or shield', 'giant-strength': 'with giant strength items' };
+const IF_TEXT: Record<string, string> = { unarmored: 'without armor or shield', 'giant-strength': 'with giant strength items' };
+
+/** "with ranged or thrown weapons". */
+export const onlyText = (only: string[] | undefined): string => {
+  if (!only || only.includes('any')) return '';
+  const kinds = only.filter((o) => /^(weapon|ranged|melee|thrown|heavy|light|two-handed|one-handed|versatile|finesse|reach|simple|martial|ammunition)( |$)/.test(o));
+  return `with ${[...(kinds.length ? [`${kinds.map((k) => k.replace(/ ?\bweapon$/, '')).filter(Boolean).join(' or ')} weapons`.trim()] : []), ...only.filter((o) => !kinds.includes(o)).map((o) => (o === 'unarmed' ? 'Unarmed Strikes' : /s$/.test(o) ? o : /(ch|sh|x)$/.test(o) ? `${o}es` : `${o}s`))].join(' or ')}`;
+};
 
 /** "+1 Armor Class", "Strength score 19". */
 export function modText(m: ItemModifier): string {
   const label = modTargetLabel(m.target);
   const when = `${m.with === 'other' ? ' with other weapons' : m.with === 'this' ? ' with it' : ''}${m.when ? ` ${m.when}` : ''}`;
-  if (hasNoAmount(m.target)) return `${label}${when}`;
+  const worn = m.if ? IF_TEXT[m.if] ?? m.if.split(' ').map((w) => WORN[w]?.text ?? w).join(' and ') : '';
+  const only = onlyText(m.only);
+  if (hasNoAmount(m.target)) return `${label}${[only, worn].filter(Boolean).map((x) => ` ${x}`).join('')}${when}`;
+  if (m.target === 'crit') return `Critical hit on ${m.amount} to 20${only ? ` ${only}` : ''}${when}`;
+  if (/^(sense|speed):/.test(m.target) && !m.by) return `${m.set ? '' : '+'}${label} ${m.amount} ft${when}`;
+  if (m.dice) return `+${m.dice}${m.grows ? ' (grows)' : ''} ${label}${only ? ` ${only}` : ''}${worn ? ` ${worn}` : ''}${when}`;
+  if (m.by) return `${m.set ? '' : '+'}${label}${m.set ? ':' : ' by'} ${m.amount === 1 ? '' : `${m.amount} × `}${SCALES[m.by] ? `your ${SCALES[m.by].replace(/your /, '')}` : m.by}${only ? ` ${only}` : ''}${worn ? ` ${worn}` : ''}${when}`;
   if (m.set) return m.target === 'ac' ? `Armor Class ${m.amount} + DEX without armor` : m.target === 'speed' ? `Speed at least ${m.amount} ft` : `${label} ${m.amount}`;
-  const more = [m.max ? `max ${m.max}` : '', m.if ? IF_TEXT[m.if] : '', m.weapons ? `with ${m.weapons.map((w) => `${w}s`).join(' and ')}` : ''].filter(Boolean).join(', ');
+  const more = [m.max ? `max ${m.max}` : '', worn, only, m.damage ? `${m.damage > 0 ? '+' : ''}${m.damage} damage` : '', m.weapons ? `with ${m.weapons.map((w) => `${w}s`).join(' and ')}` : ''].filter(Boolean).join(', ');
   return `${m.amount >= 0 ? '+' : ''}${m.amount} ${label}${more ? ` (${more})` : ''}${when}`;
 }
 
 /** "2d6 fire", "2 to hit and damage", without a plus sign. */
 export const onHitWhat = (o: OnHit): string =>
-  [o.dice ? `${o.dice} ${o.type || 'damage'}` : '', o.bonus ? `${o.bonus} to hit and damage` : ''].filter(Boolean).join(', ');
+  [o.by ? `your ${(SCALES[o.by] ?? o.by).replace(/your /, '')} as damage` : '', o.dice ? `${o.dice} ${o.type || 'damage'}` : '', o.bonus && !o.by ? `${o.bonus} to hit and damage` : ''].filter(Boolean).join(', ');
 /** "+2d6 fire while the blade is ablaze". */
 export const onHitText = (o: OnHit): string =>
   `+${onHitWhat(o)}${o.auto === 'nat20' ? ' on a natural 20' : ''}${o.when ? `${o.auto === 'nat20' ? ',' : ''} ${o.when}` : ''}${o.charges ? ` for ${o.charges} charge${o.charges === 1 ? '' : 's'}` : ''}`;

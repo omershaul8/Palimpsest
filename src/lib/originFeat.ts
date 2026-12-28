@@ -2,7 +2,7 @@
 // asks for (Magic Initiate's list, ability and spells; Skilled's skills and tools), and putting the feat on the sheet or taking
 // it off again when the invocation is swapped. Pure logic, no React.
 import { newId } from './character';
-import { applyFx, featureFields } from './effects';
+import { applyFx, featureFields, withParts } from './effects';
 import { applyAnswers, askIssues, asksAnything, cleanAnswers, raiseIssues, raiseScores, type Asking, type FeatAnswers, type Taken } from './featPicks';
 import { syncFeatUses } from './featEffects';
 import { PREFIX } from './invocations';
@@ -127,7 +127,7 @@ export function addOriginFeat(c: Character, invocationId: string, p: FeatPick): 
     n.abilities = raiseScores(before, ask, p.answers);
     const up = ABILITIES.flatMap(({ id }) => (n.abilities[id] !== before[id] ? [[id, n.abilities[id] - before[id]]] : []));
     if (up.length) feature.raised = Object.fromEntries(up);
-    if (p.answers) applyAnswers(n, ask, p.answers, feature, grant, tag);
+    if (p.answers) applyAnswers(n, ask, p.answers, feature, grant, tag, undefined, before);
   }
   return syncFeatUses(syncAlert(n));
 }
@@ -143,8 +143,8 @@ export function removeOriginFeat(c: Character, invocation: Feature): Character {
   const feat = featOf(c, invocation);
   if (!feat) return c;
   const n: Character = structuredClone(c);
-  const options = n.features.filter((f) => f.from === feat.id);
-  n.features = n.features.filter((f) => f.id !== feat.id && f.from !== feat.id);
+  const parts = withParts(n.features, feat.id), options = parts.filter((f) => f.id !== feat.id);
+  n.features = n.features.filter((f) => !parts.some((g) => g.id === f.id));
   const gone = feat.name.startsWith('Magic Initiate (') ? feat.name : LESSONS;
   n.spells = n.spells.filter((s) => s.source !== gone && s.source !== feat.name);
   const tag = `${feat.name} (${LESSONS})`;

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Character } from './lib/types';
-import { loadCharacters, onSavedElsewhere, saveCharacters, storageAvailable } from './lib/storage';
+import { loadCharacters, onSavedElsewhere, saveCharacters, storageAvailable, tidyCharacter } from './lib/storage';
+import { whenBooksChanged } from './lib/library';
 import { newDraft, type Draft, type StepId } from './lib/creation';
 import { CharacterList } from './ui/CharacterList';
 import { Wizard } from './ui/create/Wizard';
@@ -80,6 +81,15 @@ export function App() {
   }, []);
   const cloud = useCloud(latest, commit);
   useEffect(() => onSavedElsewhere(() => { latest.current = loadCharacters(); setCharacters(latest.current); }), []);
+
+  // A book that was replaced or switched on: its feats on the characters get what the new one says.
+  useEffect(() => {
+    whenBooksChanged(() => {
+      const next = latest.current.map((c) => { const t = tidyCharacter(c); return JSON.stringify(t) === JSON.stringify(c) ? c : t; });
+      if (next.some((c, i) => c !== latest.current[i])) commit(next);
+    });
+    return () => whenBooksChanged(null);
+  }, [commit]);
 
   /** Save a list made from the characters on screen, keeping what came in from Google Drive meanwhile. */
   const save = (list: Character[]) => {

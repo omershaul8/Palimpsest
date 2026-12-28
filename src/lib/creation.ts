@@ -2,7 +2,7 @@
 // what each step still needs, and turning a finished draft into a character sheet. Pure logic, no React.
 import { masteryKinds } from './weaponKinds';
 import { newCharacter, newId } from './character';
-import { addFeatureSpells, applyFx, featureFields, featureHp } from './effects';
+import { addFeatureExtras, applyFx, featureFields, featureHp } from './effects';
 import { applyAnswers, askedSkills, askedSpells, askedTraining, askIssues, castAbility, cleanAnswers, asksAnything, noAnswers, optionAsk, raiseIssues, raisePoints, type Asking, type FeatAnswers, type Taken } from './featPicks';
 import { checkNeeds, meetsNeeds } from './prereq';
 import { syncFeatUses } from './featEffects';
@@ -395,7 +395,7 @@ export interface SpellGroup { key: string; label: string; count: number; options
 const spellsOf = (d: Draft, cls: string, level: number) => {
   // A 2014 warlock patron adds spells to the list.
   const sub = firstSubclass(d);
-  const extra = rawClass(d)?.id === cls && level > 0 && sub?.expandedList ? sub.spells.map((s) => s.id) : [];
+  const extra = rawClass(d)?.id === cls && level > 0 ? [...(sub?.expandedList ? sub.spells.map((s) => s.id) : []), ...askers(d).flatMap((x) => x.ask.fx?.spellList ?? [])] : [];
   return srdFor(d).spells.filter((s) => (s.classes.includes(cls) || extra.includes(s.id)) && s.level === level).map((s) => s.id);
 };
 
@@ -821,5 +821,5 @@ export function buildCharacter(d: Draft): Character {
   const extraHp = featureHp(c);
   c.hp = { ...c.hp, max: c.hp.max + extraHp, current: c.hp.current + extraHp };
   c.ac = acBreakdown(c).total;
-  return addFeatureSpells(addSpeciesSpells(setFeatureLimits(syncFeatUses(c))));
+  return addFeatureExtras(addSpeciesSpells(setFeatureLimits(syncFeatUses(c))));
 }

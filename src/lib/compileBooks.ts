@@ -1,14 +1,14 @@
 // Turns Library books (as written in the file) into the shapes the app uses, and joins them with the free rules.
 // Ids from books become "SOURCE:id", so they never clash with the free rules. Pure logic, no React.
-import { editionsOf, HIT_COUNTS, type Book, type Kind, type Raw } from './bookFile';
+import { AMOUNT_WORDS, editionsOf, HIT_COUNTS, type Book, type Kind, type Raw } from './bookFile';
 import type { Monster } from './followers';
-import type { Invocation } from './invocations';
+import { freeInvocations, type Invocation } from './invocations';
 import { parseCost } from './items';
-import type { MetaOption } from './metamagic';
+import { costText, freeMetamagic, type MetaOption } from './metamagic';
 import { ABILITIES, SKILLS } from './rules';
 import { isMagicWeapon, ordinaryWeapon } from './weaponKinds';
-import { BASE_SRD, localId, skilledPicks, type AskedPicks, type ClassChoice, type EquipGroup, type FeatRaise, type FeatureFx, type Named, type OptionNamed, type SpeciesBits, type SpellPick, type Srd, type SrdClass, type SrdClassLevel, type SrdSubclass, type SrdSubrace } from './srd';
-import type { Ability, BlockAction, Edition, Item, ItemModifier, OnHit, Recharge, UsesRule } from './types';
+import { BASE_SRD, localId, skilledPicks, takenAt, type AskedPicks, type ClassChoice, type EquipGroup, type FeatRaise, type FeatureFx, type Named, type OptionNamed, type SpeciesBits, type SpellPick, type Srd, type SrdClass, type SrdClassLevel, type SrdSubclass, type SrdSubrace } from './srd';
+import type { Ability, BlockAction, Edition, FeatSpell, Item, ItemModifier, LessDamage, OnHit, Recharge, UsesRule } from './types';
 
 export interface Compiled { srd: Record<Edition, Srd>; monsters: Record<Edition, Monster[]>; invocations: Record<Edition, Invocation[]>; metamagic: Record<Edition, MetaOption[]> }
 /** Something in a book the app can't use fully; shown on the check screen. */
@@ -20,7 +20,17 @@ const ARMOR_NAME: Record<string, string> = { light: 'Light Armor', medium: 'Medi
 const BASE_SOURCE = /^SRD( 5\.[12](\.1)?)?$/;
 const skillName = (id: string) => SKILLS.find((s) => s.id === id)?.name ?? id;
 const isList = Array.isArray;
-const bonusOf = (b: Raw): ItemModifier => ({ target: b.to, amount: b.set ?? b.amount ?? 0, ...(b.set !== undefined ? { set: true } : {}), ...(b.when ? { when: b.when } : {}) });
+const bonusOf = (b: Raw): ItemModifier => {
+  const n = b.set ?? b.amount ?? 0;
+  return { target: b.to, amount: typeof n === 'string' ? b.times ?? 1 : n, ...(typeof n === 'string' ? { by: AMOUNT_WORDS[n] } : {}), ...(b.set !== undefined ? { set: true } : {}), ...(b.when ? { when: b.when } : {}),
+    ...(typeof b.dice === 'string' ? { dice: b.dice } : b.dice ? { dice: Object.values(b.dice as Record<string, string>)[0], grows: b.dice } : {}), ...(b.only ? { only: b.only } : {}), ...(b.while ? { if: b.while } : {}), ...(b.damage ? { damage: b.damage } : {}), ...(b.uses ? { uses: b.uses } : {}), ...(b.instead ? { instead: b.instead } : {}), ...(b.orMore ? { orMore: b.orMore } : {}) };
+};
+const onHitOf = ({ counts, dice, amount, ...o }: Raw): OnHit => ({ ...o, ...(typeof dice === 'string' ? { dice } : dice ? { grows: dice } : {}), ...(amount ? { by: AMOUNT_WORDS[amount] } : {}), ...HIT_COUNTS[(counts ?? 'always') as string] });
+const lessOf = (x: Raw): LessDamage => ({ ...(x.half ? { half: true } : {}), ...(typeof x.amount === 'number' ? { amount: x.amount } : x.amount ? { by: AMOUNT_WORDS[x.amount], amount: x.times ?? 1 } : {}), ...(x.dice ? { dice: x.dice } : {}), ...(x.perProficiency ? { perProf: true } : {}),
+  ...(x.when ? { when: x.when } : {}), ...(x.while ? { if: x.while } : {}), ...(x.reaction ? { reaction: true } : {}), ...(x.uses ? { uses: x.uses } : {}) });
+const FREE: Record<string, 'short' | 'long' | 'will' | 'uses'> = { 'short rest': 'short', 'long rest': 'long', 'at will': 'will', uses: 'uses' };
+const freeOf = (s: Raw) => ({ ...(s.free ? { free: FREE[s.free] } : {}), ...(s.usesOf ? { usesOf: s.usesOf as string } : {}), ...(s.castLevel ? { castLevel: s.castLevel as number } : {}) });
+const isPick = (s: unknown): s is Raw => typeof s === 'object' && !!s && 'choose' in s;
 
 export function compileBooks(books: Book[], note: Note = () => {}): Compiled {
   const a = compileEdition('2014', books, note);
@@ -70,30 +80,36 @@ function compileEdition(edition: Edition, books: Book[], tell: Note): { srd: Srd
   const RECHARGE: Record<string, Recharge> = { 'short rest': 'short', 'long rest': 'long', dawn: 'dawn' };
   const usesRule = (u: Raw | undefined): UsesRule | undefined => (u ? { max: u.max, recharge: RECHARGE[u.recharge] } : undefined);
   const textOf = (e: Raw): string => e.text ?? '';
-  const defenses = (kind: 'resist' | 'immune', v: unknown): { list: ItemModifier[]; when?: string } => {
+  const defenses = (kind: 'resist' | 'immune', v: unknown): { list: ItemModifier[] } => {
     if (!v) return { list: [] };
     const types = (isList(v) ? v : (v as Raw).types) as string[];
-    return { list: types.map((t) => ({ target: `${kind}:${t}`, amount: 0 })), when: isList(v) ? undefined : (v as Raw).when };
+    const when = isList(v) ? undefined : (v as Raw).when as string | undefined;
+    return { list: types.map((t) => ({ target: `${kind}:${t}`, amount: 0, ...(when ? { when } : {}) })) };
   };
-  const spellRefs = (v: Raw[], e: El, kind: Kind) => v.flatMap((s) => { const id = find('spells', s.spell, e, kind); return id ? [{ level: s.level ?? 1, id, ...(s.land ? { land: s.land as string } : {}) }] : []; });
+  const spellRefs = (v: Raw[], e: El, kind: Kind) => v.flatMap((s) => { const id = find('spells', s.spell, e, kind); return id ? [{ level: s.level ?? 1, id, ...freeOf(s), ...(s.land ? { land: s.land as string } : {}) }] : []; });
 
   /** What a feature does by itself. Picks (skills, languages, spells from a list) come from `picksOf`. */
   function fxOf(f: Raw, e: El, kind: Kind): FeatureFx | undefined {
     const g = (f.gives ?? {}) as Raw;
     const res = defenses('resist', g.resistances), imm = defenses('immune', g.immunities);
-    const flat: string[] = isList(g.cantrips) ? g.cantrips.map((x: string | Raw) => (typeof x === 'string' ? x : x.spell)) : [];
-    const spells = [...flat.flatMap((s) => { const id = find('spells', s, e, kind); return id ? [{ level: 1, id }] : []; }), ...(isList(g.spells) ? spellRefs(g.spells, e, kind) : [])];
+    const flat: string[] = isList(g.cantrips) ? g.cantrips.filter((x: unknown) => !isPick(x)).map((x: string | Raw) => (typeof x === 'string' ? x : x.spell)) : [];
+    const spells: FeatSpell[] = [...flat.flatMap((s) => { const id = find('spells', s, e, kind); return id ? [{ level: 1, id }] : []; }), ...(isList(g.spells) ? spellRefs(g.spells.filter((x: unknown) => !isPick(x)), e, kind) : [])];
     const grants = {
-      skills: isList(g.skills) ? g.skills : [], armor: (g.armor ?? []).map((x: string) => ARMOR_NAME[x]), weapons: (g.weapons ?? []).map(weaponName),
-      tools: isList(g.tools) ? g.tools : [], languages: isList(g.languages) ? g.languages : [],
+      skills: isList(g.skills) ? g.skills : [], armor: (g.armor ?? []).map((x: string) => ARMOR_NAME[x]), weapons: isList(g.weapons) ? g.weapons.map(weaponName) : [],
+      tools: isList(g.tools) ? g.tools : [], languages: isList(g.languages) ? g.languages : g.languages?.also ?? [],
+      saves: isList(g.saves) ? g.saves : [], experts: isList(g.expertise) ? g.expertise : [],
     };
     const modifiers: ItemModifier[] = [...res.list, ...imm.list, ...((g.bonuses ?? []) as Raw[]).map(bonusOf)];
-    const when = g.when ?? res.when ?? imm.when;
+    const when = g.when;
     const u = g.unarmoredAC as Raw | undefined;
+    const spellList = ((g.spellList ?? []) as string[]).flatMap((s) => find('spells', s, e, kind) ?? []);
     const fx: FeatureFx = {
       ...(f.uses ? { uses: usesRule(f.uses) } : {}), ...(modifiers.length ? { modifiers } : {}), ...(when ? { when } : {}), ...(g.hpPerLevel ? { hpPerLevel: g.hpPerLevel } : {}),
-      ...(u ? { unarmored: { name: f.name, base: u.base, abilities: ((u.add ?? []) as Ability[]).filter((x) => x !== 'dex'), shieldAllowed: u.shield !== false } } : {}),
-      ...(spells.length ? { spells } : {}), ...(Object.values(grants).some((l) => l.length) ? { grants } : {}),
+      ...(u ? { unarmored: { name: f.name, base: u.base, abilities: ((u.add ?? []) as Ability[]).filter((x) => x !== 'dex'), shieldAllowed: u.shield !== false, ...((u.add ?? []).includes('dex') ? {} : { noDex: true }) } } : {}),
+      ...(spells.length ? { spells } : {}), ...(Object.values(grants).some((l) => l.length) ? { grants: { ...grants, ...(g.orExpertise ? { better: true } : {}) } } : {}),
+      ...(g.saves === 'raised' ? { saveRaised: true } : {}), ...(g.onHit ? { onHit: (g.onHit as Raw[]).map(onHitOf) } : {}), ...(g.weaponDice ? { weaponDice: g.weaponDice } : {}), ...(g.attackWith ? { attackWith: g.attackWith } : {}),
+      ...(g.reminders ? { reminders: g.reminders } : {}), ...(g.lessDamage ? { lessDamage: (g.lessDamage as Raw[]).map(lessOf) } : {}), ...(spellList.length ? { spellList } : {}), ...(g.prepareLists ? { prepareLists: true } : {}),
+      ...(g.attacks ? { attacks: (g.attacks as Raw[]).map((x) => ({ name: x.name, abilities: isList(x.ability) ? x.ability : [x.ability], ...(typeof x.damage === 'string' ? { damage: x.damage } : { damage: Object.values(x.damage as Record<string, string>)[0], grows: x.damage }), damageType: x.damageType, range: x.range ?? '5 ft', properties: x.properties ?? '', ...(x.bonusAction ? { bonusAction: true } : {}) })) } : {}),
     };
     return Object.keys(fx).length ? fx : undefined;
   }
@@ -120,11 +136,13 @@ function compileEdition(edition: Edition, books: Book[], tell: Note): { srd: Srd
     const needs = needsOf(o.requires, kind);
     return { ...x, book: e.book, desc: (n ? `Prerequisite: ${n}.\n` : '') + x.desc, ...(picks ? { picks } : {}), ...(o.abilityIncrease ? { raise: raiseOf(o) } : {}), ...(needs.length ? { needs } : {}) };
   }
-  const raiseOf = (r: Raw): Required<FeatRaise> => {
+  const raiseOf = (r: Raw): FeatRaise & { maxScore: number } => {
     const inc = r.abilityIncrease as Raw | undefined;
-    return { increase: (inc?.from ?? []) as Ability[], raiseCount: inc?.choose ?? 1, raiseBy: inc?.amount ?? 1, maxScore: inc?.max ?? (r.category === 'epic-boon' ? 30 : 20) };
+    return { increase: (inc?.from ?? []) as Ability[], raiseCount: inc?.choose ?? 1, raiseBy: inc?.amount ?? 1, maxScore: inc?.max ?? (r.category === 'epic-boon' ? 30 : 20), ...(inc?.untilLevel ? { raiseUntil: inc.untilLevel } : {}), ...(inc?.fromLevel ? { raiseFrom: inc.fromLevel } : {}) };
   };
 
+  /** Ordinary weapons of the free rules and the books, once the items are read. */
+  let allWeapons = base.weapons;
   const allFeats = elements.feats;
   const styles = (): OptionNamed[] => allFeats.filter((x) => x.raw.category === 'fighting-style').map((x) => optionOf(x.raw, x, 'feats'));
   const baseStyles = base.classes.find((c) => c.id === 'fighter')?.choices.find((c) => c.label === 'Fighting Style')?.options ?? [];
@@ -135,25 +153,48 @@ function compileEdition(edition: Edition, books: Book[], tell: Note): { srd: Srd
     let had = 0;
     return Object.entries(count).sort((a, b) => Number(a[0]) - Number(b[0])).flatMap(([l, n]) => { const more = n - had; had = Math.max(had, n); return more > 0 ? [[Number(l), more] as [number, number]] : []; });
   };
-  interface Picks { choices: (ClassChoice & { level: number })[]; expertise: [number, number][]; spells: (SpellPick & { level: number })[] }
+  interface Picks { choices: (ClassChoice & { level: number })[]; expertise: [number, number][]; spells: (SpellPick & { level: number })[]; castWith?: AskedPicks['castWith'] }
+  /** The free rules' own Metamagic options and Eldritch Invocations, for a feat that lets anyone pick one. */
+  const freeOptions = (what: string): OptionNamed[] => (what === 'metamagic' ? freeMetamagic(edition).map((o) => ({ name: o.name, desc: `Cost: ${costText(o)}.\n${o.desc}` }))
+    : what === 'invocation' ? freeInvocations(edition).map((x) => { const p = [x.level > 1 && `level ${x.level} Warlock`, x.prereq].filter(Boolean)[0]; return { name: x.name, desc: x.desc, ...(p ? { needs: [`Warlock level ${Math.max(1, x.level)}`, ...(x.pact ? [x.pact] : [])] } : {}) }; }) : []);
   /** The choices a feature asks for, with the level they come at. `key`: the built-in class whose own picks (Metamagic, invocations) the app already asks for. */
   function picksOf(f: Raw, level: number, e: El, kind: Kind, key = ''): Picks {
     const out: Picks = { choices: [], expertise: [], spells: [] };
     const g = (f.gives ?? {}) as Raw;
     const cid = (what: string) => slug(`${e.raw.id}-${f.name}${what}`);
-    const choice = (what: string, k: ClassChoice['kind'], count: number, options: OptionNamed[], label = f.name as string) => out.choices.push({ id: `${cid(what)}-${level}`, label, kind: k, count: Math.min(count, options.length), options, level });
-    if (g.skills && !isList(g.skills)) choice('-skills', 'skill', g.skills.choose, g.skills.from.map((s: string) => ({ name: skillName(s), desc: '', skill: s })), g.skills.label ?? `${f.name}: skills`);
+    const choice = (what: string, k: ClassChoice['kind'], count: number, options: OptionNamed[], label = f.name as string, more: Partial<ClassChoice> = {}) => out.choices.push({ id: `${cid(what)}-${level}`, label, kind: k, count: Math.min(count, options.length), options, level, ...more });
+    const skillNamed = (s: string): OptionNamed => ({ name: skillName(s), desc: '', skill: s });
+    if (g.skills && !isList(g.skills)) choice('-skills', 'skill', g.skills.choose, g.skills.from.map(skillNamed), g.skills.label ?? `${f.name}: skills`, g.orExpertise ? { better: true } : {});
+    if (g.expertise && typeof g.expertise === 'object' && !isList(g.expertise)) choice('-expertise', 'skill', g.expertise.choose, g.expertise.from.map(skillNamed), g.expertise.label ?? `${f.name}: Expertise`, { expert: true });
+    if (g.training) {
+      const everything = skilledPicks(edition).choices[0].options!;
+      choice('-training', 'training', g.training.choose, g.training.from ? g.training.from.map((n: string) => (SKILLS.some((s) => s.id === n) ? skillNamed(n) : { name: n, desc: '' })) : everything, g.training.label ?? `${f.name}: skills or tools`, g.orExpertise ? { better: true } : {});
+    }
+    if (g.saves && typeof g.saves === 'object' && !isList(g.saves)) choice('-saves', 'save', g.saves.choose, ABILITIES.filter((a) => g.saves.from.includes(a.id)).map((a) => ({ name: a.name, desc: '' })), `${f.name}: saving throw`);
+    if (g.weapons && !isList(g.weapons)) {
+      const from = g.weapons.from as string[] | undefined;
+      const names = [...new Set(allWeapons.filter((w) => !from || from.some((x) => x === w.category.toLowerCase() || x === w.id || x === localId(w.id) || x === w.name)).map((w) => w.name))].sort((a, b) => a.localeCompare(b));
+      choice('-weapons', 'weapon', g.weapons.choose, names.map((name) => ({ name, desc: '' })), g.weapons.label ?? `${f.name}: weapons`);
+    }
+    if (g.masteries && is2024) out.choices.push({ id: `${cid('-masteries')}-${level}`, label: `${f.name}: weapon mastery`, kind: 'mastery', count: g.masteries.choose, options: ((g.masteries.from ?? []) as string[]).map((name) => ({ name: weaponName(name), desc: '' })), level });
+    if (g.spellAbility) out.castWith = g.spellAbility === 'raised' ? 'raised' : isList(g.spellAbility) ? g.spellAbility : [g.spellAbility];
     if (g.tools && !isList(g.tools)) choice('-tools', 'tool', g.tools.choose, g.tools.from.map((name: string) => ({ name, desc: '' })), g.tools.label ?? `${f.name}: tools`);
     if (g.languages && !isList(g.languages)) {
-      const from = typeof g.languages === 'number' ? base.languages.filter((l) => !['Common', 'Druidic', "Thieves' Cant"].includes(l)) : g.languages.from;
+      const from = !g.languages.from ? base.languages.filter((l) => !['Common', 'Druidic', "Thieves' Cant"].includes(l)) : g.languages.from;
       choice('-languages', 'language', typeof g.languages === 'number' ? g.languages : g.languages.choose, from.map((name: string) => ({ name, desc: '' })), g.languages.label ?? `${f.name}: languages`);
     }
-    if (g.expertise) out.expertise.push([level, typeof g.expertise === 'number' ? g.expertise : g.expertise.choose]);
+    if (typeof g.expertise === 'number') out.expertise.push([level, g.expertise]);
     for (const [field, cantrips] of [['cantrips', true], ['spells', false]] as const) {
-      const p = g[field];
-      if (!p || isList(p)) continue;
-      const listId = find('classes', p.list, e, kind);
-      if (listId) out.spells.push({ key: `${cid(`-${field}`)}-${level}`, label: `${f.name}: ${cap(localId(p.list))} ${cantrips ? 'cantrips' : 'spells'}`, count: p.choose, list: listId, cantrips, level, ...(p.level ? { maxLevel: p.level } : {}) });
+      const many = (isList(g[field]) ? g[field] : [g[field]]).filter(isPick);
+      many.forEach((p: Raw, i: number) => {
+        const lists = ((isList(p.list) ? p.list : p.list ? [p.list] : []) as string[]).flatMap((l) => find('classes', l, e, kind) ?? []);
+        if (p.list && !lists.length) return;
+        const ids = ((p.from ?? []) as string[]).flatMap((s) => find('spells', s, e, kind) ?? []);
+        if (p.from && !ids.length) return;
+        const what = [isList(p.list) ? '' : p.list && cap(localId(p.list)), p.schools && (p.schools as string[]).map(cap).join(' or '), p.ritual && 'ritual', p.exact && p.level && `level ${p.level}`, cantrips ? (p.choose === 1 ? 'cantrip' : 'cantrips') : p.choose === 1 ? 'spell' : 'spells'].filter(Boolean).join(' ');
+        out.spells.push({ key: `${cid(`-${field}`)}-${i ? `${i}-` : ''}${level}`, label: `${f.name}: ${lists.length === 1 && !p.schools && !p.ritual && !p.exact ? `${cap(localId(p.list))} ${cantrips ? 'cantrips' : 'spells'}` : what}`, count: typeof p.choose === 'number' ? p.choose : 2, list: lists[0] ?? '', cantrips, level,
+          ...(lists.length > 1 ? { lists } : {}), ...(p.choose === 'proficiency' ? { perProf: true } : p.choose === 'half proficiency' ? { perProf: 'half' as const } : p.choose === 'proficiency - 1' ? { perProf: 'less' as const } : {}), ...(p.level ? { maxLevel: p.level } : {}), ...(p.exact ? { exact: true } : {}), ...(p.schools ? { schools: p.schools } : {}), ...(p.ritual ? { ritual: true } : {}), ...(ids.length ? { ids } : {}), ...(p.attack ? { attack: true } : {}), ...freeOf(p) });
+      });
     }
     const c = f.choose as Raw | undefined;
     if (c) {
@@ -161,7 +202,7 @@ function compileEdition(edition: Edition, books: Book[], tell: Note): { srd: Srd
       const label = (c.label ?? c.write ?? f.name) as string;
       const pool = (at: number): OptionNamed[] => (c.from ? (c.from as Raw[]).map((o) => optionOf(o, e, kind))
         : c.feats ? [...(c.feats === 'fighting-style' ? [...baseStyles] : []), ...allFeats.filter((x) => (x.raw.category ?? 'general') === c.feats).map((x) => optionOf(x.raw, x, 'feats'))]
-        : elements.options.filter((x) => x.raw.kind === c.options && (x.raw.requires?.level ?? 0) <= at).map((x) => optionOf(x.raw, x, 'options')));
+        : [...freeOptions(c.options), ...elements.options.filter((x) => x.raw.kind === c.options && (x.raw.requires?.level ?? 0) <= at).map((x) => optionOf(x.raw, x, 'options'))]);
       if (!builtIn) for (const [at, n] of steps(c.count, level)) {
         depth++;
         const options = c.write ? undefined : pool(at);
@@ -179,7 +220,9 @@ function compileEdition(edition: Edition, books: Book[], tell: Note): { srd: Srd
       choices: list.flatMap((p) => p.choices.map(({ level: _l, ...c }) => c)), expertise: list.reduce((n, p) => n + p.expertise.reduce((x, [, k]) => x + k, 0), 0),
       spells: list.flatMap((p) => p.spells.map(({ level: _l, ...s }) => s)),
     };
-    return all.choices.length || all.expertise || all.spells.length ? all : undefined;
+    const castWith = list.find((p) => p.castWith)?.castWith;
+    if (castWith) all.castWith = castWith;
+    return all.choices.length || all.expertise || all.spells.length || castWith ? all : undefined;
   };
 
   // ---------- spells ----------
@@ -215,7 +258,7 @@ function compileEdition(edition: Edition, books: Book[], tell: Note): { srd: Srd
       kind: r.kind, ...(r.rarity ? { rarity: r.rarity } : {}), ...(r.attunement ? { requiresAttunement: true, ...(typeof r.attunement === 'string' ? { attunementNote: r.attunement } : {}) } : {}),
       ...(r.magicBonus ? { magicBonus: r.magicBonus } : {}), ...(r.charges ? { charges: { max: r.charges.max, used: 0, regain: r.charges.regain ?? 'all', when: r.charges.when ?? 'dawn' } } : {}),
       ...(r.bonuses?.length ? { modifiers: (r.bonuses as Raw[]).map(bonusOf) } : {}),
-      ...(r.onHit?.length ? { onHit: (r.onHit as Raw[]).map(({ counts, ...o }): OnHit => ({ ...o, ...HIT_COUNTS[(counts ?? 'always') as string] })) } : {}),
+      ...(r.onHit?.length ? { onHit: (r.onHit as Raw[]).map(onHitOf) } : {}),
     };
     const category = w ? `${cap(w.category)} ${cap(w.type)} Weapon` : ar ? (ar.category === 'shield' ? 'Shield' : `${cap(ar.category)} Armor`) : KIND_NAME[r.kind] ?? cap(r.kind);
     out.gear.push({ ...common, category, cost: r.cost ? r.cost.trim().toUpperCase() : '', desc: textOf(r), extra,
@@ -226,6 +269,7 @@ function compileEdition(edition: Edition, books: Book[], tell: Note): { srd: Srd
   // A magic weapon counts as its ordinary weapon, so training and Weapon Mastery with daggers cover a Dagger +1.
   const magicIds = new Set(elements.items.filter((e) => e.raw.weapon && isMagicWeapon(e.raw as { name: string })).map((e) => e.id));
   const ordinary = [...base.weapons, ...out.weapons.filter((w) => !magicIds.has(w.id))];
+  allWeapons = ordinary;
   for (const w of out.weapons) {
     const kind = magicIds.has(w.id) ? ordinaryWeapon(w, ordinary) : undefined;
     if (!kind) continue;
@@ -363,7 +407,7 @@ function compileEdition(edition: Edition, books: Book[], tell: Note): { srd: Srd
     const raise = { ...raiseOf({ ...r, category }), increase: (r.abilityIncrease?.from ?? []) as Ability[] };
     // The 2024 creator has its own questions for this one.
     const own = is2024 && r.id === 'magic-initiate';
-    if (!is2024 || category === 'origin') feats.push({ id: e.id, book: e.book, page: r.page, name: r.name, type: category, desc, ...(inc ? raise : {}), ...(fx ? { fx } : {}), ...(picks && !own ? { picks } : {}), ...(needs.length ? { needs } : {}) });
+    if (!is2024 || category === 'origin') feats.push({ id: e.id, book: e.book, page: r.page, name: r.name, type: category, desc, ...(inc ? takenAt(raise, 1) : {}), ...(fx ? { fx } : {}), ...(picks && !own ? { picks } : {}), ...(needs.length ? { needs } : {}) });
     const mins = (m: Record<string, number> | undefined) => Object.entries(m ?? {}).map(([ability, min]) => ({ ability: ability as Ability, min }));
     levelFeats.push({ id: e.id, book: e.book, page: r.page, name: r.name, type: category, desc, minLevel: q.level ?? (category === 'epic-boon' ? 19 : category === 'general' && is2024 ? 4 : 1), scoreAny: mins(q.anyScore), scoreAll: mins(q.scores),
       ...raise, ...(fx ? { fx } : {}), ...(picks ? { picks } : {}), ...(needs.length ? { needs } : {}) });

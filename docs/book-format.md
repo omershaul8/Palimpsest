@@ -179,16 +179,40 @@ An option that needs a pick from the shop list has `pick` in the same style: `{ 
 
 | In `gives` | Example |
 |---|---|
-| `skills`, `tools`, `languages` | `["arcana"]`, or `{ "choose": 1, "from": [ … ] }`. `languages` can also be a number: `1` for any one. |
-| `armor`, `weapons` | `["heavy"]`, `["martial"]` |
-| `expertise` | `2` (how many) |
-| `spells`, `cantrips` | `[{ "level": 3, "spell": "misty-step" }]`, or `{ "choose": 1, "list": "wizard" }`. Add `"level": 2` to a pick of spells for the highest spell level; without it, feats offer level 1 and class features the levels you can cast. |
+| `skills`, `tools`, `languages` | `["arcana"]`, or `{ "choose": 1, "from": [ … ] }`. `languages` can also be a number: `1` for any one. Languages that come with a pick go in `also`: `{ "choose": 1, "also": ["Giant"] }`. |
+| `orExpertise` | `true`: a skill from `skills` that the character already has becomes Expertise. |
+| `armor`, `weapons` | `["heavy"]`, `["martial"]`. `weapons` can be a pick too: `{ "choose": 2, "from": ["net", "blowgun"] }`; without `from`, any weapon. |
+| `training` | `{ "choose": 3 }`: any mix of skills and tools. |
+| `masteries` | `{ "choose": 1 }`: a weapon mastery (2024). |
+| `saves` | `["wis"]`, `{ "choose": 1, "from": ["str", "con"] }`, or `"raised"` for the score the feat raised. |
+| `expertise` | `2` (how many), `["stealth"]`, or `{ "choose": 1, "from": [ … ] }` |
+| `spells`, `cantrips` | `[{ "level": 3, "spell": "misty-step" }]`, or `{ "choose": 1, "list": "wizard" }`. Add `"level": 2` to a pick of spells for the highest spell level; without it, feats offer level 1 and class features the levels you can cast. See "Spells in `gives`" below. |
+| `spellAbility` | `"wis"`, a list to pick from, or `"raised"` for the score the feat raised. |
 | `hpPerLevel` | `1` |
-| `resistances`, `immunities` | `["poison"]`, or `{ "types": ["slashing"], "when": "while raging" }` |
-| `unarmoredAC` | `{ "base": 10, "add": ["dex", "con"], "shield": true }` |
+| `resistances`, `immunities` | `["poison"]`, or `{ "types": ["slashing"], "when": "while raging" }`. `immunities` can also name conditions: `["Frightened"]`. |
+| `unarmoredAC` | `{ "base": 10, "add": ["dex", "con"], "shield": true }`. DEX only counts when it's in `add`, so `{ "base": 17 }` is always 17. |
+| `lessDamage` | Damage taken off a hit, offered in the HP menu: `[{ "half": true, "reaction": true, "when": "when an attack hits you" }]`. Instead of `half`, `amount` (a number or a word from "Amounts" below) or `dice`. `perProficiency` rolls as many dice as the proficiency bonus, `uses` spends uses of the feat. |
+| `onHit` | Extra damage on a hit, as on items (section 10). Also: `only` for some weapons, `amount` for a word such as `"proficiency"`, `uses` for uses of the feat, and dice by level: `{ "1": "1d6", "5": "2d6" }`. |
+| `attacks` | An attack of its own on the Combat page: `[{ "name": "Claws", "ability": ["str", "dex"], "damage": "1d6", "damageType": "slashing" }]`. Optional: `range`, `properties`, `bonusAction`. `damage` can go by level. |
+| `weaponDice` | Better dice for some weapons: `[{ "only": ["spear"], "damage": "1d8", "versatile": "1d10" }]` |
+| `attackWith` | Another ability for some weapons, used when it's better: `[{ "only": ["longbow"], "ability": "str" }]` |
+| `reminders` | A line on the roll card: `[{ "on": "crit", "text": "you can move the target 5 feet" }]`. `on` is a roll written like a bonus (`attack`, `save:dex`, `check:str`), `crit` or `spell-damage`. |
+| `spellList` | Spells that join the list the character learns from: `["shield", "fly"]`. With `"prepareLists": true` they are always prepared. |
 | `bonuses` | The same list as on items (section 10) |
 | `when` | `"while raging"`: the bonuses and resistances only count then. The player switches them on. |
 | `feat` | `"origin"` for one feat of that category |
+
+**Spells in `gives`.** `spells` and `cantrips` can mix spells and picks in one list: `[{ "spell": "misty-step", "free": "long rest" }, { "choose": 1, "schools": ["divination"], "free": "long rest" }]`.
+
+- `free` lets the spell be cast without a slot: `"short rest"` and `"long rest"` for once per rest, `"at will"`, or `"uses"` to spend the uses of the feat itself (or of the feature named in `usesOf`). `castLevel` casts it at a higher level.
+- A pick takes `list` (a class or a list of classes), `level` (the highest), `exact: true` for only that level, `schools`, `ritual: true`, `attack: true` (spells with an attack roll) and `from` (a list of spell ids).
+- `choose` can be `"proficiency"` or `"half proficiency"`. The app then asks for one more when the bonus grows.
+
+**Amounts.** Wherever a bonus has `amount`, it can be a number or one of these words: `"proficiency"`, `"half proficiency"`, `"level"`, `"half level"`, `"speed"`, an ability such as `"wis"` (its modifier) or `"con score"`. `times` multiplies it: `{ "to": "hp", "amount": "level", "times": 2 }`.
+
+**Which weapons (`only`).** A list; a weapon that fits one entry counts. An entry is a weapon's name, or words that must all fit: `"melee"`, `"ranged"`, `"thrown"`, `"heavy"`, `"light"`, `"finesse"`, `"versatile"`, `"reach"`, `"two-handed"`, `"one-handed"`, `"simple"`, `"martial"`, `"unarmed"`. So `["melee heavy", "unarmed"]` is heavy melee weapons and Unarmed Strikes.
+
+**While worn or held (`while`).** Words the sheet checks by itself. Several with a space between them must all hold: `armored`, `no-armor`, `unarmored` (no armor or shield), `light-armor`, `medium-armor`, `heavy-armor`, `no-medium`, `no-heavy`, `shield`, `no-shield`, `armor-or-shield`, `one-weapon`, `two-weapons`, `finesse-weapon`, `versatile-weapon` and `bloodied`. For anything the sheet can't know, use `when`.
 
 ## 5. Subclasses
 
@@ -397,7 +421,9 @@ For a feat with a set version, write `{ "feat": "magic-initiate", "list": "cleri
 
 - `category` is `origin`, `general`, `fighting-style` or `epic-boon`. 2014 feats use `general`.
 - `requires` can have `level`, `scores` (all of them), `anyScore` (one of them), `species`, `spellcasting: true` or `text` for anything else. The app reads texts like `"Proficiency with medium armor"`, `"7th-level Ranger"`, `"Elf or Half-Elf"`, `"Pact of the Blade feature"` or `"Harbor Scholar feat"` and checks them. What it can't know (`"Eberron Campaign"`) it asks the player to confirm with a tick.
-- `abilityIncrease` can raise several scores (`"choose": 2`) or one by more (`"amount": 2`). When `choose` covers the whole list, nothing is asked.
+- `abilityIncrease` can raise several scores (`"choose": 2`) or one by more (`"amount": 2`). When `choose` covers the whole list, nothing is asked. `fromLevel` and `untilLevel` are for a raise that only comes with a feat taken from, or up to, that character level.
+- `uses` works as on class features, also with `"max": "raised"` for the modifier of the score the feat raised.
+- When a book is replaced by a better version, feats already on a character are updated, and picks the old version didn't have are asked for on the Features page. The name and text must stay the same.
 - What a feat lets you pick goes in `gives` (section 4), and options of its own in `choose`. The creator and Level up ask for all of it. When a feat gives spells, the app also asks what they're cast with, unless the feat raises one of INT, WIS or CHA: then it's that one.
 
 ```json
@@ -511,7 +537,7 @@ A magic item:
 | `attunement` | `true`, or text such as `"by a Wizard"`. |
 | `magicBonus` | For +1, +2 and +3 weapons, armor and shields. A magic weapon counts as the ordinary weapon in its name (“Dagger +1”, “Dagger of Venom”), or the one with the same stats, for training and Weapon Mastery. |
 | `charges` | `{ "max": 7, "regain": "1d6+1", "when": "dawn" }` |
-| `bonuses` | What it changes on the character. `to` can be `ac`, `initiative`, `speed`, `saves`, `save:dex`, `checks`, `skill:stealth`, `score:str`, `attack`, `damage`, `spell-attack`, `spell-dc`, `prof` (proficiency bonus), `hp-level` (max HP per level) or `resist:fire`. For a fixed score, use `{ "to": "score:str", "set": 19 }`. `adv:` and `dis:` give advantage and disadvantage and need no amount: `{ "to": "adv:skill:stealth" }`, `adv:saves`, `adv:save:dex`, `adv:check:str`, `adv:initiative`, `adv:attack`. Add `"when": "against spells"` to a bonus that only counts sometimes: it stays out of the numbers and is offered on the roll card. |
+| `bonuses` | What it changes on the character. `to` can be `ac`, `initiative`, `speed`, `saves`, `save:dex`, `checks`, `skill:stealth`, `score:str`, `attack`, `damage`, `spell-attack`, `spell-dc`, `prof` (proficiency bonus), `hp` (max HP), `hp-level` (max HP per level), `death` (death saves), `attunement`, `spell-damage`, `passive:perception`, `medium-dex` (most DEX in medium armor), or `resist:fire`. Senses, extra speeds and critical hits: `{ "to": "sense:darkvision", "set": 60, "orMore": 30 }` (60 feet, or 30 more if you have it), `{ "to": "speed:swim", "set": "speed" }`, `{ "to": "crit", "set": 19 }`. For a fixed score, use `{ "to": "score:str", "set": 19 }`. `adv:` and `dis:` give advantage and disadvantage and need no amount: `{ "to": "adv:skill:stealth" }`, `adv:saves`, `adv:save:dex`, `adv:check:str`, `adv:initiative`, `adv:attack`. Add `"when": "against spells"` to a bonus that only counts sometimes: it stays out of the numbers and is offered on the roll card. `dice` instead of `amount` is rolled and added there (`"1d4"`, or by level); `damage` goes with an attack bonus (`"amount": -5, "damage": 10`); `uses` spends uses of the feat. `amount` words, `only` and `while` are explained in section 4. |
 | `onHit` | Extra damage on a hit: `[{ "dice": "2d6", "type": "fire", "counts": "switch", "when": "while it burns" }]`. `counts` is `always` (the default), `natural 20`, `ask` (the player ticks it on the roll card) or `switch` (stays on until switched off). Without `type` it is the weapon's own. `bonus` adds to the attack roll and the damage, `charges` is what it costs. On ammunition it goes with any weapon that shoots it, on worn items with every weapon. |
 | `contents` | For packs: a list of `{ "item": "torch", "qty": 10 }`. |
 

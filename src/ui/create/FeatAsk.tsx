@@ -1,4 +1,4 @@
-import { asksAbility, askedExpertise, askedOptions, askedSpellOptions, castAbilities, innerAsks, innerRaises, noAnswers, openPicks, ownAsks, raiseCount, raised, raiseOptions, type Asking, type FeatAnswers, type Taken } from '../../lib/featPicks';
+import { asksAbility, askedExpertise, askedOptions, askedSpellOptions, castOptions, innerAsks, innerRaises, noAnswers, openPicks, ownAsks, raiseCount, raised, raiseOptions, spellCount, type Asking, type FeatAnswers, type Taken } from '../../lib/featPicks';
 import { ABILITIES, SKILLS } from '../../lib/rules';
 import { LEVEL_LABEL } from '../../lib/spells';
 import { SRD } from '../../lib/srd';
@@ -57,7 +57,7 @@ export function FeatAsk({ c, ask, answers, taken, scores, onChange }: { c: Chara
           </label>
         ));
         return <ChipPick key={ch.id} label={ch.label} count={ch.count} options={askedOptions(c, ask, a, ch, taken)} selected={mine} onChange={(v) => choose(ch.id, v)}
-          hint={ch.kind === 'training' ? 'Any mix of skills and tools.' : undefined} heading={ch.kind === 'training' ? (n) => (ch.options?.find((o) => o.name === n)?.skill ? 'Skills' : 'Tools') : undefined}
+          hint={ch.kind === 'training' ? 'Any mix of skills and tools.' : ch.better ? 'A skill you already know gets Expertise instead.' : ch.expert ? 'Doubles your proficiency bonus for it.' : ch.kind === 'mastery' ? 'You can use the mastery property of the weapon you pick.' : undefined} heading={ch.kind === 'training' ? (n) => (ch.options?.find((o) => o.name === n)?.skill ? 'Skills' : 'Tools') : undefined}
           detail={ch.options?.some((o) => o.desc) ? (n) => <p className="rule-text">{ch.options?.find((o) => o.name === n)?.desc}</p> : undefined} />;
       })}
       {innerRaises(ask, a, scores).map((x) => (
@@ -72,10 +72,10 @@ export function FeatAsk({ c, ask, answers, taken, scores, onChange }: { c: Chara
           selected={a.expertise} onChange={(v) => onChange({ ...a, expertise: v })} hint="Double your proficiency bonus for these skills." />
       )}
       {asksAbility(ask, a) && (
-        <ChipPick label={`${ask.name}: spellcasting ability`} count={1} options={castAbilities} name={abilityName} selected={a.ability ? [a.ability] : []} onChange={(v) => onChange({ ...a, ability: (v[0] as Ability) ?? null })} />
+        <ChipPick label={`${ask.name}: spellcasting ability`} count={1} options={castOptions(ask)} name={abilityName} selected={a.ability ? [a.ability] : []} onChange={(v) => onChange({ ...a, ability: (v[0] as Ability) ?? null })} />
       )}
       {open.spells.map((p) => (
-        <ChipPick key={p.key} label={p.label} count={p.count} options={askedSpellOptions(c, ask, a, p, taken)} selected={a.spells[p.key] ?? []} book={(id) => spell(id)?.book}
+        <ChipPick key={p.key} label={p.label} count={spellCount(c, p)} options={askedSpellOptions(c, ask, a, p, taken)} selected={a.spells[p.key] ?? []} book={(id) => spell(id)?.book}
           name={(id) => { const s = spell(id); return s ? `${s.name}${s.level && (p.maxLevel ?? 1) > 1 ? ` · ${LEVEL_LABEL[s.level]}` : ''}` : id; }}
           detail={(id) => <p className="rule-text">{spell(id)?.desc}</p>} onChange={(v) => onChange({ ...a, spells: { ...a.spells, [p.key]: v } })} />
       ))}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { newId } from '../../lib/character';
 import { addFeat, customOf, newCustomFeat, removeFeat, saveCustomFeat, type CustomFeat } from '../../lib/addFeat';
 import { featWorks } from '../../lib/featEffects';
-import { modText } from '../../lib/items';
+import { featGives } from '../../lib/bookFeats';
 import type { Character, Feature, Recharge } from '../../lib/types';
 import { AddFeatSheet } from '../feats/AddFeat';
 import { FeatForm, RECHARGE } from '../feats/FeatForm';
@@ -37,13 +37,17 @@ function Feats({ c, replace, state, set }: { c: Character; replace: Replace; sta
   );
 }
 
+/** What a feature changes on the sheet, in one line. */
+function Gives({ f }: { f: Feature }) {
+  const gives = [...Object.entries(f.raised ?? {}).map(([a, by]) => `+${by} ${a.toUpperCase()}`), ...featGives(f)];
+  return gives.length > 0 ? <p className="hint feat-works">Gives {gives.join('; ')}{f.when ? ` (${f.when})` : ''}.</p> : null;
+}
+
 /** Under an added feat: what it changes, and buttons to edit it or take it off. */
 function AddedFeat({ f, c, replace, onEdit }: { f: Feature; c: Character; replace: Replace; onEdit: () => void }) {
   const [confirm, setConfirm] = useState(false);
-  const gives = [...Object.entries(f.raised ?? {}).map(([a, by]) => `+${by} ${a.toUpperCase()}`), ...(f.modifiers ?? []).map(modText)];
   return (
     <div className="feat-added">
-      {gives.length > 0 && <p className="hint">Gives {gives.join(', ')}{f.when ? ` (${f.when})` : ''}.</p>}
       {confirm ? (
         <div className="row small"><span className="grow">Remove this feat?</span>
           <button type="button" className="ghost" onClick={() => setConfirm(false)}>Keep</button>
@@ -87,6 +91,7 @@ export function FeaturesTab({ c, edit, replace }: TabProps) {
           </div>
           <textarea rows={2} aria-label="Description" placeholder="Description" value={f.description} onChange={(e) => edit((d) => { d.features[i].description = e.target.value; })} />
           {featWorks(c, f) && <p className="hint">{featWorks(c, f)}</p>}
+          <Gives f={f} />
           {f.added && <AddedFeat f={f} c={c} replace={replace} onEdit={() => setAdding({ list: false, form: { feat: customOf(f), id: f.id } })} />}
         </div>
       ))}
@@ -140,6 +145,7 @@ function LockedFeatures({ c, edit, replace }: Pick<TabProps, 'c' | 'edit' | 'rep
                 {conditional.has(f.id) && <div className="row small"><Sometimes f={f} edit={edit} /></div>}
                 {shown && f.description && <p className="rule-text">{f.description}</p>}
                 {shown && featWorks(c, f) && <p className="hint feat-works">{featWorks(c, f)}</p>}
+                {shown && <Gives f={f} />}
                 {shown && f.added && <AddedFeat f={f} c={c} replace={replace} onEdit={() => setAdding({ list: false, form: { feat: customOf(f), id: f.id } })} />}
               </div>
             );

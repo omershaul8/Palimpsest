@@ -32,6 +32,8 @@ export interface Attack {
   itemId?: string;
   /** Hand-added attacks: made with the bonus action. */
   bonusAction?: boolean;
+  /** The feature (id) that gives this attack, such as claws. */
+  from?: string;
 }
 
 export interface Spell {
@@ -102,15 +104,52 @@ export interface ItemModifier {
   target: string; amount: number; set?: boolean;
   /** Scores only: the bonus can't take the score above this. */
   max?: number;
-  /** Counts only without armor or a shield, or while an item that gives a giant's strength is worn. */
-  if?: 'unarmored' | 'giant-strength';
+  /**
+   * Counts only while this holds, checked on the sheet: "unarmored" (no armor or shield), "giant-strength" (an item that gives it),
+   * or words of WORN in rules.ts such as "armored", "no-heavy", "no-shield", "two-weapons" and "bloodied", all of which must hold.
+   */
+  if?: string;
   /** Attack and damage only: counts for these weapons, which the item also makes you proficient with. */
   weapons?: string[];
   /** Counts only in this situation ("against spells"): never added to the numbers on the sheet, ticked on the roll card instead. */
   when?: string;
   /** Attack rolls: only with this item, or only with other weapons. */
   with?: 'this' | 'other';
+  /** The amount is worked out from the sheet, times `amount`: "prof", "half-prof" (rounded up), "level", "half-level", "speed" or an ability. */
+  by?: string;
+  /** d20 tests: "1d4", rolled and added on the roll card. */
+  dice?: string;
+  /** Attacks only: counts for weapons that match one of these, such as "ranged", "melee heavy", "unarmed" or "Longsword". */
+  only?: string[];
+  /** Attack rolls: also changes the damage, as in −5 to hit for +10 damage. */
+  damage?: number;
+  /** Senses: with the same sense from somewhere else, add this many feet to that instead. */
+  orMore?: number;
+  /** Dice by character level, for dice that grow. */
+  grows?: Record<string, string>;
+  /** Rolled in place of the dice of the feat with these words in its name ("Mark of Finding"). */
+  instead?: string;
+  /** Ticking it on the roll card spends this many uses of the feat it belongs to. */
+  uses?: number;
 }
+
+/** Another damage die for some weapons: a spear that deals 1d8. The better of the two counts. */
+export interface WeaponDie { only: string[]; damage?: string; versatile?: string }
+/** Another ability some weapons can be used with, when it is better: Strength for bows. */
+export interface AttackWith { only: string[]; ability: Ability }
+/** An attack a feature gives; the best of `abilities` is used. */
+export interface FeatAttack { name: string; abilities: Ability[]; damage: string; /** Damage by character level. */ grows?: Record<string, string>; damageType: string; range: string; properties: string; bonusAction?: boolean }
+/**
+ * Damage the character takes that a feat lowers, for the HP pad: by half, by a number (`amount`, or `amount` × `by`), or by a
+ * roll (`dice`, `perProf`: as many of them as the proficiency bonus; `by` is added to it).
+ */
+export interface LessDamage { half?: boolean; amount?: number; by?: string; dice?: string; perProf?: boolean; when?: string; if?: string;
+  /** It takes the reaction. */
+  reaction?: boolean;
+  /** The uses of the feat it costs. */
+  uses?: number }
+/** A line on the roll card, when it matters: `on` is a roll ("attack", "save:dex", "initiative") or "crit". */
+export interface Reminder { on: string; text: string; only?: string[] }
 
 /** Extra damage when an attack hits, like a Flame Tongue's fire. */
 export interface OnHit {
@@ -130,6 +169,14 @@ export interface OnHit {
   lasting?: boolean;
   /** Charges of the item it costs. */
   charges?: number;
+  /** Feats: the uses of the feat it costs. */
+  uses?: number;
+  /** Feats: only with weapons that match one of these (as in `ItemModifier.only`). */
+  only?: string[];
+  /** Dice that grow, by character level: { "1": "1d6", "5": "1d8" }. */
+  grows?: Record<string, string>;
+  /** `bonus` is worked out from the sheet (as in `ItemModifier.by`) and only added to the damage. */
+  by?: string;
   /** Only one of the same group at a time. */
   group?: string;
 }
@@ -188,6 +235,8 @@ export interface UnarmoredDefense {
   base: number;
   abilities: Ability[];
   shieldAllowed: boolean;
+  /** A fixed Armor Class, such as a shell: DEX isn't added. */
+  noDex?: boolean;
 }
 
 export interface Feature {
@@ -206,6 +255,8 @@ export interface Feature {
   pool?: boolean;
   /** A free casting of this rules spell (species spells), at `spellLevel` when it is cast above its own level. */
   spellId?: string;
+  /** The free casting is paid with the uses of another feature: the feat it came from (""), or the one with this name. */
+  paidBy?: string;
   spellLevel?: number;
   /** From a book in the Library, kept on the sheet so it still works when the book is switched off: */
   uses?: UsesRule;
@@ -216,7 +267,22 @@ export interface Feature {
   on?: boolean;
   hpPerLevel?: number;
   /** Rules spells it teaches, by character level. */
-  spells?: { level: number; id: string }[];
+  spells?: FeatSpell[];
+  /** Extra damage on a hit, better weapon dice and other abilities to attack with. */
+  onHit?: OnHit[];
+  weaponDice?: WeaponDie[];
+  attackWith?: AttackWith[];
+  attacks?: FeatAttack[];
+  /** AC without armor this feature allows. */
+  unarmored?: UnarmoredDefense;
+  /** Lines it adds to the roll card. */
+  reminders?: Reminder[];
+  lessDamage?: LessDamage[];
+  /** Spells (ids) it adds to the lists the character's classes learn from. `prepareLists`: all of those are prepared too. */
+  spellList?: string[];
+  prepareLists?: boolean;
+  /** A feat from a book whose questions were answered, or that had none. */
+  asked?: boolean;
   /** Ability those spells are cast with, when the feat picks one. */
   spellAbility?: Ability;
   /** Scores a feat from Lessons of the First Ones raised, to take back when it goes. */
@@ -228,6 +294,9 @@ export interface Feature {
   /** The feature (id) this one came with, such as a feat's chosen option. */
   from?: string;
 }
+
+/** A spell a feature teaches at a character level. `free`: it can also be cast without a slot, back after this rest. */
+export interface FeatSpell { level: number; id: string; free?: 'short' | 'long' | 'will' | 'uses'; usesOf?: string; castLevel?: number }
 
 export interface AddedFeat {
   /** Character level when it was added. */
@@ -241,12 +310,15 @@ export interface AddedFeat {
   /** Hand-made sheets: the line it wrote under other proficiencies. */
   profs?: string;
   unarmored?: boolean;
+  /** Saving throws and weapon masteries that came with it. */
+  saves?: Ability[];
+  masteries?: string[];
   /** Hand-made sheets: added to initiative. */
   initiative?: number;
 }
 
 /** How often a feature can be used: a number, the proficiency bonus, an ability modifier, or numbers by level. */
-export interface UsesRule { max: number | 'proficiency' | 'unlimited' | Ability | Record<string, number | 'unlimited'>; recharge: Recharge }
+export interface UsesRule { max: number | 'proficiency' | 'raised' | 'unlimited' | Ability | Record<string, number | 'unlimited'>; recharge: Recharge }
 
 export interface Slot {
   max: number;

@@ -4,9 +4,9 @@ import { held, notEquipped } from './hands';
 import { itemTitle } from './items';
 import { castSlots } from './metamagic';
 import { isPsychicBlade, payPsi, psiPools, psiPowers, type PowerId } from './psionics';
-import { abilityMod, attackToHit, profBonus, signed } from './rules';
+import { abilityMod, attackToHit, holds, profBonus, scaled, signed } from './rules';
 import { isReactionSpell } from './spells';
-import type { Ability, Attack, Character, Feature, Spell } from './types';
+import type { Ability, Attack, Character, Feature, LessDamage, Spell } from './types';
 
 export interface Reaction {
   id: string;
@@ -28,6 +28,8 @@ export interface Reaction {
   cut?: 'half' | number | { dice: string };
   /** The feature whose use it spends. */
   pay?: string;
+  /** Lowers damage without the reaction. */
+  free?: boolean;
   psi?: { pool: string; power: PowerId; dice: string };
 }
 
@@ -59,7 +61,7 @@ const lower = (s: string): string => (/^(I|[A-Z]{2})\b/.test(s) ? s : s.charAt(0
  */
 export function reactionIn(text: string): string | null {
   const flat = text.replace(/\s+/g, ' ');
-  for (const raw of flat.split(/(?<=[.!])\s+(?=[A-Z])/)) {
+  for (const raw of flat.split(/(?<=[.!])\s+(?=[A-Z•])|\s*•\s*/)) {
     const s = raw.trim().replace(/[.!]$/, '');
     const m = s.match(/^(.*)\byou (?:can|may|must)(?! see)(?: also| immediately| then)? (.*?)\b(?:your|a|an) reaction\b(.*)$/i);
     // "You can use your action to…; it can't take a reaction": the verb must be close to the word.
@@ -118,6 +120,15 @@ function cutIn(c: Character, text: string): Reaction['cut'] {
   return undefined;
 }
 
+/** What a book's feat takes off damage. */
+function lessOf(c: Character, x: LessDamage): Reaction['cut'] {
+  if (x.half) return 'half';
+  const flat = scaled(c, x.by, x.amount ?? (x.by ? 1 : 0));
+  if (!x.dice) return Math.max(0, flat);
+  const [n, sides] = x.dice.split('d');
+  return { dice: `${x.perProf ? profBonus(c) * (Number(n) || 1) : n}d${sides}${plus(flat)}` };
+}
+
 const isMelee = (c: Character, a: Attack): boolean => {
   const w = c.items.find((i) => i.id === a.itemId)?.weapon;
   if (w) return !w.ranged;
@@ -161,12 +172,13 @@ export function reactionsOf(c: Character): Reaction[] {
     // The parent lists every giant's gift; the chosen one is its own feature. Psionic Power has its own lines below.
     if (key === 'giant ancestry' || key === 'psionic power') continue;
     const known = KNOWN[key]?.(c);
-    const hint = known?.hint ?? reactionIn(f.description);
+    const less = f.lessDamage?.find((x) => x.reaction && holds(c, x));
+    const hint = known?.hint ?? reactionIn(f.description) ?? less?.when;
     if (!hint) continue;
     const pay = payer(c, f);
     const left = pay ? pay.usesMax - pay.usesUsed : 0;
     const strikes = !known && /\bmake (?:a|one) melee (?:weapon )?attack|\battack that creature\b/i.test(f.description);
-    const cut = known ? known.cut ?? (known.roll?.type === 'less damage' ? { dice: known.roll.dice } : undefined) : cutIn(c, f.description);
+    const cut = known ? known.cut ?? (known.roll?.type === 'less damage' ? { dice: known.roll.dice } : undefined) : less ? lessOf(c, less) : cutIn(c, f.description);
     out.push({
       id: `feature:${f.id}`, name: name.replace(/^(Giant Ancestry|Fighting Style): /, ''), hint: pay && !pay.unlimited ? `${hint} · ${left} left` : hint, text: f.description,
       ...(strikes ? withAttack(c, melee) : { button: known?.roll ? `Roll ${known.roll.dice}` : 'Use' }),
@@ -204,16 +216,24 @@ export function reactionsOf(c: Character): Reaction[] {
 
 /** Use one: the reaction is gone until the next turn, and what it costs is paid. A spell is paid for by casting it. */
 export function spendReaction(c: Character, r: Reaction): Character {
-  if (r.blocked || c.turn.reaction || noReactions(c)) return c;
+  if (r.blocked || (!r.free && (c.turn.reaction || noReactions(c)))) return c;
   let next = c;
   const pool = r.psi && psiPools(c).find((p) => p.id === r.psi!.pool);
   if (pool) next = payPsi(c, pool, r.psi!.power);
   if (r.pay) next = { ...next, features: next.features.map((f) => (f.id === r.pay ? { ...f, usesUsed: f.usesUsed + 1 } : f)) };
+  if (r.free) return next;
   return { ...next, turn: { ...next.turn, reaction: true, reacted: r.id } };
 }
 
 /** Reactions that lower damage you take, for the HP pad. */
-export const damageCuts = (c: Character): Reaction[] => (noReactions(c) ? [] : reactionsOf(c).filter((r) => r.cut));
+export const damageCuts = (c: Character): Reaction[] => [
+  ...(noReactions(c) ? [] : reactionsOf(c).filter((r) => r.cut)),
+  // Feats that lower damage by themselves, such as armor that takes the edge off every hit.
+  ...c.features.flatMap((f) => (f.lessDamage ?? []).filter((x) => !x.reaction && holds(c, x)).map((x, i): Reaction => ({
+    id: `less:${f.id}:${i}`, name: baseName(f.name), hint: [x.when, x.uses && `${f.usesMax - f.usesUsed} left`].filter(Boolean).join(' · '), button: 'Use', cut: lessOf(c, x), free: true,
+    ...(x.uses ? { pay: f.id, ...(f.usesUsed >= f.usesMax ? { blocked: 'no uses left' } : {}) } : {}),
+  }))),
+];
 
 /** The damage left after a cut; `rolled` is what the dice showed. */
 export function afterCut(r: Reaction, damage: number, rolled = 0): number {

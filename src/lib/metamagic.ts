@@ -5,7 +5,7 @@ import DATA from '../data/metamagic.json';
 import { newId } from './character';
 import { abilityMod, spellSaveDC, totalLevel } from './rules';
 import { localId } from './srd';
-import type { Character, Edition, Spell } from './types';
+import type { Character, Edition, Feature, Spell } from './types';
 
 export interface MetaOption { name: string; cost: number | 'level'; desc: string }
 
@@ -34,25 +34,36 @@ export const sorcererLevel = (c: Character): number =>
 const POINTS = /^(Font of Magic|Sorcery Points)\b/i;
 const pointsIndex = (c: Character): number => c.features.findIndex((f) => POINTS.test(f.name) && f.usesMax > 0);
 
+/** A feat's own points ("Metamagic Adept"), which are spent first. */
+const isAdept = (f: Feature): boolean => /^Metamagic Adept\b/i.test(f.name) && f.usesMax > 0;
+const pools = (c: Character): Feature[] => { const font = c.features[pointsIndex(c)]; return [...c.features.filter(isAdept), ...(font ? [font] : [])]; };
+
 /** Current and max sorcery points, or null when the character has none. */
 export function sorceryPoints(c: Character): { left: number; max: number } | null {
-  const f = c.features[pointsIndex(c)];
-  return f ? { left: Math.max(0, f.usesMax - f.usesUsed), max: f.usesMax } : null;
+  const all = pools(c);
+  return all.length ? { left: all.reduce((n, f) => n + Math.max(0, f.usesMax - f.usesUsed), 0), max: all.reduce((n, f) => n + f.usesMax, 0) } : null;
 }
+/** Can sorcery points be swapped for spell slots here? A feat's points are for Metamagic only. */
+export const hasFont = (c: Character): boolean => pointsIndex(c) >= 0;
 
 /** Set the points left (kept between 0 and the max). */
 export function setPoints(c: Character, left: number): Character {
-  const i = pointsIndex(c);
-  if (i < 0) return c;
-  const f = c.features[i];
-  const used = f.usesMax - Math.max(0, Math.min(f.usesMax, left));
-  return { ...c, features: c.features.map((x, j) => (j === i ? { ...x, usesUsed: used } : x)) };
+  const now = sorceryPoints(c);
+  if (!now) return c;
+  let change = now.left - Math.max(0, Math.min(now.max, left));
+  const used = new Map<string, number>();
+  for (const f of change > 0 ? pools(c) : pools(c).reverse()) {
+    const next = Math.max(0, Math.min(f.usesMax, f.usesUsed + change));
+    change -= next - f.usesUsed;
+    used.set(f.id, next);
+  }
+  return { ...c, features: c.features.map((f) => (used.has(f.id) ? { ...f, usesUsed: used.get(f.id)! } : f)) };
 }
 
 /** Points a hand-made sheet should have and doesn't: one per sorcerer level from level 2. 0 when all is well. */
 export const missingPoints = (c: Character): number => {
   const level = sorcererLevel(c);
-  return !c.locked && level >= 2 && (sorceryPoints(c)?.max ?? 0) < level ? Math.min(20, level) : 0;
+  return !c.locked && level >= 2 && (c.features[pointsIndex(c)]?.usesMax ?? 0) < level ? Math.min(20, level) : 0;
 };
 /** Give a hand-made sheet its sorcery points, on its own Font of Magic feature if it has one. */
 export function addPoints(c: Character): Character {
@@ -277,7 +288,10 @@ export function arcanumLeft(c: Character, s: Spell): number {
 }
 
 /** A species spell's own castings without a slot. */
-const freeIndex = (c: Character, s: Spell): number => (s.srdId ? c.features.findIndex((f) => f.spellId === s.srdId && f.usesUsed < f.usesMax) : -1);
+const freeIndex = (c: Character, s: Spell): number => (s.srdId ? c.features.findIndex((f) => { const p = f.spellId === s.srdId && castPayer(c, f); return !!p && (p.unlimited || p.usesUsed < p.usesMax); }) : -1);
+/** The feature whose uses pay for a free casting: usually the casting's own, else the feat it came from or the one named in `paidBy`. */
+const castPayer = (c: Character, f: Feature): Feature | undefined => (f.paidBy === undefined ? f
+  : c.features.find((x) => x.usesMax > 0 && (f.paidBy ? x.name.toLowerCase().includes(f.paidBy.toLowerCase()) : x.id === f.from)));
 
 /** Slot choices to cast a spell: levels at or above the spell's with a slot left, and the pact slot. */
 export function castSlots(c: Character, s: Spell): { key: string; level: number; label: string }[] {
@@ -285,7 +299,7 @@ export function castSlots(c: Character, s: Spell): { key: string; level: number;
   const out: { key: string; level: number; label: string }[] = [];
   if (arcanumLeft(c, s) > 0) out.push({ key: 'arcanum', level: s.level, label: 'Arcanum' });
   const free = c.features[freeIndex(c, s)];
-  if (free) out.push({ key: 'free', level: free.spellLevel ?? s.level, label: 'Free' });
+  if (free) out.push({ key: 'free', level: free.spellLevel ?? s.level, label: free.unlimited ? 'At will' : 'Free' });
   for (let l = s.level; l <= 9; l++) if (slotsLeft(c, l) > 0) out.push({ key: String(l), level: l, label: ORD[l] });
   const p = c.spellcasting.pact;
   if (p.max > p.used && p.level >= s.level) out.push({ key: 'pact', level: p.level, label: `Pact ${ORD[p.level]}` });
@@ -308,7 +322,8 @@ export function castSpell(c: Character, s: Spell, slotKey: string | null, metas:
       const at = freeIndex(c, s);
       if (at < 0) return null;
       level = c.features[at].spellLevel ?? s.level;
-      next = { ...next, features: c.features.map((f, i) => (i === at ? { ...f, usesUsed: f.usesUsed + 1 } : f)) };
+      const paid = castPayer(c, c.features[at])!.id;
+      next = { ...next, features: c.features.map((f) => (f.id === paid && !f.unlimited ? { ...f, usesUsed: f.usesUsed + 1 } : f)) };
     } else if (slotKey === 'pact') {
       if (sc.pact.used >= sc.pact.max) return null;
       level = sc.pact.level;

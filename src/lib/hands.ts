@@ -7,6 +7,8 @@ const oneHanded = (i: Item): boolean => !!i.weapon && !twoHanded(i);
 const isShield = (i: Item): boolean => i.armor?.category === 'Shield';
 const hasFeature = (c: Character, name: RegExp): boolean => c.features.some((f) => name.test(f.name));
 
+const DUAL_WIELDING = /(^|: )dual[- ]wielding$/i;
+
 /** Light in the way the extra attack needs: 2014 also asks for a melee weapon. */
 const light = (c: Character, i: Item): boolean => !!i.weapon?.properties.includes('Light') && (c.edition === '2024' || !i.weapon.ranged);
 
@@ -110,6 +112,8 @@ export interface ExtraAttack {
   damage: string;
   /** Part of the Attack action (Nick) instead of a bonus action. */
   nick: boolean;
+  /** What makes it part of that action. */
+  nickBy: string;
   /** The main weapon has Nick and this one doesn't, so changing hands would save the bonus action. */
   swap: boolean;
   /** The ability modifier: left out of the damage, or kept thanks to the fighting style. 0 when it makes no difference. */
@@ -123,11 +127,13 @@ export function extraAttack(c: Character): ExtraAttack | null {
   const kind = main && off ? pairKind(c, main, off) : null;
   const attack = kind ? c.attacks.find((a) => a.itemId === off!.id) : undefined;
   if (!attack) return null;
-  const style = hasFeature(c, /two[- ]weapon fighting/i);
+  // A fighting style from some books: the off-hand attack belongs to the Attack action, with its full damage.
+  const dual = hasFeature(c, DUAL_WIELDING);
+  const style = hasFeature(c, /two[- ]weapon fighting/i) || dual;
   const hasNick = (i: Item) => c.edition === '2024' && c.attacks.some((a) => a.itemId === i.id && a.mastery === 'Nick');
-  const nick = kind === 'light' && hasNick(off!);
+  const nick = dual || (kind === 'light' && hasNick(off!));
   return {
-    attack, toHit: attackToHit(c, attack.id), damage: attackDamage(c, attack.id, { extra: !style }), nick,
+    attack, toHit: attackToHit(c, attack.id), damage: attackDamage(c, attack.id, { extra: !style }), nick, nickBy: dual ? 'Dual Wielding' : 'Nick',
     swap: !nick && kind === 'light' && hasNick(main!), mod: Math.max(0, abilityMod(c, attack.ability)), style,
   };
 }
