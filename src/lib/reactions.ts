@@ -15,6 +15,8 @@ export interface Reaction {
   hint: string;
   /** The full rule, when there is more to read. */
   text?: string;
+  /** Uses left, which stays in view while the full rule is open. */
+  left?: string;
   /** The word on its button. */
   button: string;
   /** Why it can't be used now, such as "no uses left". */
@@ -52,7 +54,8 @@ const SPELLS: Record<string, string> = {
   Shield: 'when an attack hits you: +5 AC until your next turn',
 };
 
-const clip = (s: string, n = 120): string => (s.length <= n ? s : `${s.slice(0, n).replace(/[\s,;:]+\S*$/, '')}…`);
+/** Only texts far longer than a hint are cut; the full rule is a tap away. */
+const clip = (s: string, n = 240): string => (s.length <= n ? s : `${s.slice(0, n).replace(/[\s,;:]+\S*$/, '')}…`);
 const lower = (s: string): string => (/^(I|[A-Z]{2})\b/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));
 
 /**
@@ -78,7 +81,8 @@ export function reactionIn(text: string): string | null {
     const late = after.match(/^((?:when|if|whenever|immediately after)\b.*?)\s+to\s+(.*)$/i);
     const when = [before, late && !before ? late[1] : ''].filter(Boolean).join(', ');
     const what = [deed, late && !before ? late[2] : after].filter(Boolean).join(' ');
-    return clip(when ? `${lower(when)}${what ? `: ${what}` : ''}` : what);
+    // "…, potentially causing the attack to miss you" says nothing new.
+    return clip((when ? `${lower(when)}${what ? `: ${what}` : ''}` : what).replace(/,\s*potentially (?:causing|turning)\b.*$/i, ''));
   }
   return null;
 }
@@ -181,6 +185,7 @@ export function reactionsOf(c: Character): Reaction[] {
     const cut = known ? known.cut ?? (known.roll?.type === 'less damage' ? { dice: known.roll.dice } : undefined) : less ? lessOf(c, less) : cutIn(c, f.description);
     out.push({
       id: `feature:${f.id}`, name: name.replace(/^(Giant Ancestry|Fighting Style): /, ''), hint: pay && !pay.unlimited ? `${hint} · ${left} left` : hint, text: f.description,
+      ...(pay && !pay.unlimited ? { left: `${left} left` } : {}),
       ...(strikes ? withAttack(c, melee) : { button: known?.roll ? `Roll ${known.roll.dice}` : 'Use' }),
       ...(known?.roll ? { roll: known.roll } : {}),
       ...(cut ? { cut } : {}),

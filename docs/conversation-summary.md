@@ -590,6 +590,8 @@ artifact build, Pages workflow, version = commit count).
 - v1.203: a new list on containers' cards, taken back in v1.204 (Omer). Kept from it (Omer: "add the less clutter fix"): no "Space" line on the card, where the number at the top already says it, "Put things in" lined up as a normal button; also a word break fixed in the Lamp's text.
 - v1.204: a long press takes a thing out of its container (Omer), instead of the "Take out" link on every line of the container's card: `HoldItem` in Containers.tsx (uses `usePress` from Dice.tsx), on the Bag page (nested containers too) and on the card. A bubble offers
   "Take out", for a stack "Take out 1" and "Take out all N". On the card a plain tap offers the same.
+- v1.205: reaction descriptions aren't cut off any more (Omer's screenshot, Defensive Duelist): the limit in `reactionIn` is 240 characters (was 120), ", potentially causing…" endings are dropped, and an open reaction
+  shows only its full text, with uses left and why it can't be used still in view (`Reaction.left`).
 
 ## Backlog / ideas raised
 

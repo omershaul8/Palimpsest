@@ -63,6 +63,9 @@ describe('reactions', () => {
   it('reads the wording of features and items from books', () => {
     expect(reactionIn('You grow scales. When a creature you can see within 10 feet hits you, you can take a Reaction to give yourself +2 AC.')).toBe('when a creature you can see within 10 feet hits you: give yourself +2 AC');
     expect(reactionIn('Tide Wall: Immediately after you are hit, you can use your reaction to push the attacker 5 feet.')).toBe('immediately after you are hit: push the attacker 5 feet');
+    // A long one stays whole (Omer, Defensive Duelist).
+    expect(reactionIn("Parry. If you're holding a Finesse weapon and another creature hits you with a melee attack, you can take a Reaction to add your Proficiency Bonus to your Armor Class, potentially causing the attack to miss you. You gain this bonus until the start of your next turn."))
+      .toBe("if you're holding a Finesse weapon and another creature hits you with a melee attack: add your Proficiency Bonus to your Armor Class");
     expect(reactionIn("The target can't take reactions until your next turn.")).toBeNull();
     expect(reactionIn('You can use an action to stop a creature. It can use its reaction to move.')).toBeNull();
     expect(reactionIn('When you hit, you can move without provoking Opportunity Attacks.')).toBeNull();

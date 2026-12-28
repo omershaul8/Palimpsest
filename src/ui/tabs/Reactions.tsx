@@ -31,14 +31,17 @@ export function Reactions({ c, replace }: { c: Character; replace: TabProps['rep
         {reactionsOf(c).map((r) => {
           const used = spent && c.turn.reacted === r.id;
           const off = spent || !!stop || !!r.blocked;
-          const words = <><b>{r.name}</b><small>{r.hint}{r.blocked && ` (${r.blocked})`}</small></>;
+          // The open rule says it all, so the short line makes way for it.
+          const open = reading === r.id && !!r.text;
+          const line = open ? [r.left, r.blocked].filter(Boolean).join(' · ') : `${r.hint}${r.blocked ? ` (${r.blocked})` : ''}`;
+          const words = <><b>{r.name}</b>{line && <small>{line}</small>}</>;
           return (
             <div key={r.id} className={used ? 'react-item used' : off ? 'react-item off' : 'react-item'}>
               <div className="psi-row">
-                {r.text ? <button type="button" className="react-name grow" aria-expanded={reading === r.id} onClick={() => setReading(reading === r.id ? null : r.id)}>{words}</button> : <div className="grow">{words}</div>}
+                {r.text ? <button type="button" className="react-name grow" aria-expanded={open} onClick={() => setReading(reading === r.id ? null : r.id)}>{words}</button> : <div className="grow">{words}</div>}
                 <button type="button" className="ghost react-go" aria-label={`${r.name}: ${used ? 'used' : r.button}`} disabled={off} onClick={() => go(r)}>{used ? '✓ Used' : r.button}</button>
               </div>
-              {reading === r.id && r.text && <p className="react-text">{r.text}</p>}
+              {open && <p className="react-text">{r.text}</p>}
               {casting === r.id && r.spell && !off && (
                 <Floating reveal className="cast-float" onClose={() => setCasting(null)} keep=".react-go">
                   <CastBlock compact c={c} spell={r.spell} replace={replace} onCast={() => setCasting(null)} />
