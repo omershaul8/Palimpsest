@@ -168,7 +168,7 @@ export function CloudQuestions({ cloud, characters }: { cloud: Cloud; characters
     const close = () => setLater([...later, 'ask']);
     return (
       <InfoPop title={`Copy ${n === 1 ? (names.length ? 'this hero' : 'this book') : names.length ? 'these heroes' : 'these books'} to your Drive?`} onClose={close}>
-        <p>Only on this {here}: {and([...names, ...books.map((b) => `the book ${b}`)])}.</p>
+        <p>Only on this {here}: {and([...names, ...(books.length > 3 ? [`${books.length} books`] : books.map((b) => `the book ${b}`))])}.</p>
         <div className="row wrap">
           <button type="button" className="primary" onClick={() => cloud.answer(true)}>Copy {n === 1 ? 'it' : NUMBERS[n] ?? `all ${n}`}</button>
           <button type="button" className="ghost" onClick={() => cloud.answer(false)}>Not now</button>

@@ -554,6 +554,7 @@ artifact build, Pages workflow, version = commit count).
   Features › Choices to make. Metamagic Adept has its own points (`hasFont` = can swap for slots). A fixed unarmored AC no longer adds DEX. The corrected books and the scripts that made them are in the project files, `custom-data/fight-club/` (never in this repo). What only the table can judge stays a line on the roll card or text.
 - v1.187: books can be removed straight from the Library's shelf (Omer; it was only at the foot of a book's own page): "Remove books" shows a tick box per book, Pick all / Pick these N (after a search), and a bar at the foot that asks once more and names characters who couldn't level up (`Shelf`, `usersOf` in Library.tsx).
   With more than seven books the shelf has a search box. The buttons say Remove everywhere (a book's page said Delete).
+- v1.188: Settings › Library is one line ("300 books · 25,000 entries", with "N switched on" when some are off) instead of every book's name (Omer). The message after a backup import and the "Copy to your Drive?" question count books too when there are more than three. A Library can hold hundreds of books: never list them all in a sentence.
 
 ## Backlog / ideas raised
 
