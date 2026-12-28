@@ -212,10 +212,13 @@ describe('building the sheet', () => {
     expect(c.spells.some((s) => s.name === 'Thaumaturgy')).toBe(true);
   });
   it('equipment unpacks packs and adds gold', () => {
-    const d = autofill(draft('2024', { classId: 'barbarian', backgroundId: 'soldier' }));
+    const d = autofill(draft('2024', { speciesId: 'orc', classId: 'barbarian', backgroundId: 'soldier' }));
     const eq = chosenEquipment(d);
     expect(eq.items.some((i) => i.name === 'Backpack')).toBe(true);
     expect(eq.gold).toBe(15 + 14);
+    // In the bag the backpack is called after the pack it came in.
+    const bag = buildCharacter(d).items.filter((i) => i.srdId === 'backpack');
+    expect(bag.map((i) => [i.name, i.qty])).toEqual([["Explorer's Pack", 1]]);
   });
   it('every class and species builds in both editions', () => {
     for (const ed of ['2014', '2024'] as const) {

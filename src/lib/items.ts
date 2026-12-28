@@ -206,12 +206,14 @@ export function catalog(srd: Srd): CatalogEntry[] {
   }).sort((x, y) => x.name.localeCompare(y.name));
 }
 
-/** Add a rules item; a pack adds what is inside it, packed in its own backpack or chest as far as it fits. */
+/** Add a rules item; a pack adds what is inside it, packed in its own backpack or chest (named after the pack) as far as it fits. */
 export function addSrdItem(c: Character, srd: Srd, srdId: string, qty = 1, pick?: ItemPick): Character {
   const pack = srd.gear.find((g) => g.id === srdId && g.contents.length);
   if (pack) {
     const parts = pack.contents.map((p) => { const it = srd.gear.find((g) => g.id === p.id)?.contents.length ? null : srdItem(srd, p.id, p.qty * qty); return { p, it: it && { ...it, id: newId() } }; });
     const box = packBox(c.edition, parts.flatMap((x) => x.it ?? []));
+    // It carries the pack's name, so several packs can be told apart.
+    if (box) box.name = pack.name;
     let out = box ? addItem(c, box) : c;
     for (const { p, it } of parts) {
       if (it === box && box) continue;

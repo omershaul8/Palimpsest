@@ -106,8 +106,16 @@ describe('packs', () => {
       for (const i of c.items) expect([pack.id, i.name, fillOf(c, i).full, fillOf(c, i).used]).toEqual([pack.id, i.name, false, fillOf(c, i).used]);
     }
     const c = addSrdItem(newCharacter('2024'), SRD['2024'], 'explorers-pack');
-    expect(itemsIn(c, of(c, 'Backpack')).map((i) => i.name)).toContain('Rations');
-    // A second pack brings its own backpack.
-    expect(addSrdItem(c, SRD['2024'], 'explorers-pack').items.filter((i) => i.name === 'Backpack')).toHaveLength(2);
+    expect(itemsIn(c, of(c, "Explorer's Pack")).map((i) => i.name)).toContain('Rations');
+    // A second pack brings its own backpack, called after the pack.
+    const two = addSrdItem(c, SRD['2024'], 'scholars-pack');
+    expect(two.items.filter((i) => i.srdId === 'backpack').map((i) => i.name)).toEqual(["Explorer's Pack", "Scholar's Pack"]);
+    expect(two.items.some((i) => i.name === 'Backpack')).toBe(false);
+  });
+  it('a renamed container still holds things', () => {
+    const c = addSrdItem(newCharacter('2024'), SRD['2024'], 'explorers-pack');
+    const box = { ...of(c, "Explorer's Pack"), name: 'Old red bag' };
+    expect(containerInfo('2024', box)?.holds).toBe(30);
+    expect(containerInfo('2014', { name: 'Haversack', srdId: 'handy-haversack' })?.holds).toBe(120);
   });
 });

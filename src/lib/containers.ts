@@ -8,22 +8,23 @@ import type { Character, ContainerInfo, Edition, Item } from './types';
 const KNOWN: Record<string, ContainerInfo> = {
   backpack: { holds: 30 }, sack: { holds: 30 }, pouch: { holds: 6 }, basket: { holds: 40 }, chest: { holds: 300 },
   barrel: {}, bucket: {}, saddlebags: {},
-  quiver: { pieces: 20 }, 'case, crossbow bolt': { pieces: 20 }, 'case, map or scroll': { pieces: 10 },
-  'bag of holding': { holds: 500, weightless: true, otherSpace: true },
-  'handy haversack': { holds: 900, weightless: true, otherSpace: true },
-  'portable hole': { weightless: true, otherSpace: true },
-  'efficient quiver': { weightless: true },
-  'bag of devouring': { weightless: true },
+  quiver: { pieces: 20 }, 'case-crossbow-bolt': { pieces: 20 }, 'case-map-or-scroll': { pieces: 10 },
+  'bag-of-holding': { holds: 500, weightless: true, otherSpace: true },
+  'handy-haversack': { holds: 900, weightless: true, otherSpace: true },
+  'portable-hole': { weightless: true, otherSpace: true },
+  'efficient-quiver': { weightless: true },
+  'bag-of-devouring': { weightless: true },
 };
-const HAVERSACK_2014: ContainerInfo = { ...KNOWN['handy haversack'], holds: 120 };
+const HAVERSACK_2014: ContainerInfo = { ...KNOWN['handy-haversack'], holds: 120 };
 
 /** What an item can hold, or null when it isn't a container. */
-export function containerInfo(edition: Edition, it: Pick<Item, 'name' | 'container' | 'weapon' | 'armor'>): ContainerInfo | null {
+export function containerInfo(edition: Edition, it: Pick<Item, 'name' | 'srdId' | 'container' | 'weapon' | 'armor'>): ContainerInfo | null {
   if (it.container) return it.container;
   if (it.weapon || it.armor) return null;
-  const name = it.name.trim().toLowerCase();
-  if (edition === '2014' && name === 'handy haversack') return HAVERSACK_2014;
-  return Object.prototype.hasOwnProperty.call(KNOWN, name) ? KNOWN[name] : null;
+  // By its rules item first: a backpack from a pack is called after the pack, and players rename things. Book ids are "SOURCE:id".
+  const key = [it.srdId?.replace(/^.*:/, ''), it.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')].find((k) => k && Object.prototype.hasOwnProperty.call(KNOWN, k));
+  if (!key) return null;
+  return edition === '2014' && key === 'handy-haversack' ? HAVERSACK_2014 : KNOWN[key];
 }
 
 /** The container an item is kept in, or null when the character has it on them. */

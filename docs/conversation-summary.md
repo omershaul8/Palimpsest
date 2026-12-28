@@ -565,6 +565,8 @@ artifact build, Pages workflow, version = commit count).
   far as they fit, the rest stays on the character; containers never stack by themselves. Too full only warns; Bag of Holding, Handy Haversack and Portable Hole in each other warn that both are destroyed, and it can still be done. UI `src/ui/Containers.tsx`: `Places` (Bag list), `KeepIn` and `Inside` (item card), `PutIn` (tick several).
   Attuned items stay attuned in a container; left behind shows a reminder. Item type "Container" in the custom form; books: `container` in the item. Volume (cubic feet, pints) isn't tracked.
 - v1.192: a container's name on the Bag page opens its card, like every other item's name (Omer); the arrow and the rest of the line fold it. The "Its card" link is gone.
+- v1.193: a pack's backpack (or chest) carries the pack's name (Omer: several packs all read "Backpack"): "Explorer's Pack", from the list and from the creator. It is still the rules' Backpack (`srdId`), and its card says so.
+  `containerInfo` goes by `srdId` first, so a renamed container stays a container.
 
 ## Backlog / ideas raised
 

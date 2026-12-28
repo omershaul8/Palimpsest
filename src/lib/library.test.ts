@@ -276,7 +276,9 @@ describe('book gaps (v1.107)', () => {
     expect(c.spells.map((s) => [s.name, s.source, s.ability])).toEqual([['Light', 'Harbor Scholar', 'int'], ['Shield', 'Harbor Scholar', 'int']]);
     expect(c.spellcasting.ability).toBe('int');
     expect(c.items.find((i) => i.name === 'Torch')!.qty).toBe(13); // 10 from the fighter's pack
-    expect(c.items.some((i) => i.name === 'Clerk’s Pack')).toBe(false);
+    // Two packs, two backpacks, each called after its pack.
+    expect(c.items.filter((i) => i.srdId === 'backpack').map((i) => [i.name.endsWith('Pack'), i.qty])).toEqual([[true, 1], [true, 1]]);
+    expect(c.items.filter((i) => i.name === 'Clerk’s Pack').map((i) => i.srdId)).toEqual(['backpack']);
   });
   it('answers that no longer fit are dropped with the background', () => {
     load();

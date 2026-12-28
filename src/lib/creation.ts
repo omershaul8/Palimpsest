@@ -368,25 +368,27 @@ export function equipmentGroups(d: Draft): { key: string; source: string; group:
 export const itemName = (d: Draft, id: string): string => srdFor(d).gear.find((g) => g.id === id)?.name ?? id;
 
 /** Starting equipment in its place: a pack's things in its backpack, arrows in the quiver, bolts in their case. */
-function stow(c: Character, packed: string[]): Item[] {
+function stow(c: Character, packed: string[], packs: string[]): Item[] {
   const box = packBox(c.edition, c.items.filter((i) => packed.includes(i.srdId ?? '')));
   let out = box ? packUp(c, box.id, c.items.filter((i) => packed.includes(i.srdId ?? '')).map((i) => i.id)) : c;
   for (const [holder, thing] of [[/^quiver$/i, /^arrows?\b/i], [/^case, crossbow bolt$/i, /^(crossbow )?bolts?\b/i]]) {
     const q = out.items.find((i) => holder.test(i.name));
     if (q) out = packUp(out, q.id, out.items.filter((i) => thing.test(i.name)).map((i) => i.id));
   }
-  return out.items;
+  // The backpack carries its pack's name; two packs (a book's background can bring one too) are two backpacks.
+  return out.items.flatMap((i) => (i.id !== box?.id || !packs.length ? [i]
+    : Array.from({ length: i.qty }, (_, n) => ({ ...i, id: n ? newId() : i.id, qty: 1, name: packs[n] ?? i.name }))));
 }
 
 /** Items and gold from the chosen equipment; packs are unpacked into their contents. */
-export function chosenEquipment(d: Draft): { items: { id: string; name: string; qty: number }[]; gold: number; /** What came in a pack. */ packed: string[] } {
+export function chosenEquipment(d: Draft): { items: { id: string; name: string; qty: number }[]; gold: number; /** What came in a pack. */ packed: string[]; /** The packs' names. */ packs: string[] } {
   const srd = srdFor(d);
   const items = new Map<string, number>();
-  const packed = new Set<string>();
+  const packed = new Set<string>(), packs: string[] = [];
   let gold = 0;
   const add = (id: string, qty: number, inPack = false) => {
     const g = srd.gear.find((x) => x.id === id);
-    if (g?.contents.length) for (const c of g.contents) add(c.id, c.qty * qty, true);
+    if (g?.contents.length) { if (!inPack) packs.push(g.name); for (const c of g.contents) add(c.id, c.qty * qty, true); }
     else { items.set(id, (items.get(id) ?? 0) + qty); if (inPack) packed.add(id); }
   };
   for (const { key, group } of equipmentGroups(d)) {
@@ -398,7 +400,7 @@ export function chosenEquipment(d: Draft): { items: { id: string; name: string; 
     // Each pick is a list of chosen item ids (e.g. "two martial weapons" is two ids).
     opt.picks.forEach((_p, i) => { for (const id of sel.picks[i] ?? []) add(id, 1); });
   }
-  return { items: [...items].map(([id, qty]) => ({ id, name: itemName(d, id), qty })), gold: Math.round(gold * 100) / 100, packed: [...packed] };
+  return { items: [...items].map(([id, qty]) => ({ id, name: itemName(d, id), qty })), gold: Math.round(gold * 100) / 100, packed: [...packed], packs };
 }
 
 // ---------- spells ----------
@@ -740,7 +742,7 @@ export function buildCharacter(d: Draft): Character {
     const base = srdItem(srd, it.id, it.qty) ?? { name: it.name, qty: it.qty, weight: 0, equipped: false, attuned: false, srdId: it.id };
     return { ...base, id: newId(), name: it.name, equipped: ac.equipped.has(it.id) || !!base.weapon };
   });
-  c.items = stow(c, eq.packed);
+  c.items = stow(c, eq.packed, eq.packs);
   const gp = Math.floor(eq.gold);
   const sp_ = Math.round((eq.gold - gp) * 10);
   c.coins = { cp: 0, sp: sp_, ep: 0, gp, pp: 0 };

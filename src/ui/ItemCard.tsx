@@ -111,7 +111,7 @@ export function ItemFacts(props: { c: Character; item: Item; /** Shown under "On
   return (
     <>
       <p className="item-meta">
-        {[gear ? `${gear.category}${gear.magic?.bases && item.baseId ? ` (${srd.gear.find((g) => g.id === item.baseId)?.name.toLowerCase() ?? item.baseId})` : ''}` : (item.kind ? `Custom ${item.kind}` : 'Custom item'), item.rarity && item.rarity !== 'mundane' ? item.rarity : '',
+        {[holds && gear && gear.name !== item.name ? gear.name : '', gear ? `${gear.category}${gear.magic?.bases && item.baseId ? ` (${srd.gear.find((g) => g.id === item.baseId)?.name.toLowerCase() ?? item.baseId})` : ''}` : (item.kind ? `Custom ${item.kind}` : 'Custom item'), item.rarity && item.rarity !== 'mundane' ? item.rarity : '',
           item.requiresAttunement ? `needs attunement${item.attunementNote ? ` ${item.attunementNote}` : ''}` : '',
           gear?.cost || (item.cost ? `${item.cost.amount} ${item.cost.unit}` : ''), item.weight === 0 && gear?.magic ? '' : `${item.weight} lb${item.qty > 1 ? ` each (${Math.round(item.weight * item.qty * 100) / 100} lb total)` : ''}`].filter(Boolean).join(' · ')}
       </p>
