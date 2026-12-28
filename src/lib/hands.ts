@@ -68,7 +68,7 @@ export const offChoices = (c: Character): Item[] => {
 
 /** Weapons and shields are equipped when they are in a hand, and put away when they aren't. Other items stay as they are. */
 const equip = (c: Character, ids: (string | null | undefined)[]): Item[] =>
-  c.items.map((i) => { const on = i.weapon || isShield(i) ? ids.includes(i.id) : i.equipped; return on === i.equipped ? i : { ...i, equipped: on }; });
+  c.items.map((i) => { const on = i.weapon || isShield(i) ? ids.includes(i.id) : i.equipped; return on === i.equipped ? i : { ...i, equipped: on, ...(on ? { inside: undefined } : {}) }; });
 
 /** Take a weapon in the main hand. The off-hand weapon changes places with it; a two-handed one needs both hands. */
 export function holdMain(c: Character, id: string): Character {

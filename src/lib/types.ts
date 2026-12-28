@@ -72,7 +72,7 @@ export interface ArmorInfo {
   stealthDis?: boolean;
 }
 
-export const ITEM_KINDS = ['weapon', 'armor', 'shield', 'gear', 'tool', 'ammunition', 'potion', 'scroll', 'ring', 'rod', 'staff', 'wand', 'wondrous', 'other'] as const;
+export const ITEM_KINDS = ['weapon', 'armor', 'shield', 'gear', 'tool', 'ammunition', 'potion', 'scroll', 'ring', 'rod', 'staff', 'wand', 'wondrous', 'container', 'other'] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 export const RARITIES = ['mundane', 'common', 'uncommon', 'rare', 'very rare', 'legendary', 'artifact'] as const;
 export type Rarity = (typeof RARITIES)[number];
@@ -227,6 +227,24 @@ export interface Item {
   lit?: boolean;
   /** Advantage, situations and extra damage of the rules item were added to an item from before they existed. */
   situated?: boolean;
+  /** What it can hold, on custom and book containers. Those of the free rules are known by name (containers.ts). */
+  container?: ContainerInfo;
+  /** The container it is kept in (its item id); none = on the character. */
+  inside?: string;
+  /** Containers: left behind, so nothing in it is carried. */
+  away?: boolean;
+  /** Containers: closed on the Bag page. */
+  folded?: boolean;
+}
+
+/** What a container can hold: `holds` in pounds or `pieces`; neither = no limit. */
+export interface ContainerInfo {
+  holds?: number;
+  pieces?: number;
+  /** What is inside adds no weight, as in a Bag of Holding. */
+  weightless?: boolean;
+  /** Its inside is a space of its own: two of these destroy each other when one goes into the other. */
+  otherSpace?: boolean;
 }
 
 /** Class rule for AC without armor, e.g. Barbarian 10 + DEX + CON. */

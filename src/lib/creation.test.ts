@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fillOf } from './containers';
 import {
   abilityBonuses, askers, askTaken, buildCharacter, draftSheet, lineageCasting, chosenEquipment, cleanDraft, equipmentGroups, finalScores, groupOptions, isWeaponProficient,
   masteryWeapons, newDraft, spellGroupOptions, pointBuySpent, proficiencyGroups, setMethod, spellGroups, srdFor, stepIssues, steps, weaponKey,
@@ -219,6 +220,7 @@ describe('building the sheet', () => {
   it('every class and species builds in both editions', () => {
     for (const ed of ['2014', '2024'] as const) {
       const srd = srdFor(newDraft(ed));
+      let packed = 0;
       for (const cls of srd.classes) for (const sp of srd.species) {
         let d = draft(ed, { classId: cls.id, speciesId: sp.id, subraceId: sp.subraces[0]?.id ?? null, backgroundId: srd.backgrounds[0].id,
           bgPlus2: srd.backgrounds[0].abilityOptions[0] ?? null, bgPlus1: srd.backgrounds[0].abilityOptions[1] ?? null, bonusChoice: sp.bonusChoice?.from.slice(0, sp.bonusChoice.choose) ?? [],
@@ -231,7 +233,14 @@ describe('building the sheet', () => {
         const c = buildCharacter(d);
         expect(c.hp.max).toBeGreaterThan(0);
         expect(c.ac).toBeGreaterThanOrEqual(10);
+        // The first option of every equipment group: packs are packed, nothing is lost and nothing is too full.
+        const kit = { ...d, equipment: Object.fromEntries(equipmentGroups(d).map(({ key }) => [key, { option: 0, picks: [] }])) };
+        const k = buildCharacter(kit);
+        expect(k.items.length).toBe(chosenEquipment(kit).items.length);
+        for (const i of k.items) expect([cls.id, i.name, fillOf(k, i).full]).toEqual([cls.id, i.name, false]);
+        if (chosenEquipment(kit).packed.length) packed++;
       }
+      expect(packed).toBeGreaterThan(0);
     }
   });
 });

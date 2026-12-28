@@ -952,3 +952,16 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 :root[data-look='pages'] .death-btns .good { border-color: var(--ok); color: var(--ok); }
 :root[data-look='pages'] .death-btns .bad { border-color: var(--accent); color: var(--accent); }
 :root[data-look='pages'] .framed .stable > .ring.photo::before { border-width: 2.6px; border-color: #2b5a2b; }
+
+/* Containers (Turning Pages) */
+:root[data-look='pages'] .box-name { font: 400 23px/1.15 'IM Fell English', var(--text); color: var(--accent); }
+:root[data-look='pages'] .box-name :is(i, small) { font-size: 16px; }
+:root[data-look='pages'] .box-fill { font: 600 16px var(--num); }
+:root[data-look='pages'] .away-tag { font: italic 14px var(--text); }
+:root[data-look='pages'] .fill { height: 7px; border: 1.3px solid rgb(var(--line-rgb) / .65); border-radius: 3px 5px 2px 6px; background-color: transparent; }
+:root[data-look='pages'] .fill i { background: rgb(var(--accent-rgb) / .62); }
+:root[data-look='pages'] .fill.over i { background: var(--accent); }
+:root[data-look='pages'] .fill.away i { background: rgb(var(--line-rgb) / .4); opacity: 1; }
+:root[data-look='pages'] .box-links { font: italic 16px var(--text); }
+:root[data-look='pages'] .box-in { border-left: 1.5px solid rgb(var(--accent-rgb) / .3); }
+:root[data-look='pages'] :is(.in-row, .put-row) { border-bottom-color: rgb(var(--line-rgb) / .18); }

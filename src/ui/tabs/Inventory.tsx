@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { newId } from '../../lib/character';
 import { SRD } from '../../lib/srd';
 import { attunedCount, carriedWeight, carryingCapacity, fitHp, maxAttuned } from '../../lib/rules';
-import { addItem, addSrdItem, canEquip, itemTitle, syncItemAttack, toggleStudy, updateItem } from '../../lib/items';
+import { addItem, addSrdItem, canEquip, itemTitle, removeItem, syncItemAttack, toggleStudy, updateItem } from '../../lib/items';
 import { takeUp } from '../../lib/hands';
 import { AddItemSheet } from '../AddItem';
 import { ExchangeSheet, PaySheet } from '../Money';
 import { gpText, valueCp } from '../../lib/coins';
 import { ItemForm } from '../ItemForm';
 import { ItemCard } from '../ItemCard';
+import { Places, PutIn } from '../Containers';
 import { Check, NumInput, Section } from '../fields';
 import type { TabProps } from '../types';
 import type { Character, Item } from '../../lib/types';
@@ -19,6 +20,8 @@ export function setEquipped(d: Character, index: number, v: boolean) {
   const kind = it.armor && (it.armor.category === 'Shield' ? 'shield' : 'armor');
   if (v && kind) d.items.forEach((x) => { if (x.armor && (x.armor.category === 'Shield' ? 'shield' : 'armor') === kind) x.equipped = false; });
   it.equipped = v;
+  // Putting something on takes it out of its container.
+  if (v) delete it.inside;
   // Once the player has chosen what each hand holds (Combat), the ticks and the hands stay the same.
   const hands = v ? takeUp(d, it.id) : null;
   if (hands) { d.items = hands.items; d.hands = hands.hands; }
@@ -31,6 +34,9 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
   const [money, setMoney] = useState<'pay' | 'receive' | 'exchange' | null>(null);
   /** The item in the full form: a new custom item, or one being changed. */
   const [form, setForm] = useState<{ item: Item; isNew: boolean } | null>(null);
+  /** The container that is being filled. */
+  const [putId, setPutId] = useState<string | null>(null);
+  const putBox = c.items.find((i) => i.id === putId);
   const weight = carriedWeight(c);
   const cap = carryingCapacity(c);
   const attuned = attunedCount(c);
@@ -66,7 +72,7 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
         </div>
         <p className={weight > cap ? 'warn' : 'hint'}>Carrying {weight} / {cap} lb · Tap an item for its card.</p>
         {c.items.length === 0 && <p className="hint">No items yet.</p>}
-        {c.items.map((it, i) => (
+        <Places c={c} onFold={(id) => edit((d) => { const x = d.items.find((i) => i.id === id)!; x.folded = !x.folded || undefined; })} onOpen={setOpenId} onPut={setPutId} row={(it) => (
           <div key={it.id} className={crowded(it) ? 'row item crowded' : 'row item'}>
             <button type="button" className="item-name grow" onClick={() => setOpenId(it.id)}>
               {itemTitle(it)}{it.qty !== 1 && <span className="muted"> ×{it.qty}</span>}
@@ -77,9 +83,9 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
             {it.armor && <span className="tag">{it.armor.category === 'Shield' ? `+${it.armor.base} AC` : `AC ${it.armor.base}`}</span>}
             {it.attuned && <span className="att-mark">attuned</span>}
             </span>
-            {canEquip(it) ? <Check label="Equipped" hideLabel checked={it.equipped} onChange={(v) => edit((d) => setEquipped(d, i, v))} /> : <span className="equip-gap" aria-hidden />}
+            {canEquip(it) ? <Check label="Equipped" hideLabel checked={it.equipped} onChange={(v) => edit((d) => setEquipped(d, d.items.findIndex((x) => x.id === it.id), v))} /> : <span className="equip-gap" aria-hidden />}
           </div>
-        ))}
+        )} />
         <p className="hint">The box marks a weapon, armor or worn item as equipped.</p>
       </Section>
       {openIndex >= 0 && (
@@ -90,11 +96,13 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
           onChange={(fn) => edit((d) => { fn(d.items[openIndex]); d.attacks = syncItemAttack(d, d.items[openIndex].id).attacks; d.hp = fitHp(d).hp; })}
           onStudy={() => { const it = c.items[openIndex], g = SRD[c.edition].gear.find((x) => x.id === it.srdId); if (g?.magic?.study) replace(toggleStudy(c, it, g.magic.study, g.desc)); }}
           onEquip={(v) => edit((d) => setEquipped(d, openIndex, v))}
-          onDelete={() => { edit((d) => { const [gone] = d.items.splice(openIndex, 1); d.attacks = syncItemAttack(d, gone.id).attacks; d.hp = fitHp(d).hp; }); setOpenId(null); }}
+          onDelete={() => { replace(fitHp(removeItem(c, c.items[openIndex].id))); setOpenId(null); }}
+          onMove={replace}
           onClose={() => setOpenId(null)}
           onEdit={() => setForm({ item: c.items[openIndex], isNew: false })}
         />
       )}
+      {putBox && <PutIn c={c} box={putBox} onClose={() => setPutId(null)} onDone={(next) => { replace(next); setPutId(null); }} />}
       {adding && (
         <AddItemSheet
           c={c}

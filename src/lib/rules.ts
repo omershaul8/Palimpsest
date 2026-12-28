@@ -1,4 +1,5 @@
 import { hurtWhileDown } from './dying';
+import { carried } from './containers';
 import { archery, dueling } from './featEffects';
 import { held } from './hands';
 import { restPsi } from './psionics';
@@ -268,8 +269,8 @@ export function attackDamage(c: Character, attackId: string, swing: Swing = {}):
 
 export const carryingCapacity = (c: Character): number => abilityScore(c, 'str') * 15;
 
-export const carriedWeight = (c: Character): number =>
-  Math.round(c.items.reduce((sum, i) => sum + i.qty * i.weight, 0) * 100) / 100;
+/** Without what was left behind or lies in a Bag of Holding. */
+export const carriedWeight = (c: Character): number => carried(c);
 
 export const attunedCount = (c: Character): number => c.items.filter((i) => i.attuned).length;
 /** Items you can attune to: 3, or more with some feats. */

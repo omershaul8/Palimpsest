@@ -7,6 +7,8 @@ import { ABILITIES } from '../lib/rules';
 import { bookLine } from './library/BookTag';
 import { Check, NumInput, Pips } from './fields';
 import { scrimClose } from './outside';
+import { containerInfo, holdsText } from '../lib/containers';
+import { Inside, KeepIn, PutIn } from './Containers';
 import { useBack } from './back';
 
 /** Floating card with an item's rules details and the player's own settings for it. */
@@ -21,6 +23,8 @@ export function ItemCard(props: {
   attunedFull: boolean;
   /** Read a manual or tome, or take that back. */
   onStudy: () => void;
+  /** Something was moved in or out of a container. */
+  onMove: (next: Character) => void;
 }) {
   const { c, item, onChange, onClose } = props;
   const srd = SRD[c.edition];
@@ -29,14 +33,17 @@ export function ItemCard(props: {
   const study = ABILITIES.find((a) => a.id === gear?.magic?.study);
   const read = !!study && !!studied(c, item);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [putting, setPutting] = useState(false);
+  const box = containerInfo(c.edition, item);
 
   useBack(onClose);
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (putting) setPutting(false); else onClose(); } };
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
-  }, [onClose]);
+  }, [onClose, putting]);
 
+  if (putting) return <PutIn c={c} box={item} onClose={() => setPutting(false)} onDone={(next) => { props.onMove(next); setPutting(false); }} />;
   return (
     <div className="overlay" {...scrimClose(onClose)}>
       <div className="item-card" role="dialog" aria-modal="true" aria-label={item.name}>
@@ -64,6 +71,8 @@ export function ItemCard(props: {
               <small className="muted">{read ? `Studied. You keep the +2 ${study.name} even without the book.` : 'After 48 hours of study over 6 days.'}</small>
             </div>
           )}
+          {/* Before the rules text, which is long for a Bag of Holding. */}
+          {box && <Inside c={c} box={item} onMove={props.onMove} onPut={() => setPutting(true)} onAway={(v) => onChange((it) => { it.away = v || undefined; })} />}
         </ItemFacts>
 
         <div className="row wrap item-controls">
@@ -71,6 +80,7 @@ export function ItemCard(props: {
           {canEquip(item) && <Check label="Equipped" checked={item.equipped} onChange={props.onEquip} />}
           {(item.requiresAttunement || item.attuned) && <Check label="Attuned" checked={item.attuned} onChange={(v) => { if (!v || !props.attunedFull) onChange((it) => { it.attuned = v; }); }} />}
         </div>
+        <KeepIn key={item.id} c={c} item={item} onMove={props.onMove} />
         {armor && c.locked && <p className="hint">Equipping this changes your AC.</p>}
         <label className="area"><span>Notes</span>
           <textarea rows={2} value={item.notes ?? ''} onChange={(e) => onChange((it) => { it.notes = e.target.value; })} />
@@ -79,7 +89,7 @@ export function ItemCard(props: {
           <button type="button" className="ghost accent" onClick={props.onEdit}>Edit item</button>
           <span className="grow" />
           {confirmDelete
-            ? <><span className="small">Remove {item.name}?</span><button type="button" className="danger" onClick={props.onDelete}>Remove</button><button type="button" className="ghost" onClick={() => setConfirmDelete(false)}>Keep</button></>
+            ? <><span className="small">Remove {item.name}?{box ? ' What is inside stays with you.' : ''}</span><button type="button" className="danger" onClick={props.onDelete}>Remove</button><button type="button" className="ghost" onClick={() => setConfirmDelete(false)}>Keep</button></>
             : <button type="button" className="ghost" onClick={() => setConfirmDelete(true)}>Remove item</button>}
         </div>
       </div>
@@ -95,6 +105,7 @@ export function ItemFacts(props: { c: Character; item: Item; /** Shown under "On
   const weapon = item.weapon ?? (item.srdId ? srd.weapons.find((w) => w.id === item.srdId) : undefined);
   const armor = item.armor;
   const [rule, setRule] = useState<string | null>(null);
+  const holds = containerInfo(c.edition, item);
   const ruleText = (name: string) => srd.weaponProperties[name] ?? srd.masteryRules[name.split(' ')[0]] ?? '';
 
   return (
@@ -132,6 +143,8 @@ export function ItemFacts(props: { c: Character; item: Item; /** Shown under "On
           </>); })()}
         </dl>
       )}
+
+      {holds && <dl className="facts"><dt>Container</dt><dd>{holdsText(holds)}</dd></dl>}
 
       {item.modifiers?.length ? (
         <div className="mods"><span className="small muted">While equipped{item.requiresAttunement ? ' and attuned' : ''}:</span>

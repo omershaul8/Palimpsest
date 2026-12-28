@@ -1,5 +1,6 @@
 // What depends on the situation when dice are rolled: advantage and disadvantage from items, bonuses that only count
 // sometimes ("against spells"), extra damage on a hit and magic ammunition. Pure logic, no React.
+import { isAway } from './containers';
 import { itemTitle } from './items';
 import type { D20Kind, RollEffects } from './dice';
 import { hasNoAmount, modText, onHitText } from './items';
@@ -121,7 +122,7 @@ export function rollSituations(c: Character, x: RollContext): { notes: RollEffec
     for (const it of c.items) {
       if (it === weapon) continue;
       if (it.kind === 'ammunition') {
-        if (!weapon || !shoots(weapon, it) || it.qty < 1) continue;
+        if (!weapon || !shoots(weapon, it) || it.qty < 1 || isAway(c, it)) continue;
         if (it.magicBonus) options.push({ id: `a${it.id}`, source: itemTitle(it), label: `+${it.magicBonus} to hit and damage`, bonus: it.magicBonus, damageBonus: it.magicBonus, on: false, cost: { itemId: it.id, qty: 1 }, group: 'ammo' });
         add(it, it.onHit?.map((o) => ({ ...o, group: 'ammo' })), { itemId: it.id, qty: 1 });
       } else if (!it.weapon && it.equipped && attunedIfNeeded(it)) add(it, it.onHit);

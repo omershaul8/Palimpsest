@@ -1416,3 +1416,27 @@ p.pad-react { margin: 2px 0 8px; text-align: center; }
 .ring-wrap.stable .pic[data-fx='down'] { filter: saturate(.45) brightness(.85) contrast(1); }
 .ring-wrap.stable .portrait-img[data-fx='down'] .fx-vig { --vig-out: rgb(0 0 0 / .3); }
 .ring-wrap.stable .ring.photo { --track: #22783f; }
+
+/* Containers: headings on the Bag page, how full they are, and what is inside */
+.box-head { display: flex; align-items: baseline; gap: 8px; width: 100%; margin: 14px 0 0; padding: 7px 0 3px; background: none; border: 0; color: inherit; text-align: left; }
+.box-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font: 600 17px var(--round); color: var(--accent-line); }
+.box-name :is(i, small) { font-style: normal; font-size: 13px; color: var(--muted); }
+.box-fill { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.box-fill.warn, .box-note { margin: 0; }
+.away-tag { border: 1px solid; border-radius: 4px; padding: 0 6px; font-size: 12px; white-space: nowrap; color: var(--muted); }
+.fill { height: 6px; border-radius: 9px; background: var(--chip); overflow: hidden; margin: 1px 0 3px; }
+.fill i { display: block; height: 100%; background: var(--accent-line); }
+.fill.over i { background: var(--rose, #f43f5e); }
+.fill.away i { opacity: .45; }
+.box-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin: 4px 0 2px; font-size: 13px; color: var(--muted); }
+.box-in { padding-left: 13px; margin-left: 3px; border-left: 2px solid var(--line); }
+.inside-box .box-head { margin-top: 4px; }
+.keep-in, .inside-box { display: flex; flex-direction: column; gap: 6px; }
+/* The buttons stay side by side at the right */
+.keep-go { justify-content: flex-end; }
+.keep-go label { margin-right: auto; }
+.in-row { border-bottom: 1px solid var(--line); padding: 3px 0; }
+.put-in { min-height: 0; }
+.put-list { overflow: auto; overscroll-behavior: contain; min-height: 80px; }
+.put-row { border-bottom: 1px solid var(--line); padding: 5px 0; gap: 8px; }
+.put-row > :last-child { white-space: nowrap; }

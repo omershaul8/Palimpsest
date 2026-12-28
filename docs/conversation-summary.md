@@ -560,6 +560,10 @@ artifact build, Pages workflow, version = commit count).
 - v1.190: Stable after three death saves (Omer picked A from mockups in project files `portrait/stable/`). `src/lib/dying.ts`: the third success makes `deathSaves.stable` and clears the counts; the box at 0 HP turns green ("Stable", Roll 1d4 hours kept in `deathSaves.hours`,
   Wake up now, Took damage) and the portrait gets some colour and a green frame. "Roll a death save" (`RollRequest.death`) opens the roll card and counts the result: 1 = two failures, 20 = 1 HP, item and feat bonuses, Champion's Defy Death, the 2024 Periapt of Wound Closure. Damage while at 0 HP is a failure
   (as much as the maximum = dead), also from the HP pad; a critical hit's second failure is ticked by hand. The 2014 periapt's own stabilizing and instant death when dropping from above 0 are not worked out.
+- v1.191: containers (Omer picked A, headings in the list, from mockups in project files `containers/`). `src/lib/containers.ts`: the free rules' containers are known by name (`KNOWN`; pounds or pieces), custom and book ones have `Item.container`; `Item.inside` = the id of the container
+  it is kept in, `away` = left behind (adds no weight), `folded`. `carried` replaces the plain sum; a weightless bag counts only its own weight. `moveItem` in items.ts moves all or part of a stack, joins equal stacks and unequips; equipping takes an item out. Packs (added or from the creator) are packed in their own backpack as
+  far as they fit, the rest stays on the character; containers never stack by themselves. Too full only warns; Bag of Holding, Handy Haversack and Portable Hole in each other warn that both are destroyed, and it can still be done. UI `src/ui/Containers.tsx`: `Places` (Bag list), `KeepIn` and `Inside` (item card), `PutIn` (tick several).
+  Attuned items stay attuned in a container; left behind shows a reminder. Item type "Container" in the custom form; books: `container` in the item. Volume (cubic feet, pints) isn't tracked.
 
 ## Backlog / ideas raised
 

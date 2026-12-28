@@ -528,7 +528,7 @@ A magic item:
 
 | Field | Meaning |
 |---|---|
-| `kind` | `weapon`, `armor`, `shield`, `gear`, `tool`, `ammunition`, `potion`, `scroll`, `ring`, `rod`, `staff`, `wand`, `wondrous` or `other`. |
+| `kind` | `weapon`, `armor`, `shield`, `gear`, `tool`, `ammunition`, `potion`, `scroll`, `ring`, `rod`, `staff`, `wand`, `wondrous`, `container` or `other`. |
 | `group` | Optional family, such as `"holy symbols"` or `"gaming sets"`, so that starting equipment can offer "any holy symbol". |
 | `cost`, `weight` | Such as `"15 gp"`, and pounds for one item. |
 | `weapon.range` | Only for ranged and thrown weapons, such as `"80/320"`. |
@@ -540,6 +540,7 @@ A magic item:
 | `bonuses` | What it changes on the character. `to` can be `ac`, `initiative`, `speed`, `saves`, `save:dex`, `checks`, `skill:stealth`, `score:str`, `attack`, `damage`, `spell-attack`, `spell-dc`, `prof` (proficiency bonus), `hp` (max HP), `hp-level` (max HP per level), `death` (death saves), `attunement`, `spell-damage`, `passive:perception`, `medium-dex` (most DEX in medium armor), or `resist:fire`. Senses, extra speeds and critical hits: `{ "to": "sense:darkvision", "set": 60, "orMore": 30 }` (60 feet, or 30 more if you have it), `{ "to": "speed:swim", "set": "speed" }`, `{ "to": "crit", "set": 19 }`. For a fixed score, use `{ "to": "score:str", "set": 19 }`. `adv:` and `dis:` give advantage and disadvantage and need no amount: `{ "to": "adv:skill:stealth" }`, `adv:saves`, `adv:save:dex`, `adv:check:str`, `adv:initiative`, `adv:attack`. Add `"when": "against spells"` to a bonus that only counts sometimes: it stays out of the numbers and is offered on the roll card. `dice` instead of `amount` is rolled and added there (`"1d4"`, or by level); `damage` goes with an attack bonus (`"amount": -5, "damage": 10`); `uses` spends uses of the feat. `amount` words, `only` and `while` are explained in section 4. |
 | `onHit` | Extra damage on a hit: `[{ "dice": "2d6", "type": "fire", "counts": "switch", "when": "while it burns" }]`. `counts` is `always` (the default), `natural 20`, `ask` (the player ticks it on the roll card) or `switch` (stays on until switched off). Without `type` it is the weapon's own. `bonus` adds to the attack roll and the damage, `charges` is what it costs. On ammunition it goes with any weapon that shoots it, on worn items with every weapon. |
 | `contents` | For packs: a list of `{ "item": "torch", "qty": 10 }`. |
+| `container` | For things that hold other items, whatever their `kind`: `{ "holds": 60 }` in pounds, or `{ "pieces": 20 }`. Leave both out when there is no limit. `"weightless": true` means that what is inside adds no weight, and `"otherSpace": true` marks a magic bag that is destroyed when it goes into another one. The containers of the free rules, such as a Backpack, are known by their name. |
 
 ## 11. Creatures
 

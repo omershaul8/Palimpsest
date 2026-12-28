@@ -10,7 +10,7 @@ import { FormPage } from './FormPage';
 
 const KIND_LABEL: Record<ItemKind, string> = {
   weapon: 'Weapon', armor: 'Armor', shield: 'Shield', gear: 'Gear', tool: 'Tool', ammunition: 'Ammo', potion: 'Potion', scroll: 'Scroll',
-  ring: 'Ring', rod: 'Rod', staff: 'Staff', wand: 'Wand', wondrous: 'Wondrous', other: 'Other',
+  ring: 'Ring', rod: 'Rod', staff: 'Staff', wand: 'Wand', wondrous: 'Wondrous', container: 'Container', other: 'Other',
 };
 const COINS: CoinUnit[] = ['cp', 'sp', 'ep', 'gp', 'pp'];
 const isDice = (s: string) => { const e = parseDice(s); return e.terms.length > 0 || e.flat > 0; };
@@ -40,6 +40,7 @@ export function withKind(it: Item, kind: ItemKind): Item {
   if (kind === 'armor') next.armor = it.armor && it.armor.category !== 'Shield' ? it.armor : newArmor(false);
   else if (kind === 'shield') next.armor = it.armor?.category === 'Shield' ? it.armor : newArmor(true);
   else delete next.armor;
+  if (kind === 'container') next.container = it.container ?? { holds: 30 }; else delete next.container;
   return next;
 }
 
@@ -191,6 +192,17 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
           )}
           <p className="hint">Counts toward AC when equipped.</p>
         </fieldset>
+      )}
+
+      {it.kind === 'container' && !fromRules && (
+        <div className="form-sec">
+          <h4>Container</h4>
+          <div className="grid2">
+            <Field label="Holds up to (lb)"><NumInput value={it.container?.holds ?? 0} min={0} label="Holds up to, in pounds" onChange={(v) => set({ container: { ...it.container, holds: v || undefined } })} /></Field>
+          </div>
+          <Toggle checked={!!it.container?.weightless} label="What is inside adds no weight" onChange={(v) => set({ container: { ...it.container, weightless: v || undefined, otherSpace: v || undefined } })} />
+          <p className="hint">For magic bags, like a Bag of Holding. Leave 0 lb if there is no limit.</p>
+        </div>
       )}
 
       <div className="form-sec">

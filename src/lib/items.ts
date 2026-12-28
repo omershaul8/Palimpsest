@@ -1,5 +1,6 @@
 import { defenseTargets, isDefenseTarget } from './defenses';
 import { newId } from './character';
+import { allIn, canKeep, containerInfo, fillOf, itemsIn, packBox, stacks } from './containers';
 import { ABILITIES, fitHp, MOVES, SCALES, SENSES, SKILLS, weaponKey, WORN } from './rules';
 import type { Srd } from './srd';
 import type { Ability, Attack, Character, CoinUnit, Item, ItemKind, ItemModifier, OnHit } from './types';
@@ -131,8 +132,8 @@ export function syncItemAttack(c: Character, itemId: string): Character {
 
 /** Add an item (merging into an existing stack of the same rules item) and its attack. */
 export function addItem(c: Character, item: Omit<Item, 'id'> & { id?: string }): Character {
-  const same = !item.weapon && !item.armor && item.srdId
-    ? c.items.find((i) => i.srdId === item.srdId && (i.magicBonus ?? 0) === (item.magicBonus ?? 0) && (i.baseId ?? '') === (item.baseId ?? '') && (!item.rarity || item.rarity === 'mundane' || (i.name === item.name && !item.charges && !item.requiresAttunement)))
+  const same = !item.weapon && !item.armor && item.srdId && !containerInfo(c.edition, item)
+    ? c.items.find((i) => i.srdId === item.srdId && (i.inside ?? '') === (item.inside ?? '') && (i.magicBonus ?? 0) === (item.magicBonus ?? 0) && (i.baseId ?? '') === (item.baseId ?? '') && (!item.rarity || item.rarity === 'mundane' || (i.name === item.name && !item.charges && !item.requiresAttunement)))
     : undefined;
   if (same) return { ...c, items: c.items.map((i) => (i === same ? { ...i, qty: i.qty + item.qty } : i)) };
   const full: Item = { ...item, id: item.id ?? newId() };
@@ -144,8 +145,36 @@ export function updateItem(c: Character, item: Item): Character {
 }
 
 export function removeItem(c: Character, itemId: string): Character {
-  return syncItemAttack({ ...c, items: c.items.filter((i) => i.id !== itemId) }, itemId);
+  const gone = c.items.find((i) => i.id === itemId);
+  // What was in a container stays where the container was.
+  const items = c.items.filter((i) => i !== gone).map((i) => (i.inside === itemId ? { ...i, inside: gone?.inside } : i));
+  return syncItemAttack({ ...c, items }, itemId);
 }
+
+/**
+ * Keep an item, or some of a stack, in a container (null = on the character). It isn't equipped any more in there. It joins
+ * a stack of the same things that is already in that place.
+ */
+export function moveItem(c: Character, itemId: string, boxId: string | null, count?: number): Character {
+  const it = c.items.find((i) => i.id === itemId);
+  const box = boxId ? c.items.find((i) => i.id === boxId) : undefined;
+  if (!it || (boxId && (!box || !canKeep(c, it, box))) || (it.inside ?? null) === boxId) return c;
+  const isBox = !!containerInfo(c.edition, it);
+  const some = count !== undefined && count < it.qty && !(isBox && itemsIn(c, it).length);
+  if (some && count! < 1) return c;
+  // Part of an equipped or attuned stack: that part is put away, the rest stays as it is.
+  const moved: Item = { ...it, ...(some ? { id: newId(), qty: count!, attuned: false } : {}), equipped: boxId ? false : it.equipped, inside: boxId ?? undefined };
+  const twin = isBox ? undefined : c.items.find((i) => i.id !== it.id && (i.inside ?? null) === boxId && stacks(i, moved));
+  if (twin) moved.qty += twin.qty;
+  const items = c.items.flatMap((i) => (i === twin ? [] : i !== it ? [i] : some ? [{ ...it, qty: it.qty - count! }, moved] : [moved]));
+  let out: Character = { ...c, items };
+  if (twin) out = syncItemAttack(out, twin.id);
+  if (some) out = syncItemAttack(out, moved.id);
+  return fitHp(out);
+}
+
+/** Attuned items in a container (or the container itself), for the reminder when it is left behind. */
+export const attunedIn = (c: Character, box: Item): Item[] => [box, ...allIn(c, box)].filter((i) => i.attuned);
 
 /** Use charges (negative to regain); clamped to 0..max. */
 export function useCharges(item: Item, n = 1): Item {
@@ -177,10 +206,21 @@ export function catalog(srd: Srd): CatalogEntry[] {
   }).sort((x, y) => x.name.localeCompare(y.name));
 }
 
-/** Add a rules item; a pack adds what is inside it. */
+/** Add a rules item; a pack adds what is inside it, packed in its own backpack or chest as far as it fits. */
 export function addSrdItem(c: Character, srd: Srd, srdId: string, qty = 1, pick?: ItemPick): Character {
   const pack = srd.gear.find((g) => g.id === srdId && g.contents.length);
-  if (pack) return pack.contents.reduce((acc, p) => addSrdItem(acc, srd, p.id, p.qty * qty), c);
+  if (pack) {
+    const parts = pack.contents.map((p) => { const it = srd.gear.find((g) => g.id === p.id)?.contents.length ? null : srdItem(srd, p.id, p.qty * qty); return { p, it: it && { ...it, id: newId() } }; });
+    const box = packBox(c.edition, parts.flatMap((x) => x.it ?? []));
+    let out = box ? addItem(c, box) : c;
+    for (const { p, it } of parts) {
+      if (it === box && box) continue;
+      if (!it) { out = addSrdItem(out, srd, p.id, p.qty * qty); continue; }
+      const packed = box && addItem(out, { ...it, inside: box.id });
+      out = packed && !fillOf(packed, box).full ? packed : addItem(out, it);
+    }
+    return out;
+  }
   const item = srdItem(srd, srdId, qty, pick);
   return item ? addItem(c, item) : c;
 }
@@ -285,6 +325,7 @@ const EQUIP_KINDS = new Set<string>(['weapon', 'armor', 'shield', 'ring', 'rod',
  */
 export function canEquip(it: Item): boolean {
   if (it.equipped || !it.kind) return true;
+  if (containerInfo('2024', it) && !it.requiresAttunement && !it.modifiers?.length) return false;
   if (it.weapon || it.armor || it.requiresAttunement || (it.modifiers?.length ?? 0) > 0) return true;
   return EQUIP_KINDS.has(it.kind);
 }

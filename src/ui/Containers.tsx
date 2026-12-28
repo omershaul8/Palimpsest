@@ -1,0 +1,171 @@
+import { useState, type ReactNode } from 'react';
+import { attunedIn, itemTitle, moveItem } from '../lib/items';
+import { canKeep, clash, containerInfo, containersOf, fillOf, fillText, holderOf, isAway, itemsIn, weightIn } from '../lib/containers';
+import type { Character, Item } from '../lib/types';
+import { Check, NumInput } from './fields';
+import { scrimClose } from './outside';
+import { useBack } from './back';
+
+/** How full a container is, as a bar; nothing when it has no limit. */
+export function FillBar({ c, box }: { c: Character; box: Item }) {
+  const f = fillOf(c, box);
+  if (!f.max) return null;
+  return <div className={`fill${f.full ? ' over' : ''}${isAway(c, box) ? ' away' : ''}`} aria-hidden><i style={{ width: `${Math.min(100, (100 * f.used) / f.max)}%` }} /></div>;
+}
+
+const full = (c: Character, box: Item): string | null => {
+  const f = fillOf(c, box);
+  return f.full ? `Too full by ${Math.round((f.used - f.max) * 100) / 100}${f.unit === 'lb' ? ' lb' : ''}` : null;
+};
+
+const clashText = ([a, b]: [string, string]) => `By the rules, putting ${a === b ? `one ${a} into another` : `the ${a} into the ${b}`} destroys both.`;
+
+/**
+ * The Bag's list: what the character has on them, then a heading for every container with its contents under it.
+ * `row` draws one item. Without containers it is a plain list.
+ */
+export function Places(props: { c: Character; row: (it: Item) => ReactNode; onFold: (id: string) => void; onOpen: (id: string) => void; onPut: (id: string) => void }) {
+  const { c, row } = props;
+  const isBox = (i: Item) => !!containerInfo(c.edition, i);
+  const loose = itemsIn(c, null).filter((i) => !isBox(i));
+  if (!containersOf(c).length) return <>{loose.map(row)}</>;
+
+  const boxes = (list: Item[]) => list.filter(isBox).map((box) => {
+    const inside = itemsIn(c, box), info = containerInfo(c.edition, box)!, f = fillOf(c, box), over = full(c, box);
+    return (
+      <div key={box.id} className="box">
+        <button type="button" className="box-head" aria-expanded={!box.folded} onClick={() => props.onFold(box.id)}>
+          <span className="box-name">{itemTitle(box)}{box.qty !== 1 && <small> ×{box.qty}</small>}{'\u00a0'}<i aria-hidden>{box.folded ? '▸' : '▾'}</i></span>
+          {box.away && <span className="away-tag">left behind</span>}
+          <span className={f.full ? 'box-fill warn' : 'box-fill'}>{inside.length || f.max ? fillText(f) : 'empty'}</span>
+        </button>
+        <FillBar c={c} box={box} />
+        {over && <p className="warn box-note">{over}</p>}
+        {!box.folded && (
+          <>
+            <p className="box-links">
+              <button type="button" className="link" onClick={() => props.onPut(box.id)}>Put things in</button>
+              <button type="button" className="link" onClick={() => props.onOpen(box.id)} aria-label={`Open the card of ${box.name}`}>Its card</button>
+              {info.weightless && <span>weighs {box.qty * box.weight} lb, whatever is inside</span>}
+            </p>
+            {inside.length > 0 && <div className="box-in">{inside.filter((i) => !isBox(i)).map(row)}{boxes(inside)}</div>}
+          </>
+        )}
+      </div>
+    );
+  });
+
+  return (
+    <>
+      <div className="box-head on-me"><span className="box-name">On me</span><span className="box-fill">{Math.round(loose.reduce((n, i) => n + i.qty * i.weight, 0) * 100) / 100} lb</span></div>
+      {loose.length ? loose.map(row) : <p className="hint">Nothing outside a container.</p>}
+      {boxes(itemsIn(c, null))}
+    </>
+  );
+}
+
+/** On an item's card: which container it is kept in. A stack asks how many to move. */
+export function KeepIn({ c, item, onMove }: { c: Character; item: Item; onMove: (next: Character) => void }) {
+  const [to, setTo] = useState<{ box: string | null; n: number } | null>(null);
+  const here = holderOf(c, item)?.id ?? null;
+  const boxes = containersOf(c).filter((b) => canKeep(c, item, b));
+  if (!boxes.length && !here) return null;
+  const whole = item.qty < 2 || (!!containerInfo(c.edition, item) && itemsIn(c, item).length > 0);
+  const target = to?.box ? c.items.find((i) => i.id === to.box) : undefined;
+  const bad = target && clash(c, item, target);
+  const move = (box: string | null, n: number) => { onMove(moveItem(c, item.id, box, n)); setTo(null); };
+  const pick = (box: string | null) => {
+    if (box === here) return setTo(null);
+    const b = c.items.find((i) => i.id === box);
+    if (whole && !(b && clash(c, item, b))) move(box, item.qty); else setTo({ box, n: item.qty });
+  };
+  const chip = (id: string | null, name: string) => (
+    <button key={id ?? 'me'} type="button" className={(to ? to.box : here) === id ? 'chip on' : 'chip'} aria-pressed={(to ? to.box : here) === id} onClick={() => pick(id)}>{name}</button>
+  );
+  const at = to ? null : c.items.find((i) => i.id === here);
+  return (
+    <div className="keep-in" role="group" aria-label="Keep in">
+      <span className="small muted">Keep in</span>
+      <div className="row wrap filter-chips">{chip(null, 'On me')}{boxes.map((b) => chip(b.id, itemTitle(b)))}</div>
+      {at && <small className={fillOf(c, at).full ? 'warn' : 'muted'}>{at.name}: {fillText(fillOf(c, at))}{full(c, at) ? `. ${full(c, at)}` : ''}</small>}
+      {bad && <p className="warn">{clashText(bad)}</p>}
+      {to && (
+        <div className="row wrap keep-go">
+          {!whole && <label className="small">How many <NumInput value={to.n} min={1} max={item.qty} width={48} label="How many to move" onChange={(n) => setTo({ ...to, n: Math.floor(n) })} /> of {item.qty}</label>}
+          <button type="button" className="ghost" onClick={() => setTo(null)}>Cancel</button>
+          <button type="button" className={bad ? 'danger' : 'primary'} onClick={() => move(to.box, to.n)}>{bad ? 'Move anyway' : 'Move'}</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** On a container's card: what is in it, and whether it is with the character. */
+export function Inside({ c, box, onMove, onPut, onAway }: { c: Character; box: Item; onMove: (next: Character) => void; onPut: () => void; onAway: (away: boolean) => void }) {
+  const inside = itemsIn(c, box), over = full(c, box);
+  const bound = isAway(c, box) ? attunedIn(c, box) : [];
+  return (
+    <div className="inside-box">
+      <div className="box-head"><span className="box-name">Inside</span><span className={over ? 'box-fill warn' : 'box-fill'}>{fillText(fillOf(c, box))}</span></div>
+      <FillBar c={c} box={box} />
+      {over && <p className="warn box-note">{over}</p>}
+      {inside.length === 0 && <p className="hint">Empty.</p>}
+      {inside.map((i) => (
+        <div key={i.id} className="row in-row">
+          <span className="grow">{itemTitle(i)}{i.qty !== 1 && <span className="muted"> ×{i.qty}</span>}{containerInfo(c.edition, i) && itemsIn(c, i).length > 0 && <small className="muted"> with {weightIn(c, i)} lb inside</small>}</span>
+          <button type="button" className="link" onClick={() => onMove(moveItem(c, i.id, box.inside ?? null))} aria-label={`Take out ${i.name}`}>Take out</button>
+        </div>
+      ))}
+      <div className="row wrap">
+        <button type="button" className="ghost accent" onClick={onPut}>Put things in</button>
+        <span className="grow" />
+        <span className="row filter-chips" role="group" aria-label="Where it is">
+          <button type="button" className={box.away ? 'chip' : 'chip on'} aria-pressed={!box.away} onClick={() => onAway(false)}>With me</button>
+          <button type="button" className={box.away ? 'chip on' : 'chip'} aria-pressed={!!box.away} onClick={() => onAway(true)}>Left behind</button>
+        </span>
+      </div>
+      {box.away && <p className="hint">Not carried: it and everything in it add no weight.</p>}
+      {bound.length > 0 && <p className="hint">{bound.map((i) => i.name).join(', ')}: still attuned. That ends after 24 hours more than 100 feet away; untick Attuned on its card then.</p>}
+    </div>
+  );
+}
+
+/** Tick everything that should go into a container, from anywhere in the bag. */
+export function PutIn({ c, box, onDone, onClose }: { c: Character; box: Item; onDone: (next: Character) => void; onClose: () => void }) {
+  const [picked, setPicked] = useState<Record<string, number>>({});
+  useBack(onClose);
+  const list = c.items.filter((i) => canKeep(c, i, box) && holderOf(c, i)?.id !== box.id);
+  // One after the other, so stacks join and a container takes its contents along.
+  const next = list.reduce((acc, i) => (picked[i.id] ? moveItem(acc, i.id, box.id, picked[i.id]) : acc), c);
+  const n = Object.keys(picked).length;
+  const bad = list.filter((i) => picked[i.id]).map((i) => clash(c, i, box)).find(Boolean);
+  const f = fillOf(next, box);
+  return (
+    <div className="overlay over-sheet" {...scrimClose(onClose)}>
+      <div className="item-card put-in" role="dialog" aria-modal="true" aria-label={`Put things in ${box.name}`}>
+        <header className="row">
+          <h3 className="grow item-title">Into the {itemTitle(box)}</h3>
+          <button type="button" className="mini" onClick={onClose} aria-label="Close">×</button>
+        </header>
+        <div className="put-list">
+          {list.length === 0 && <p className="hint">There is nothing else in your bag.</p>}
+          {list.map((i) => (
+            <div key={i.id} className="row put-row">
+              <Check label={itemTitle(i)} checked={!!picked[i.id]} onChange={(v) => setPicked((p) => { const { [i.id]: _, ...rest } = p; return v ? { ...rest, [i.id]: Math.max(1, i.qty) } : rest; })} />
+              <small className="muted grow">{i.equipped ? 'equipped' : holderOf(c, i)?.name ?? 'on me'}</small>
+              {i.qty > 1 && (picked[i.id] && !(containerInfo(c.edition, i) && itemsIn(c, i).length)
+                ? <label className="small"><NumInput value={picked[i.id]} min={1} max={i.qty} width={44} label={`How many of ${i.name}`} onChange={(v) => setPicked((p) => ({ ...p, [i.id]: Math.floor(v) }))} /> of {i.qty}</label>
+                : <span className="muted small">×{i.qty}</span>)}
+            </div>
+          ))}
+        </div>
+        {bad && <p className="warn box-note">{clashText(bad)}</p>}
+        <FillBar c={next} box={box} />
+        <div className="row item-add">
+          <span className={f.full ? 'warn grow' : 'muted grow'}>{fillText(f)}{f.full && <small> · too full</small>}</span>
+          <button type="button" className={bad ? 'danger' : 'primary'} disabled={!n} onClick={() => onDone(next)}>{!n ? 'Tick some' : bad ? 'Move anyway' : `Put ${n} in`}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
