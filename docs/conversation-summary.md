@@ -577,6 +577,10 @@ artifact build, Pages workflow, version = commit count).
   missing from it: **a new field in the format needs an example in `src/data/template-book.json`**. Other tests play its classes to level 20 and add and remove all its feats. Found on the way and fixed: spells for one kind of land never arrived in a circle from a book (`isLandPick`), and
   armor and tools a species gives were listed under Weapons (`trainingKind`; older sheets are put right on load by `sortTraining`). The guide now explains `instead` on bonuses.
 - v1.198: Temp sits next to Damage and Heal in the HP menu, in blue (Omer: "the temp should move"; it was between the digits), for characters and followers. The delete key is twice as wide in its place.
+- v1.199: fixes from a code scan (Omer: /impeccable "scan the code", then "Yes" to 1, 2 and 3; before/after pictures in project files `ui-audit/code-scan/`). Turning Pages: the level numbers in Add spell share the whole width (`.level-chips`), each 26 px wide to a tap (was 12).
+  "Your action is used this turn" is red in Midnight too, and STR/DEX… on Level up's ability step have their small size: both used color or font names that don't exist (`--rose`, `--body`). **Pop-ups and the keyboard:** `src/ui/focus.ts` watches for anything with `role="dialog"`: it takes the focus when it
+  opens (the pop-up itself, so the phone's keyboard stays down), keeps Tab inside, and gives the focus back to its opener. **A new pop-up needs `role="dialog"`**, nothing else. Also a hidden main heading per page, a few darker labels, and a visible focus mark on the ☜ ☞ hands. Left as is: test tools with
+  known holes (vite, vitest; not part of the app), updating them is a separate step.
 
 ## Backlog / ideas raised
 

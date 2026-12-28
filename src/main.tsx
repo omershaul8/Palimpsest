@@ -8,6 +8,7 @@ import { savedText } from './lib/storage';
 import './styles.css';
 import './pages.css';
 import { applyAppLook } from './ui/appLook';
+import { setUpFocus } from './ui/focus';
 import { setUpInstall } from './ui/install';
 
 /* The visible screen height. On phones 100vh is the height with the address bar hidden, so a short page
@@ -18,6 +19,7 @@ window.addEventListener('resize', setAppHeight);
 window.visualViewport?.addEventListener('resize', setAppHeight);
 applyAppLook();
 setUpInstall();
+setUpFocus();
 
 // Imported books come first, so characters made with them open with their rules in place.
 void loadLibrary().then(() => createRoot(document.getElementById('root')!).render(

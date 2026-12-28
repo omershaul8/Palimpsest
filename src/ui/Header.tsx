@@ -231,7 +231,6 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
   const [check, setCheck] = useState<{ dc: number; spell: string; damage: number; ended?: boolean } | null>(null);
   const n = Number(amount);
   const ready = amount !== '' && n > 0;
-  const sheet = useRef<HTMLDivElement>(null);
   /** A reaction that rolled to lower the damage: what it did, while the rest waits for the Damage button. */
   const [rolled, setRolled] = useState<string | null>(null);
   const cuts = damageCuts(c);
@@ -257,7 +256,6 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
 
   useBack(onClose);
   useEffect(() => {
-    sheet.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (/^[0-9]$/.test(e.key)) setAmount((a) => pressKey(a, e.key as PadKey));
       else if (e.key === 'Backspace') setAmount((a) => pressKey(a, 'back'));
@@ -271,7 +269,7 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
 
   return (
     <div className="scrim hp-scrim" onClick={onClose}>
-      <div className="pad hp-pad" role="dialog" aria-label="Change hit points" tabIndex={-1} ref={sheet} onClick={(e) => e.stopPropagation()}>
+      <div className="pad hp-pad" role="dialog" aria-label="Change hit points" onClick={(e) => e.stopPropagation()}>
         <div className="grab" />
         <p className="pad-now">
           {c.hp.current} / {maxHp(c)} HP · Temp {c.hp.temp}

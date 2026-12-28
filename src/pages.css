@@ -11,7 +11,7 @@
   --ink: #2b1a0c;
   --muted: #5c4229;
   --accent: #8e1b12;
-  --accent-line: #a8281c;
+  --accent-line: #951f16;
   --accent-ink: #f6e8c8;
   --accent-soft: rgb(142 27 18 / .08);
   --gold: #704607;
@@ -305,7 +305,7 @@
 :root[data-look='pages'] .count, :root[data-look='pages'] .wiz-foot { font-variant-numeric: lining-nums; }
 
 /* Coin labels readable on parchment */
-:root[data-look='pages'] :is(.coin-tile, .coin-in).cp :is(span, small) { color: #9a4a12; }
+:root[data-look='pages'] :is(.coin-tile, .coin-in).cp :is(span, small) { color: #7a380a; }
 :root[data-look='pages'] :is(.coin-tile, .coin-in).sp :is(span, small) { color: #4d5460; }
 :root[data-look='pages'] :is(.coin-tile, .coin-in).ep :is(span, small) { color: #2f5d86; }
 :root[data-look='pages'] :is(.coin-tile, .coin-in).gp :is(span, small) { color: var(--gold); }
@@ -612,7 +612,7 @@
 :root[data-look='pages'] .note-open small { font: italic 14px var(--text); }
 :root[data-look='pages'] .note-prev { font: italic 15px var(--text); color: rgb(var(--line-rgb) / .7); }
 :root[data-look='pages'] .note-cat { border: 0; padding: 0; border-radius: 0; background: none; font: 400 15px var(--round); color: var(--accent); letter-spacing: .03em; }
-:root[data-look='pages'] .note-card .note-cat { font-size: 13px; color: rgb(var(--accent-rgb) / .8); }
+:root[data-look='pages'] .note-card .note-cat { font-size: 13px; }
 :root[data-look='pages'] .note-head { margin-top: 10px; }
 :root[data-look='pages'] .note-head .mini { font: 400 22px var(--text); color: var(--accent); border: 0; background: none; min-width: 36px; min-height: 32px; }
 :root[data-look='pages'] .quest-tick { position: relative; width: 20px; height: 20px; border: 1.5px solid rgb(var(--line-rgb) / .7); border-radius: 3px 5px 4px 3px; background: transparent; }
@@ -629,7 +629,7 @@
 :root[data-look='pages'] .note-editor .note-text:focus { box-shadow: none; background: repeating-linear-gradient(transparent 0 27px, rgb(var(--accent-rgb) / .3) 27px 28px); }
 :root[data-look='pages'] .feat-source { font: 400 16px var(--round); letter-spacing: .03em; text-transform: none; color: var(--accent); border-bottom: 1px solid rgb(var(--accent-rgb) / .3); padding-bottom: 2px; }
 :root[data-look='pages'] .feature .feat-name b { font: 400 19px var(--text); }
-:root[data-look='pages'] .feat-caret { color: rgb(var(--accent-rgb) / .7); }
+:root[data-look='pages'] .feat-caret { color: var(--accent); }
 :root[data-look='pages'] .allies-empty .paws { fill: var(--ink); opacity: .55; filter: url(#ink-rough); }
 :root[data-look='pages'] .allies-empty-title { font: italic 22px var(--text); color: var(--ink); }
 :root[data-look='pages'] .allies-empty-add { font: 400 18px var(--round); color: var(--accent); background: transparent; border: 1.5px solid rgb(var(--accent-rgb) / .6); border-radius: 12px 9px 11px 10px; }
@@ -974,3 +974,12 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 :root[data-look='pages'] .icon-pick button.on, :root[data-look='pages'] .icon-pick button.on:is(:hover, :focus, :active) { --box-ink: var(--accent); --box-wash: rgb(163 38 26 / .4); background: none; box-shadow: none; }
 :root[data-look='pages'] .icon-pick button.on > span { color: var(--accent); }
 :root[data-look='pages'] .icon-pick button.on::before { content: ''; position: absolute; inset: 1px; border: 1.7px solid var(--accent); border-radius: 9px 7px 10px 6px; filter: url(#ink-rough); pointer-events: none; }
+
+/* Add spell: the level numbers share the whole width, so each is wide enough to hit (v1.199). */
+:root[data-look='pages'] .level-chips { flex-wrap: nowrap; gap: 0; }
+:root[data-look='pages'] .level-chips .chip { --tap: -9px 0; }
+:root[data-look='pages'] .level-chips .chip:not(.num) { margin-right: 10px; }
+:root[data-look='pages'] .level-chips .num { flex: 1 1 0; min-width: 0; text-align: center; font-size: 21px; }
+
+/* The hands and the page number show where the keyboard is, like every other button. */
+:root[data-look='pages'] .page-turner :is(.turn, .folio):focus-visible { outline: 1.5px dashed rgb(var(--accent-rgb) / .7); outline-offset: 2px; }

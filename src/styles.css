@@ -337,6 +337,8 @@ input.item-title { color: var(--ink); }
 .search-note .hint { margin: 0; }
 input.search { width: 100%; padding: 10px 12px; border-radius: 14px; background: var(--chip); border-color: var(--line-strong); }
 .filter-chips { gap: 6px; }
+/* A pop-up takes the focus when it opens (ui/focus.ts); the ring is for the controls in it. */
+[role='dialog']:focus { outline: none; }
 .catalog { list-style: none; margin: 0; padding: 4px 12px; overflow: auto; flex: 1 1 auto; min-height: 120px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
 .catalog li { border-bottom: 1px solid var(--line); }
 .catalog li:last-child { border-bottom: 0; }
@@ -503,7 +505,7 @@ button.small-btn { padding: 4px 10px; font-size: 13px; border-radius: 10px; }
 .plus { color: var(--accent-line); font-weight: 700; }
 .lv-scores { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
 .lv-scores button { border-radius: 12px; padding: 6px 0; display: flex; flex-direction: column; align-items: center; background: var(--chip); border: 1px solid var(--line); }
-.lv-scores small { font: 700 12px var(--body, inherit); color: var(--muted); }
+.lv-scores small { font-size: 12px; font-weight: 700; line-height: normal; color: var(--muted); }
 .lv-scores b { font: 700 18px var(--round); }
 .lv-scores button.up { border-color: var(--accent); }
 .lv-scores button.up b { color: var(--accent-line); }
@@ -748,7 +750,7 @@ html, body { touch-action: pan-x pan-y; }
 .att-slots b { color: var(--gold, #facc15); }
 .att-boxes { display: inline-flex; gap: 5px; }
 .att-boxes i { display: inline-grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid var(--line-strong); border-radius: 4px; font-style: normal; font-size: 12px; color: var(--gold, #facc15); }
-.att-slots.over .att-left { color: var(--rose, #f43f5e); }
+.att-slots.over .att-left { color: var(--bad); }
 .att-mark { font-size: 12px; color: var(--gold, #facc15); margin-right: 6px; }
 
 /* v1.65: read-only spellcasting values on rules-made characters */
@@ -760,16 +762,16 @@ html, body { touch-action: pan-x pan-y; }
 .defenses .def-group:first-child h4 { margin-top: 2px; }
 .def-chips { display: flex; flex-wrap: wrap; gap: 6px 8px; }
 .def-chip { border: 1.5px solid var(--line-strong); border-radius: 14px; padding: 3px 10px; font-size: 15px; background: none; color: inherit; min-height: 0; }
-.def-chip sup { color: var(--rose, #f43f5e); font-size: 12px; margin-left: 2px; }
+.def-chip sup { color: var(--bad); font-size: 12px; margin-left: 2px; }
 .def-chip.sometimes { opacity: .62; }
 .def-none { font-style: italic; color: var(--muted); font-size: 14px; }
 .def-notes { margin: 12px 0 6px; padding-left: 20px; font-size: 13px; color: var(--muted); }
-.def-notes li::marker { color: var(--rose, #f43f5e); }
+.def-notes li::marker { color: var(--bad); }
 .def-add-btn { margin-top: 4px; }
 .def-add { gap: 8px; margin-top: 6px; }
 .def-add input { flex: 1 1 140px; min-width: 0; }
 .def-pop { display: flex; flex-direction: column; gap: 3px; max-width: 240px; }
-.def-pop b { color: var(--rose, #f43f5e); }
+.def-pop b { color: var(--bad); }
 .def-pop .link { align-self: flex-start; margin-top: 4px; }
 .chip.add.cond-done { font-weight: 600; }
 
@@ -1384,7 +1386,8 @@ button.both-hands { font: inherit; color: var(--accent-line); min-height: 0; --t
 .spent-pop { display: grid; gap: 8px; max-width: 250px; }
 .spent-pop p { margin: 0; }
 .spent-pop button { min-height: 40px; }
-.spent-line { font-size: 14px; color: var(--rose); }
+.spent-line { font-size: 14px; }
+.spent-line > .grow { color: var(--bad-ink); }
 
 /* v1.183: reactions in the HP pad */
 .pad-react.psi-row { padding: 2px 0 8px; border-top: 0; gap: 10px; }
