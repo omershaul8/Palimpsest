@@ -82,14 +82,24 @@ const either = (want: string, ...of: Check[]): Check => (v, at, out) => {
   else fail(out, at, want, v);
 };
 type Fields = Record<string, Check | [Check]>;
+/** The fields each form of the format has met in entries without mistakes, so a test can tell that the template shows them all. */
+const MET = new Map<string, Set<string>>();
+export const unmetFields = (): string[] => [...MET].flatMap(([form, met]) => { const left = form.split(' ').filter((k) => !met.has(k)); return left.length ? [`${form}: ${left.join(', ')}`] : []; });
 /** Fields in [brackets] are optional. Unknown fields are pointed out: they are usually typing mistakes. */
-const obj = (fields: Fields): Check => (v, at, out) => {
-  if (!isObj(v)) return fail(out, at || 'The entry', 'an object { … }', v);
-  const path = (k: string) => (at ? `${at}: ${k}` : k);
-  for (const [k, c] of Object.entries(fields)) {
-    if (Array.isArray(c)) { if (v[k] !== undefined && v[k] !== null) c[0](v[k], path(k), out); } else c(v[k], path(k), out);
-  }
-  for (const k of Object.keys(v)) if (!Object.prototype.hasOwnProperty.call(fields, k)) out.notes.push(`“${path(k)}” isn’t a field the app knows, so it does nothing.`);
+const obj = (fields: Fields): Check => {
+  const form = Object.keys(fields).join(' ');
+  const met = MET.get(form) ?? new Set<string>();
+  MET.set(form, met);
+  return (v, at, out) => {
+    if (!isObj(v)) return fail(out, at || 'The entry', 'an object { … }', v);
+    const before = out.errors.length + out.notes.length;
+    const path = (k: string) => (at ? `${at}: ${k}` : k);
+    for (const [k, c] of Object.entries(fields)) {
+      if (Array.isArray(c)) { if (v[k] !== undefined && v[k] !== null) c[0](v[k], path(k), out); } else c(v[k], path(k), out);
+    }
+    for (const k of Object.keys(v)) if (!Object.prototype.hasOwnProperty.call(fields, k)) out.notes.push(`“${path(k)}” isn’t a field the app knows, so it does nothing.`);
+    if (out.errors.length + out.notes.length === before) for (const k of Object.keys(v)) met.add(k);
+  };
 };
 const map = (keys: (k: string) => boolean, want: string, of: Check): Check => (v, at, out) => {
   if (!isObj(v)) return fail(out, at, want, v);

@@ -1,7 +1,22 @@
 {
   "format": "palimpsest-data",
   "version": 1,
-  "sources": [{"id": "TIDE", "name": "Tidewrack Coast", "rules": "2024", "publisher": "Example book"}],
+  "sources": [
+    {
+      "id": "TIDE",
+      "name": "Tidewrack Coast",
+      "rules": "2024",
+      "publisher": "Example book",
+      "license": "Made up for this template. Use it any way you like."
+    },
+    {
+      "id": "TIDE 2014",
+      "name": "Tidewrack Coast (2014 rules)",
+      "rules": "2014",
+      "publisher": "Example book"
+    }
+  ],
+  "credits": ["Tidewrack Coast is a made-up book, written as an example of Palimpsest's book format."],
   "classes": [
     {
       "id": "tidecaller",
@@ -49,6 +64,135 @@
         {"level": 7, "name": "Salt in the Blood", "text": "Cold water no longer harms you.", "gives": {"resistances": ["cold"]}},
         {"level": 20, "name": "Spring Tide", "text": "When you roll Initiative and have no uses of Undertow left, you regain them all."}
       ]
+    },
+    {
+      "id": "harbor-guard",
+      "name": "Harbor Guard",
+      "source": "TIDE",
+      "page": 7,
+      "text": "Harbor guards keep the docks at night. They know every rope, every knife and every excuse.",
+      "hitDie": 10,
+      "primaryAbility": ["str", "dex"],
+      "saves": ["str", "con"],
+      "skills": {"choose": 2, "from": ["athletics", "insight", "intimidation", "investigation", "perception"], "label": "Two skills of the watch"},
+      "armor": ["light", "medium", "shields"],
+      "weapons": ["simple", "martial"],
+      "tools": ["Vehicles (Water)"],
+      "equipment": [
+        [
+          {"items": [{"item": "kelp-hauberk"}, {"item": "reef-shield"}], "pick": {"label": "one martial weapon", "choose": 1, "from": "martial weapons"}, "gold": 10},
+          {"gold": 120}
+        ]
+      ],
+      "multiclass": {"requiresAny": {"str": 13, "dex": 13}, "gains": ["light", "medium", "shields", "martial"], "skills": {"choose": 1, "from": ["insight", "perception"]}},
+      "weaponMasteries": [2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+      "gives": {"languages": ["Primordial"]},
+      "subclassLevel": 3,
+      "abilityIncreaseLevels": [4, 8, 12, 16],
+      "epicBoonLevel": 19,
+      "features": [
+        {"level": 1, "name": "Fighting Style", "text": "You gain a Fighting Style feat.", "choose": {"count": 1, "feats": "fighting-style", "label": "Fighting Style"}},
+        {"level": 1, "name": "Harbor Whistle", "text": "You blow a whistle that every guard within a mile hears.", "uses": {"max": "unlimited", "recharge": "long rest"}},
+        {
+          "level": 2,
+          "name": "Home Port",
+          "text": "You name the port you grew up in. You have Advantage on checks to find your way there.",
+          "choose": {"count": 1, "write": "Your home port"}
+        },
+        {
+          "level": 2,
+          "name": "Brace",
+          "text": "When an attack hits you, you can use your reaction to brace against it.",
+          "uses": {"max": {"2": 1, "9": 2}, "recharge": "short rest"},
+          "gives": {"lessDamage": [{"dice": "1d10", "reaction": true, "when": "when an attack hits you", "uses": 1}]}
+        },
+        {"level": 5, "name": "Extra Attack", "text": "You can attack twice instead of once whenever you take the Attack action on your turn."},
+        {
+          "level": 6,
+          "name": "Night Watch",
+          "text": "The long nights left their mark on you. Choose one.",
+          "choose": {
+            "count": 1,
+            "from": [
+              {
+                "name": "Sharp Eyes",
+                "text": "You learn to read a face in the dark.",
+                "gives": {"skills": {"choose": 1, "from": ["insight", "investigation", "perception"], "label": "Sharp Eyes: one skill"}}
+              },
+              {"name": "Hard Hands", "text": "One score increases by 1.", "abilityIncrease": {"choose": 1, "from": ["str", "con"]}},
+              {"name": "Lamp Oil", "text": "You throw burning oil at a creature within 20 feet.", "uses": {"max": 1, "recharge": "dawn"}}
+            ]
+          }
+        },
+        {"level": 7, "name": "Weathered", "text": "Storms no longer frighten you.", "gives": {"immunities": ["Frightened"]}},
+        {
+          "level": 13,
+          "name": "Dockside Fury",
+          "text": "Once you are angry, blades hardly slow you down.",
+          "gives": {"when": "while furious", "resistances": {"types": ["slashing", "piercing"], "when": "while furious"}, "bonuses": [{"to": "damage", "amount": 2}]}
+        }
+      ]
+    },
+    {
+      "id": "chartmaker",
+      "name": "Chartmaker",
+      "source": "TIDE 2014",
+      "page": 4,
+      "hitDie": 6,
+      "primaryAbility": ["int"],
+      "saves": ["int", "wis"],
+      "skills": {"choose": 2, "from": ["arcana", "history", "investigation", "nature", "survival"]},
+      "armor": ["light"],
+      "weapons": ["simple"],
+      "tools": ["Cartographer's Tools", "Navigator's Tools"],
+      "equipment": [
+        [{"items": [{"item": "quarterstaff"}]}, {"items": [{"item": "dagger", "qty": 2}]}],
+        [{"items": [{"item": "scholars-pack"}]}, {"items": [{"item": "explorers-pack"}]}],
+        [
+          {
+            "items": [{"item": "leather-armor"}, {"item": "spellbook"}],
+            "pick": [{"label": "any simple weapon", "choose": 1, "from": "simple weapons"}, {"label": "one lamp", "choose": 1, "from": ["lamp", "lantern-hooded"]}]
+          }
+        ]
+      ],
+      "multiclass": {"requires": {"int": 13}, "gains": ["light"]},
+      "spellcasting": {
+        "ability": "int",
+        "slotTable": [
+          [2],
+          [2],
+          [3],
+          [3],
+          [4, 2],
+          [4, 2],
+          [4, 3],
+          [4, 3],
+          [4, 3, 2],
+          [4, 3, 2],
+          [4, 3, 3],
+          [4, 3, 3],
+          [4, 3, 3, 1],
+          [4, 3, 3, 1],
+          [4, 3, 3, 2],
+          [4, 3, 3, 2],
+          [4, 3, 3, 3, 1],
+          [4, 3, 3, 3, 1],
+          [4, 3, 3, 3, 2],
+          [4, 3, 3, 3, 2]
+        ],
+        "slots": "half",
+        "list": "wizard",
+        "cantrips": [3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+        "prepared": "ability + half level",
+        "spellbook": {"start": 6, "perLevel": 2}
+      },
+      "subclassLevel": 2,
+      "abilityIncreaseLevels": [4, 8, 12, 16, 19],
+      "features": [
+        {"level": 1, "name": "Star Chart", "text": "You always know which way is north and how long it is until sunrise."},
+        {"level": 3, "name": "Known Waters", "text": "You learn the ways of two kinds of coast.", "choose": {"count": {"3": 1, "9": 2}, "write": "A coast you know"}},
+        {"level": 6, "name": "Steady Hand", "text": "Storms don't spoil your work.", "gives": {"saves": ["con"]}}
+      ]
     }
   ],
   "subclasses": [
@@ -64,12 +208,7 @@
         {"level": 3, "name": "Storm Voice", "text": "Your voice carries for a mile over open water.", "gives": {"skills": ["intimidation"]}},
         {"level": 6, "name": "Break the Mast", "text": "Your spells deal double damage to objects."},
         {"level": 10, "name": "Eye of the Gale", "text": "Wind and rain leave you dry.", "gives": {"resistances": ["lightning"]}},
-        {
-          "level": 14,
-          "name": "Final Verse",
-          "text": "Once per long rest, a spell you cast can't be ended early by others.",
-          "uses": {"max": 1, "recharge": "long rest"}
-        }
+        {"level": 14, "name": "Final Verse", "text": "Once per long rest, a spell you cast can't be ended early by others.", "uses": {"max": 1, "recharge": "long rest"}}
       ]
     },
     {
@@ -79,31 +218,132 @@
       "page": 10,
       "class": "druid",
       "summary": "Rise and fall with the sea",
+      "spells": [{"level": 3, "spell": "drowning-bell"}, {"level": 3, "spell": "fog-cloud"}, {"level": 5, "spell": "water-breathing"}, {"level": 7, "spell": "control-water"}],
+      "features": [
+        {"level": 3, "name": "Ebb and Flow", "text": "When you cast a spell with a spell slot, you can move 10 feet without provoking Opportunity Attacks."},
+        {"level": 6, "name": "Tidal Shelter", "text": "You can breathe underwater, and so can creatures you choose within 10 feet.", "gives": {"resistances": ["cold"]}},
+        {"level": 10, "name": "Rip Current", "text": "Your Fog Cloud also pulls creatures 10 feet toward its center."},
+        {"level": 14, "name": "High Water", "text": "Once per long rest, you regain a level 4 spell slot.", "uses": {"max": 1, "recharge": "long rest"}}
+      ]
+    },
+    {
+      "id": "lamp-keeper",
+      "name": "Lamp Keeper",
+      "source": "TIDE",
+      "page": 10,
+      "class": "harbor-guard",
+      "summary": "Carry the light between the ships",
+      "text": "Lamp keepers learn a little magic from the light they tend.",
+      "spellcasting": {
+        "ability": "int",
+        "slots": "third",
+        "list": "wizard",
+        "cantrips": [0, 0, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+        "prepared": [0, 0, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 11, 11, 12, 13]
+      },
+      "gives": {"skills": ["arcana"]},
+      "features": [
+        {"level": 3, "name": "Kept Flame", "text": "Your lamp never goes out, and it warns you of danger.", "gives": {"bonuses": [{"to": "initiative", "amount": "int"}]}},
+        {
+          "level": 7,
+          "name": "Blinding Beam",
+          "text": "You turn the lamp on one creature within 60 feet. It must succeed on a Constitution saving throw or have the Blinded condition until the end of its next turn.",
+          "uses": {"max": "int", "recharge": "long rest"}
+        },
+        {"level": 10, "name": "Beacon", "text": "Allies within 30 feet of your lamp can't be surprised."},
+        {"level": 15, "name": "Lighthouse", "text": "Your lamp sheds Bright Light in a 120-foot radius when you want it to."}
+      ]
+    },
+    {
+      "id": "school-of-soundings",
+      "name": "School of Soundings",
+      "source": "TIDE 2014",
+      "page": 8,
+      "class": "chartmaker",
+      "summary": "Measure what lies below",
+      "features": [
+        {"level": 2, "name": "Lead Line", "text": "You can tell the depth of any water you touch."},
+        {"level": 6, "name": "Drawn From Memory", "text": "You add two spells to your spellbook.", "gives": {"spells": {"choose": 2, "list": "wizard", "level": 2}}},
+        {"level": 10, "name": "Echo", "text": "You sense creatures under water within 60 feet."},
+        {"level": 14, "name": "The Whole Map", "text": "Once you have seen a coast, you can't get lost there."}
+      ]
+    },
+    {
+      "id": "deck-mage",
+      "name": "Deck Mage",
+      "source": "TIDE 2014",
+      "page": 9,
+      "class": "fighter",
+      "summary": "Fight with a rope in one hand and a spell in the other",
+      "spellcasting": {
+        "ability": "int",
+        "slots": "third",
+        "list": "wizard",
+        "cantrips": [0, 0, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+        "known": [0, 0, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 11, 11, 12, 13]
+      },
+      "features": [
+        {"level": 3, "name": "Sea Shanty", "text": "You can cast a cantrip while climbing."},
+        {"level": 7, "name": "Swing and Strike", "text": "When you cast a cantrip, you can make one weapon attack as a bonus action."},
+        {"level": 10, "name": "Tarred Rope", "text": "Creatures you hit with a weapon have disadvantage on their next save against your spells."},
+        {"level": 15, "name": "Up the Mast", "text": "When you use Action Surge, you can climb 30 feet."},
+        {"level": 18, "name": "Broadside", "text": "When you cast a spell, you can make one weapon attack as a bonus action."}
+      ]
+    },
+    {
+      "id": "the-drowned-court",
+      "name": "The Drowned Court",
+      "source": "TIDE 2014",
+      "page": 10,
+      "class": "warlock",
+      "summary": "Serve the kings under the waves",
       "spells": [
-        {"level": 3, "spell": "drowning-bell"},
-        {"level": 3, "spell": "fog-cloud"},
+        {"level": 1, "spell": "fog-cloud"},
+        {"level": 3, "spell": "misty-step"},
         {"level": 5, "spell": "water-breathing"},
-        {"level": 7, "spell": "control-water"}
+        {"level": 7, "spell": "control-water"},
+        {"level": 9, "spell": "cone-of-cold"}
+      ],
+      "spellsAre": "list",
+      "features": [
+        {"level": 1, "name": "Court Manners", "text": "You can breathe under water, and the drowned treat you as one of their own."},
+        {"level": 6, "name": "Cold Hands", "text": "Your touch is as cold as the deep.", "gives": {"resistances": ["cold"]}},
+        {"level": 10, "name": "Royal Guard", "text": "You can't be frightened under water."},
+        {
+          "level": 14,
+          "name": "Audience",
+          "text": "Once per long rest, you call one of the drowned kings to answer a question.",
+          "uses": {"max": 1, "recharge": "long rest"}
+        }
+      ]
+    },
+    {
+      "id": "circle-of-the-harbors",
+      "name": "Circle of the Harbors",
+      "source": "TIDE 2014",
+      "page": 11,
+      "class": "druid",
+      "summary": "Draw your magic from the port you know best",
+      "spells": [
+        {"level": 3, "spell": "misty-step", "land": "Coast"},
+        {"level": 3, "spell": "mirror-image", "land": "Coast"},
+        {"level": 3, "spell": "barkskin", "land": "Forest"},
+        {"level": 3, "spell": "spider-climb", "land": "Forest"}
       ],
       "features": [
         {
           "level": 3,
-          "name": "Ebb and Flow",
-          "text": "When you cast a spell with a spell slot, you can move 10 feet without provoking Opportunity Attacks."
+          "name": "Harbor Lore",
+          "text": "Choose the land around your harbor. It gives you spells that are always prepared.",
+          "choose": {
+            "count": 1,
+            "label": "Circle Land",
+            "from": [{"name": "Coast", "text": "Salt wind and white cliffs."}, {"name": "Forest", "text": "Pines down to the waterline."}]
+          }
         },
-        {
-          "level": 6,
-          "name": "Tidal Shelter",
-          "text": "You can breathe underwater, and so can creatures you choose within 10 feet.",
-          "gives": {"resistances": ["cold"]}
-        },
-        {"level": 10, "name": "Rip Current", "text": "Your Fog Cloud also pulls creatures 10 feet toward its center."},
-        {
-          "level": 14,
-          "name": "High Water",
-          "text": "Once per long rest, you regain a level 4 spell slot.",
-          "uses": {"max": 1, "recharge": "long rest"}
-        }
+        {"level": 6, "name": "Safe Moorings", "text": "Difficult terrain made of plants or water costs you no extra movement."},
+        {"level": 10, "name": "Harbor Master", "text": "Beasts of the sea won't attack you unless you attack first."},
+        {"level": 14, "name": "Every Tide", "text": "You can stand on water as if it were solid ground."}
       ]
     }
   ],
@@ -138,6 +378,74 @@
           "traits": [{"name": "Sure Grip", "text": "You have a Climb Speed equal to your Speed."}]
         }
       ]
+    },
+    {
+      "id": "driftborn",
+      "name": "Driftborn",
+      "source": "TIDE",
+      "page": 15,
+      "creatureType": "Humanoid",
+      "size": ["Medium"],
+      "speed": 30,
+      "text": "Driftborn wash ashore as children and remember nothing from before.",
+      "gives": {"feat": "origin", "cantrips": {"choose": 1, "list": "druid"}},
+      "spellAbility": "cha",
+      "spells": [{"level": 3, "spell": "message-in-a-bottle", "free": "long rest"}],
+      "traits": [
+        {"name": "Salvaged Skill", "text": "You are good at something nobody taught you.", "gives": {"expertise": ["survival"], "skills": ["survival"]}},
+        {
+          "name": "What the Sea Left",
+          "text": "Choose what you had with you when you were found.",
+          "choose": {
+            "count": 1,
+            "from": [
+              {"name": "A Silver Shell", "text": "You hear the sea in it and never lose track of time."},
+              {"name": "A Broken Oar", "text": "Your grip is stronger than it looks.", "gives": {"weapons": ["quarterstaff"]}}
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "saltkin",
+      "name": "Saltkin",
+      "source": "TIDE 2014",
+      "page": 12,
+      "creatureType": "Humanoid",
+      "size": ["Medium"],
+      "speed": 30,
+      "abilityBonuses": {"con": 2},
+      "abilityBonusChoice": {"choose": 1, "amount": 1, "from": ["str", "dex", "wis"]},
+      "languages": ["Common"],
+      "languageChoice": 1,
+      "armor": ["light"],
+      "weapons": ["trident", "net"],
+      "tools": {"choose": 1, "from": ["Navigator's Tools", "Carpenter's Tools"]},
+      "traits": [{"name": "Salt Lungs", "text": "You can hold your breath for one hour."}],
+      "lineages": [
+        {
+          "id": "deepwater",
+          "name": "Deepwater",
+          "text": "They live where the light ends.",
+          "darkvision": 120,
+          "abilityBonuses": {"wis": 1},
+          "spellAbility": "wis",
+          "spells": [{"level": 1, "spell": "light"}, {"level": 3, "spell": "fog-cloud", "free": "long rest", "castLevel": 2}]
+        },
+        {"id": "shallows", "name": "Shallows", "text": "They live among the rocks and pools.", "abilityBonuses": {"dex": 1}, "skills": ["perception"]},
+        {
+          "id": "far-sailed",
+          "name": "Far-Sailed",
+          "text": "They grew up on ships from everywhere.",
+          "speed": 35,
+          "abilityBonusChoice": {"choose": 1, "amount": 1, "from": ["int", "cha"]},
+          "languages": ["Primordial"],
+          "languageChoice": 1,
+          "armor": ["medium"],
+          "weapons": ["scimitar"],
+          "tools": ["Vehicles (Water)"]
+        }
+      ]
     }
   ],
   "backgrounds": [
@@ -151,6 +459,35 @@
       "skills": ["athletics", "nature"],
       "tools": ["Navigator's Tools"],
       "equipment": [[{"items": [{"item": "dagger", "qty": 2}, {"item": "pouch"}], "gold": 18}, {"gold": 50}]]
+    },
+    {
+      "id": "lighthouse-novice",
+      "name": "Lighthouse Novice",
+      "source": "TIDE",
+      "page": 16,
+      "text": "You kept the lamp burning, read the keeper's books and learned the names of the winds.",
+      "abilityScores": ["int", "wis", "cha"],
+      "feat": {"feat": "magic-initiate", "list": "druid"},
+      "skills": ["arcana", "perception"],
+      "tools": {"label": "One kind of tool", "choose": 1, "from": ["Glassblower's Tools", "Tinker's Tools"]},
+      "equipment": [[{"items": [{"item": "lamp"}, {"item": "oil", "qty": 3}, {"item": "book"}], "gold": 14}, {"gold": 50}]]
+    },
+    {
+      "id": "wreck-salvager",
+      "name": "Wreck Salvager",
+      "source": "TIDE 2014",
+      "page": 13,
+      "text": "You made a living from what the storms left on the beach.",
+      "skills": {"choose": 2, "from": ["athletics", "investigation", "survival"]},
+      "tools": ["Vehicles (Water)"],
+      "languages": 1,
+      "equipment": [[{"items": [{"item": "crowbar"}, {"item": "rope-hempen-50-feet"}, {"item": "pouch"}], "gold": 10}]],
+      "feature": {
+        "name": "Finders Keepers",
+        "text": "In any harbor you know someone who buys salvage and asks no questions. Once per long rest they also tell you a rumor.",
+        "uses": {"max": 1, "recharge": "long rest"},
+        "gives": {"tools": ["Dice Set"]}
+      }
     }
   ],
   "feats": [
@@ -180,6 +517,188 @@
       "page": 17,
       "category": "fighting-style",
       "text": "After you move at least 10 feet, your next melee weapon attack deals 1 extra damage."
+    },
+    {
+      "id": "weather-eye",
+      "name": "Weather Eye",
+      "source": "TIDE",
+      "page": 17,
+      "category": "origin",
+      "text": "You read the clouds. When you make an ability check to predict the weather or find your way, add 1d4.",
+      "gives": {"bonuses": [{"to": "checks", "dice": "1d4", "when": "to read the weather or find your way"}]}
+    },
+    {
+      "id": "storm-eye",
+      "name": "Storm Eye",
+      "source": "TIDE",
+      "page": 18,
+      "category": "general",
+      "requires": {"level": 4, "text": "Weather Eye feat"},
+      "abilityIncrease": {"choose": 1, "from": ["int", "wis"]},
+      "text": "The die of your Weather Eye becomes a d6, and you see farther in the dark.",
+      "gives": {
+        "bonuses": [{"to": "checks", "dice": "1d6", "when": "to read the weather or find your way", "instead": "Weather Eye"}, {"to": "sense:darkvision", "set": 60, "orMore": 30}]
+      }
+    },
+    {
+      "id": "shipwright",
+      "name": "Shipwright",
+      "source": "TIDE",
+      "page": 18,
+      "category": "general",
+      "requires": {"level": 4, "scores": {"int": 13}},
+      "text": "Years in the yard taught you skills, tools, a second language and how to protect yourself from falling beams.",
+      "gives": {
+        "training": {"choose": 2, "label": "Two skills or tools"},
+        "tools": {"choose": 1, "from": ["Carpenter's Tools", "Smith's Tools"], "label": "One tool of the yard"},
+        "expertise": {"choose": 1, "from": ["athletics", "investigation"]},
+        "languages": {"choose": 1, "also": ["Primordial"], "from": ["Dwarvish", "Giant"], "label": "The language of the yard"},
+        "saves": {"choose": 1, "from": ["str", "con"]},
+        "armor": ["medium"]
+      }
+    },
+    {
+      "id": "old-hand",
+      "name": "Old Hand",
+      "source": "TIDE",
+      "page": 18,
+      "category": "general",
+      "requires": {"level": 4},
+      "abilityIncrease": {"choose": 1, "from": ["str", "dex", "con"], "max": 20},
+      "text": "You are used to rough work. You learn Athletics, or gain Expertise in it, and you are proficient in saves of the score you raised.",
+      "gives": {"skills": ["athletics"], "orExpertise": true, "saves": "raised"}
+    },
+    {
+      "id": "deckhand",
+      "name": "Deckhand",
+      "source": "TIDE",
+      "page": 18,
+      "category": "general",
+      "requires": {"level": 4},
+      "abilityIncrease": {"choose": 2, "from": ["str", "dex", "con"], "amount": 1, "untilLevel": 9},
+      "text": "Two scores increase by 1 if you take this feat before level 10. You also carry a chant from the deck.",
+      "choose": {"count": 1, "options": "chant", "label": "One chant"}
+    },
+    {
+      "id": "captains-bearing",
+      "name": "Captain's Bearing",
+      "source": "TIDE",
+      "page": 18,
+      "category": "general",
+      "requires": {"level": 10},
+      "abilityIncrease": {"choose": 1, "from": ["cha"], "amount": 2, "fromLevel": 10},
+      "text": "People listen when you speak. Your Charisma increases by 2 if you take this feat at level 10 or later."
+    },
+    {
+      "id": "claws-of-the-crab",
+      "name": "Claws of the Crab",
+      "source": "TIDE",
+      "page": 19,
+      "category": "general",
+      "requires": {"level": 4, "species": "Shorefolk"},
+      "text": "Your hands harden into claws, and your shell turns blows aside.",
+      "gives": {
+        "attacks": [
+          {"name": "Crab Claw", "ability": ["str", "dex"], "damage": {"1": "1d6", "11": "1d8"}, "damageType": "slashing"},
+          {"name": "Spit Brine", "ability": "con", "damage": "1d4", "damageType": "acid", "range": "20/60 ft", "properties": "Once per turn", "bonusAction": true}
+        ],
+        "unarmoredAC": {"base": 13, "add": ["dex"], "shield": true},
+        "lessDamage": [{"amount": "proficiency", "times": 1, "while": "no-armor", "when": "from slashing damage"}]
+      }
+    },
+    {
+      "id": "rigging-fighter",
+      "name": "Rigging Fighter",
+      "source": "TIDE",
+      "page": 19,
+      "category": "general",
+      "requires": {"level": 4},
+      "abilityIncrease": {"choose": 1, "from": ["str", "dex"]},
+      "uses": {"max": "proficiency", "recharge": "long rest"},
+      "text": "You fight with whatever hangs from the mast.",
+      "gives": {
+        "weapons": {"choose": 2, "from": ["trident", "net", "whip", "scimitar"], "label": "Two weapons of the deck"},
+        "masteries": {"choose": 1, "from": ["trident", "whip", "scimitar"]},
+        "weaponDice": [{"only": ["trident"], "damage": "1d10", "versatile": "1d12"}],
+        "attackWith": [{"only": ["trident"], "ability": "dex"}],
+        "onHit": [
+          {"dice": {"1": "1d4", "11": "1d6"}, "type": "cold", "counts": "ask", "when": "the target is wet", "only": ["thrown", "trident"], "uses": 1},
+          {"amount": "proficiency", "counts": "natural 20", "only": ["melee"]}
+        ],
+        "reminders": [{"on": "crit", "text": "you can move the target 5 feet", "only": ["trident"]}]
+      }
+    },
+    {
+      "id": "reckless-swing",
+      "name": "Reckless Swing",
+      "source": "TIDE",
+      "page": 19,
+      "category": "general",
+      "requires": {"level": 4},
+      "uses": {"max": "raised", "recharge": "short rest"},
+      "abilityIncrease": {"choose": 1, "from": ["str", "con"]},
+      "text": "You put your whole weight behind a blow, and your body gets used to it.",
+      "gives": {
+        "bonuses": [
+          {"to": "attack", "amount": -5, "damage": 10, "when": "with a reckless swing", "only": ["melee heavy"]},
+          {"to": "hp", "amount": "level", "times": 2},
+          {"to": "ac", "amount": 1, "while": "two-weapons"},
+          {"to": "adv:save:str", "when": "against being moved", "uses": 1},
+          {"to": "speed:swim", "set": "speed"}
+        ],
+        "lessDamage": [
+          {"half": true, "reaction": true, "when": "when you fall"},
+          {"dice": "1d4", "perProficiency": true, "reaction": true, "when": "when a melee attack hits you", "uses": 1}
+        ]
+      }
+    },
+    {
+      "id": "tide-reader",
+      "name": "Tide Reader",
+      "source": "TIDE",
+      "page": 20,
+      "category": "general",
+      "requires": {"level": 4, "spellcasting": true},
+      "abilityIncrease": {"choose": 1, "from": ["int", "wis", "cha"]},
+      "uses": {"max": "proficiency", "recharge": "long rest"},
+      "text": "The sea answers when you ask. You learn spells, and some of them need no slot.",
+      "gives": {
+        "spellAbility": "raised",
+        "cantrips": ["spray", {"choose": 1, "list": ["druid", "wizard"], "attack": true}],
+        "spells": [
+          {"spell": "fog-cloud", "free": "uses", "usesOf": "Tide Reader", "castLevel": 2},
+          {"choose": 1, "schools": ["divination"], "level": 1, "free": "long rest"},
+          {"choose": 1, "ritual": true, "level": 1, "exact": true},
+          {"choose": 1, "from": ["bless", "sleep"], "free": "uses", "usesOf": "Tide Reader", "castLevel": 2}
+        ]
+      }
+    },
+    {
+      "id": "ritual-of-the-deep",
+      "name": "Ritual of the Deep",
+      "source": "TIDE",
+      "page": 20,
+      "category": "general",
+      "requires": {"level": 4},
+      "text": "You keep a waterproof book of rituals and learn one more whenever your Proficiency Bonus grows.",
+      "gives": {"spellAbility": ["int", "wis", "cha"], "spells": {"choose": "half proficiency", "list": "wizard", "level": 1, "ritual": true}}
+    },
+    {
+      "id": "boon-of-the-spring-tide",
+      "name": "Boon of the Spring Tide",
+      "source": "TIDE",
+      "page": 20,
+      "category": "epic-boon",
+      "requires": {"level": 19},
+      "abilityIncrease": {"choose": 1, "from": ["str", "dex", "con", "int", "wis", "cha"], "max": 30},
+      "text": "The highest tide rises in you. Your weapons strike true, and the sea's own spells are always ready.",
+      "gives": {
+        "bonuses": [{"to": "crit", "set": 19}],
+        "spellList": ["fog-cloud", "control-water"],
+        "prepareLists": true,
+        "hpPerLevel": 1,
+        "immunities": {"types": ["cold"], "when": "while in water"}
+      }
     }
   ],
   "spells": [
@@ -330,6 +849,166 @@
       "cost": "9 gp",
       "weight": 12,
       "contents": [{"item": "rope"}, {"item": "dagger"}, {"item": "waterskin", "qty": 2}]
+    },
+    {
+      "id": "coral-blade-1",
+      "name": "Coral Blade +1",
+      "source": "TIDE",
+      "page": 24,
+      "kind": "weapon",
+      "weight": 2,
+      "rarity": "uncommon",
+      "magicBonus": 1,
+      "weapon": {"category": "simple", "type": "melee", "damage": "1d6", "damageType": "slashing", "properties": ["Light", "Finesse"], "mastery": "Nick"},
+      "text": "You have a +1 bonus to attack and damage rolls made with this blade."
+    },
+    {
+      "id": "storm-harpoon",
+      "name": "Storm Harpoon",
+      "source": "TIDE",
+      "page": 24,
+      "kind": "weapon",
+      "weight": 4,
+      "rarity": "rare",
+      "attunement": "by a creature that can swim",
+      "weapon": {
+        "category": "martial",
+        "type": "melee",
+        "damage": "1d8",
+        "damageType": "piercing",
+        "versatile": "1d10",
+        "properties": ["Thrown", "Versatile"],
+        "range": "20/60",
+        "mastery": "Topple"
+      },
+      "charges": {"max": 4, "regain": "1d4", "when": "dawn"},
+      "onHit": [
+        {"dice": "1d6", "type": "lightning", "counts": "switch", "when": "while it crackles"},
+        {"dice": "2d6", "type": "thunder", "counts": "ask", "when": "if you call for it", "charges": 1},
+        {"dice": "1d6", "counts": "natural 20"}
+      ],
+      "text": "On your command, lightning runs along the harpoon. It deals 1d6 extra Lightning damage while it crackles. When you hit, you can spend 1 charge for 2d6 extra Thunder damage. On a 20, the barbs deal another 1d6."
+    },
+    {
+      "id": "net-gun",
+      "name": "Net Gun",
+      "source": "TIDE",
+      "page": 24,
+      "kind": "weapon",
+      "cost": "60 gp",
+      "weight": 9,
+      "weapon": {
+        "category": "martial",
+        "type": "ranged",
+        "damage": "1d6",
+        "damageType": "bludgeoning",
+        "properties": ["Ammunition", "Loading", "Two-Handed"],
+        "range": "30/90",
+        "mastery": "Slow"
+      }
+    },
+    {
+      "id": "barbed-bolts",
+      "name": "Barbed Bolts",
+      "source": "TIDE",
+      "page": 24,
+      "kind": "ammunition",
+      "weight": 0.1,
+      "rarity": "uncommon",
+      "onHit": [{"bonus": 1, "type": "piercing", "counts": "always"}],
+      "text": "You have a +1 bonus to attack and damage rolls made with this ammunition. It is spent once it hits."
+    },
+    {
+      "id": "reef-shield",
+      "name": "Reef Shield",
+      "source": "TIDE",
+      "page": 25,
+      "kind": "shield",
+      "cost": "15 gp",
+      "weight": 6,
+      "armor": {"category": "shield", "ac": 2}
+    },
+    {
+      "id": "divers-plate",
+      "name": "Diver's Plate",
+      "source": "TIDE",
+      "page": 25,
+      "kind": "armor",
+      "cost": "400 gp",
+      "weight": 60,
+      "armor": {"category": "heavy", "ac": 17, "addDex": false, "minStrength": 15, "stealthDisadvantage": true}
+    },
+    {
+      "id": "ring-of-the-harbor",
+      "name": "Ring of the Harbor",
+      "source": "TIDE",
+      "page": 25,
+      "kind": "ring",
+      "rarity": "rare",
+      "attunement": true,
+      "bonuses": [
+        {"to": "ac", "amount": 1},
+        {"to": "score:str", "set": 19},
+        {"to": "adv:skill:perception", "when": "at sea"},
+        {"to": "saves", "amount": 1, "when": "against being moved"}
+      ],
+      "text": "While you wear this ring, your Strength is 19 and you have a +1 bonus to Armor Class."
+    },
+    {
+      "id": "wreckers-chest",
+      "name": "Wrecker's Chest",
+      "source": "TIDE",
+      "page": 26,
+      "kind": "container",
+      "cost": "8 gp",
+      "weight": 20,
+      "container": {"holds": 200, "icon": "chest"},
+      "text": "An iron-bound chest that keeps out salt water."
+    },
+    {
+      "id": "dart-tube",
+      "name": "Dart Tube",
+      "source": "TIDE",
+      "page": 26,
+      "kind": "gear",
+      "cost": "1 gp",
+      "weight": 1,
+      "container": {"pieces": 20, "icon": "quiver"},
+      "text": "Holds 20 darts or bolts."
+    },
+    {
+      "id": "bottomless-net",
+      "name": "Bottomless Net",
+      "source": "TIDE",
+      "page": 26,
+      "rules": "both",
+      "kind": "wondrous",
+      "weight": 3,
+      "rarity": "uncommon",
+      "container": {"holds": 250, "weightless": true, "otherSpace": true, "icon": "magic-bag"},
+      "text": "This net holds up to 250 pounds, but always weighs 3 pounds."
+    },
+    {
+      "id": "driftwood-idol",
+      "name": "Driftwood Idol",
+      "source": "TIDE",
+      "page": 26,
+      "kind": "gear",
+      "group": "holy symbols",
+      "cost": "5 gp",
+      "weight": 1,
+      "text": "A small carved figure, used as a holy symbol on the coast."
+    },
+    {
+      "id": "draught-of-calm-seas",
+      "name": "Draught of Calm Seas",
+      "source": "TIDE",
+      "page": 26,
+      "kind": "potion",
+      "rarity": "common",
+      "cost": "50 gp",
+      "weight": 0.5,
+      "text": "After you drink this, waves within 30 feet of you lie flat for an hour."
     }
   ],
   "creatures": [
@@ -353,15 +1032,54 @@
       "xp": 25,
       "proficiencyBonus": 2,
       "traits": [{"name": "Glow", "text": "The eel sheds Dim Light in a 10-foot radius."}],
+      "actions": [{"name": "Shock", "text": "Melee Attack Roll: +4, reach 5 ft. Hit: 4 (1d4 + 2) Lightning damage.", "attack": 4, "damage": "1d4+2", "damageType": "lightning"}]
+    },
+    {
+      "id": "grandfather-crab",
+      "name": "Grandfather Crab",
+      "source": "TIDE",
+      "page": 28,
+      "rules": "both",
+      "size": "Huge",
+      "type": "monstrosity",
+      "alignment": "neutral",
+      "ac": 17,
+      "armorNote": "natural armor",
+      "hp": 126,
+      "hitDice": "12d12 + 48",
+      "speed": "30 ft., swim 30 ft.",
+      "scores": {"str": 20, "dex": 8, "con": 18, "int": 7, "wis": 14, "cha": 10},
+      "saves": {"str": 8, "con": 7},
+      "skills": {"perception": 5},
+      "vulnerabilities": "thunder",
+      "resistances": "cold",
+      "immunities": "poison",
+      "conditionImmunities": "Poisoned, Prone",
+      "senses": "blindsight 30 ft., Passive Perception 15",
+      "languages": "understands Common but can't speak",
+      "cr": "7",
+      "xp": 2900,
+      "proficiencyBonus": 3,
+      "traits": [{"name": "Old Shell", "text": "The crab can breathe air and water."}],
       "actions": [
         {
-          "name": "Shock",
-          "text": "Melee Attack Roll: +4, reach 5 ft. Hit: 4 (1d4 + 2) Lightning damage.",
-          "attack": 4,
-          "damage": "1d4+2",
-          "damageType": "lightning"
+          "name": "Pincer",
+          "text": "Melee Attack Roll: +8, reach 10 ft. Hit: 18 (2d12 + 5) Bludgeoning damage.",
+          "attack": 8,
+          "damage": "2d12+5",
+          "damageType": "bludgeoning"
+        },
+        {
+          "name": "Sand Wave",
+          "text": "Dexterity Saving Throw: DC 15, each creature in a 30-foot Cone. Failure: 21 (6d6) Bludgeoning damage. Success: Half damage.",
+          "saveDC": 15,
+          "damage": "6d6",
+          "damageType": "bludgeoning"
         }
-      ]
+      ],
+      "bonusActions": [{"name": "Dig In", "text": "The crab burrows into sand until its next turn and has Total Cover."}],
+      "reactions": [{"name": "Snap Shut", "text": "When an attack hits the crab, it adds 3 to its AC against that attack."}],
+      "legendaryActions": [{"name": "Scuttle", "text": "The crab moves up to half its Speed without provoking Opportunity Attacks."}]
     }
   ],
   "options": [
@@ -398,6 +1116,62 @@
       "kind": "invocation",
       "requires": {"class": "warlock", "level": 2},
       "text": "You can cast Speak with Animals at will, but only with creatures of the sea."
+    },
+    {
+      "id": "salt-circle-chant",
+      "name": "Salt Circle Chant",
+      "source": "TIDE",
+      "page": 5,
+      "kind": "chant",
+      "uses": {"max": 1, "recharge": "long rest"},
+      "gives": {"cantrips": ["glimmer"]},
+      "text": "You learn Glimmer. Once per long rest you also draw a circle of salt that undead can't cross for a minute."
+    },
+    {
+      "id": "blade-of-the-reef",
+      "name": "Blade of the Reef",
+      "source": "TIDE",
+      "page": 6,
+      "kind": "invocation",
+      "requires": {"class": "warlock", "level": 5, "option": "pact-of-the-blade"},
+      "text": "Your pact weapon is made of living coral and deals an extra 1d6 Cold damage once per turn."
+    },
+    {
+      "id": "pull-of-the-blast",
+      "name": "Undertow Blast",
+      "source": "TIDE",
+      "page": 6,
+      "kind": "invocation",
+      "requires": {"class": "warlock", "level": 2, "spell": "eldritch-blast"},
+      "repeatable": true,
+      "text": "Choose one of your cantrips that deals damage. When it hits, it leaves the target soaked. You can take this more than once, each time for another cantrip."
+    },
+    {
+      "id": "sworn-to-the-sea",
+      "name": "Sworn to the Sea",
+      "source": "TIDE",
+      "page": 6,
+      "kind": "invocation",
+      "requires": {"class": "warlock", "level": 2, "text": "An oath sworn on the open sea"},
+      "text": "Ships you travel on never lose the wind."
+    },
+    {
+      "id": "brackish-spell",
+      "name": "Brackish Spell",
+      "source": "TIDE",
+      "page": 6,
+      "kind": "metamagic",
+      "cost": 1,
+      "text": "When you cast a spell that deals fire damage, it also works under water."
+    },
+    {
+      "id": "high-tide-spell",
+      "name": "High Tide Spell",
+      "source": "TIDE",
+      "page": 6,
+      "kind": "metamagic",
+      "cost": "level",
+      "text": "When you cast a spell, the sea rises with it. This costs Sorcery Points equal to the spell's level (1 for a cantrip)."
     }
   ]
 }

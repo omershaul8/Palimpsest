@@ -48,10 +48,10 @@ export function Library({ onBack }: { onBack: () => void }) {
             <Shelf books={books} onOpen={(v) => show(v)} onSave={save} />
             <div className="row wrap">
               <button type="button" className="primary" onClick={() => show({ name: 'import' })}>+ Import a book</button>
-              <button type="button" className="ghost" onClick={() => show({ name: 'text', title: 'Template', text: template, file: 'tidewrack-coast.json', hint: 'A small made-up book with one filled-in example of everything. Change the words, then import it.' })}>Get the template</button>
+              <button type="button" className="ghost" onClick={() => show({ name: 'text', title: 'Template', text: template, file: 'tidewrack-coast.json', hint: 'A small made-up book with every field filled in somewhere, for the 2024 and the 2014 rules. Keep the parts you need, change the words, then import it.' })}>Get the template</button>
               <button type="button" className="ghost" onClick={() => show({ name: 'text', title: 'Format guide', text: guide, file: 'book-format.md', hint: 'Explains every field of a book file.' })}>Format guide</button>
             </div>
-            <p className="hint">The template is a file with one filled-in example of everything. Copy an example, change the words and import the file.</p>
+            <p className="hint">The template shows every field a book can have, for both rule sets. Copy an example, change the words and import the file.</p>
           </>
         ) : view.name === 'free' ? (
           <FreeRules />

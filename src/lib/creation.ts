@@ -585,6 +585,21 @@ export function cleanDraft(d: Draft): Draft {
 // ---------- building the character ----------
 
 /** The "Other proficiencies" text, from where each proficiency came from. */
+/** What kind of training a species' proficiency is: its data holds armor, weapons and tools in one list. */
+export const trainingKind = (p: string): 'armor' | 'tool' | 'weapon' =>
+  (/^((light|medium|heavy|all) armor|shields)$/i.test(p) ? 'armor' : /tools|supplies|kit|instrument|vehicles|\bset$/i.test(p) ? 'tool' : 'weapon');
+
+/** Armor and tools a species gives were written under Weapons until v1.196. */
+export function sortTraining(c: Character): Character {
+  const old = c.profSources ?? {};
+  const wrong = Object.keys(old).filter((k) => k.startsWith('weapon:') && trainingKind(k.slice(7)) !== 'weapon');
+  if (!wrong.length) return c;
+  const next = { ...old };
+  for (const k of wrong) { const to = `${trainingKind(k.slice(7))}:${k.slice(7)}`; next[to] = [...new Set([...(next[to] ?? []), ...next[k]])]; delete next[k]; }
+  // Words the player changed stay as they are.
+  return { ...c, profSources: next, otherProfs: c.otherProfs === otherProfsText(old) ? otherProfsText(next) : c.otherProfs };
+}
+
 export function otherProfsText(sources: Record<string, string[]>): string {
   const named = (kind: string) => Object.keys(sources).filter((k) => k.startsWith(`${kind}:`)).map((k) => k.slice(kind.length + 1));
   const toolExpertise = named('expertise').filter((e) => !SKILLS.some((s) => s.id === e));
@@ -623,7 +638,7 @@ function unarmoredDefense(d: Draft): Character['unarmored'] {
 function bestAc(d: Draft, scores: Record<Ability, number>, items: { id: string }[]): { ac: number; equipped: Set<string>; note: string } {
   const srd = srdFor(d);
   const cls = classOf(d);
-  const armorProfs = [...(cls?.armor ?? []), ...(cls?.subclass?.profs ?? []), ...chosenOptions(d).flatMap((o) => o.profs ?? [])].map((s) => s.toLowerCase());
+  const armorProfs = [...(cls?.armor ?? []), ...(speciesOf(d)?.profs ?? []), ...(subraceOf(d)?.profs ?? []), ...(cls?.subclass?.profs ?? []), ...chosenOptions(d).flatMap((o) => o.profs ?? [])].map((s) => s.toLowerCase());
   const can = (cat: string) => armorProfs.some((p) => p.includes('all armor') || p.startsWith(cat.toLowerCase()));
   const dex = modifier(scores.dex);
   const owned = items.map((i) => srd.armor.find((a) => a.id === i.id)).filter((a): a is NonNullable<typeof a> => !!a);
@@ -700,7 +715,6 @@ export function buildCharacter(d: Draft): Character {
   c.skills = skills;
 
   // Armor, weapons, tools, languages
-  const isTool = (p: string) => /tools|supplies|kit|instrument/i.test(p);
   for (const a of cls.armor) grant(`armor:${a}`, clsSrc);
   for (const a of cls.subclass?.profs ?? []) grant(/armor/i.test(a) ? `armor:${a}` : `weapon:${a}`, `${cls.subclass!.name} (subclass)`);
   for (const ch of [...cls.choices, ...(cls.subclass?.choices ?? [])]) for (const o of (ch.options ?? []).filter((x) => d.classChoices[ch.id]?.includes(x.name))) {
@@ -711,7 +725,7 @@ export function buildCharacter(d: Draft): Character {
     if (ch.kind === 'language' || ch.kind === 'tool') grant(`${ch.kind}:${o.name}`, ch.label);
   }
   for (const w of cls.weapons) grant(`weapon:${w}`, clsSrc);
-  for (const [bits, src] of [[sp, sp.name], [sub, sub?.name ?? '']] as const) for (const p of bits?.profs ?? []) grant(isTool(p) ? `tool:${p}` : `weapon:${p}`, src);
+  for (const [bits, src] of [[sp, sp.name], [sub, sub?.name ?? '']] as const) for (const p of bits?.profs ?? []) grant(`${trainingKind(p)}:${p}`, src);
   for (const t of cls.tools) grant(`tool:${t}`, clsSrc);
   for (const t of bg.tools) grant(`tool:${t}`, `${bg.name} (background)`);
   for (const g of proficiencyGroups(d).filter((x) => x.kind === 'tool')) for (const t of d.picks[g.key] ?? []) grant(`tool:${t}`, groupSource(g.key));

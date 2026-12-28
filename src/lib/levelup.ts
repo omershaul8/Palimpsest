@@ -7,7 +7,7 @@ import { newId } from './character';
 import { refreshBookFeats } from './bookFeats';
 import { addFeatureExtras, applyFx, featureFields, featureHp, featSpellList } from './effects';
 import { baseName, setFeatureLimits } from './featureUses';
-import { otherProfsText } from './creation';
+import { otherProfsText, sortTraining } from './creation';
 import { findInvocation, invocationNeeds, invocationOptions, knownInvocations, pactBoon, PREFIX, invocationText, type Invocation, type InvocationContext } from './invocations';
 import { situate, parseCost, srdItem, syncItemAttack } from './items';
 import { costText, knownMetamagic, metamagicGain, metamagicList } from './metamagic';
@@ -656,28 +656,30 @@ export function subclassSpells(c: Character, d: LevelDraft): string[] {
   if (!sub || sub.expandedList) return [];
   const level = newClassLevel(c, d);
   const picking = subclassChoices(c, d).length > 0;
-  const land = d.choices.land?.[0] ?? knownLand(c);
+  const land = levelChoices(c, d).filter(isLandPick).flatMap((ch) => d.choices[ch.id] ?? [])[0] ?? knownLand(c);
   const owned = new Set(c.spells.map((s) => s.srdId));
   return sub.spells.filter((s) => (picking ? s.level <= level : s.level === level) && (!s.land || s.land === land) && !owned.has(s.id)).map((s) => s.id);
 }
 
 const LAND = 'Circle Land: ';
+/** The question for the land, also in a circle from a book. */
+const isLandPick = (ch: ClassChoice): boolean => ch.id === 'land' || ch.label === 'Circle Land';
+/** The circle of this druid that has lands to choose from. */
+const landCircle = (c: Character): SrdSubclass | undefined => c.classes.map((k) => subclassOf(c, k)).find((s) => s?.choices.some(isLandPick)) ?? undefined;
 /** Circle of the Land: the land chosen (2024: chosen again after each long rest). */
 export const knownLand = (c: Character): string | null => c.features.find((f) => f.name.startsWith(LAND))?.name.slice(LAND.length) ?? null;
 
 /** The lands to choose from after a long rest, or null for everyone else. */
 export function landOptions(c: Character): string[] | null {
   if (c.edition !== '2024' || !c.locked || !knownLand(c)) return null;
-  const sub = SRD['2024'].classes.find((x) => x.id === 'druid')!.subclasses[0];
-  return sub.choices.find((ch) => ch.id === 'land')!.options!.map((o) => o.name);
+  return landCircle(c)?.choices.find(isLandPick)!.options!.map((o) => o.name) ?? null;
 }
 
 /** Change the land: its circle spells replace the old land's. Spells the druid also has from elsewhere stay. */
 export function setLand(c: Character, land: string): Character {
-  const cls = SRD['2024'].classes.find((x) => x.id === 'druid')!;
-  const sub = cls.subclasses[0];
-  const option = sub.choices.find((ch) => ch.id === 'land')?.options?.find((o) => o.name === land);
-  if (!option || knownLand(c) === land) return c;
+  const sub = landCircle(c);
+  const option = sub?.choices.find(isLandPick)?.options?.find((o) => o.name === land);
+  if (!sub || !option || knownLand(c) === land) return c;
   const circle = new Set(sub.spells.map((s) => s.id));
   const n: Character = {
     ...c,
@@ -1142,7 +1144,7 @@ export function undoLevelUp(c: Character): Character {
  */
 export function repairLevels(c: Character): Character {
   if (!c.locked) return refreshBookFeats(refreshRules(syncFeatUses(c)));
-  let out = c;
+  let out = sortTraining(c);
   for (const k of c.classes) {
     const cls = classOfEntry(c, k);
     if (!cls) continue;

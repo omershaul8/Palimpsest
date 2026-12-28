@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import guide from '../../docs/book-format.md?raw';
 import template from '../data/template-book.json';
-import { bookFileText, checkEntry, KINDS, readBookFile, type Kind, type Raw } from './bookFile';
+import { bookFileText, checkEntry, KINDS, readBookFile, unmetFields, type Kind, type Raw } from './bookFile';
 import { askers, askTaken, featNeed, speciesFeats, buildCharacter, cleanDraft, draftSheet, equipmentGroups, finalScores, firstSubclasses, groupOptions, newDraft, proficiencyGroups, spellGroupOptions, spellGroups, stepIssues, steps, type Draft } from './creation';
 import { defenseList } from './defenses';
 import { findMonsters } from './followers';
 import { sometimes } from './effects';
-import { askedExpertise, askedOptions, askedSpellOptions, cleanAnswers, noAnswers, openPicks, type Asking, type FeatAnswers, type Taken } from './featPicks';
+import { askedExpertise, askedOptions, askedSpellOptions, cleanAnswers, noAnswers, openPicks, spellCount, type Asking, type FeatAnswers, type Taken } from './featPicks';
 import { featPickIssues, lessonAsk, newFeatPick, removeOriginFeat } from './originFeat';
 import { invocationList } from './invocations';
 import { addSrdItem, catalog } from './items';
@@ -15,6 +15,7 @@ import {
   missingBooks, newLevelDraft, repairLevels, spellGroupOptions as lvOptions, subclassChoices, type LevelDraft,
 } from './levelup';
 import { applyBooks, booksFromBackup, crossNotes, mergeBooks } from './library';
+import { addFeat, addIssues, allFeats, newPicked, removeFeat } from './addFeat';
 import { attackDamage, initiative, itemBonus, saveBonus } from './rules';
 import { findSpells } from './spells';
 import { BASE_SRD, SRD } from './srd';
@@ -25,6 +26,16 @@ const use = (file: ReturnType<typeof readBookFile>) => { const b = mergeBooks([]
 const tide = () => use(readBookFile(JSON.stringify(template)));
 afterEach(() => applyBooks([]));
 
+function answer(c: Character, f: Asking, old = noAnswers()): FeatAnswers {
+  let a = { ...old, raise: old.raise.length ? old.raise : (f.increase ?? []).slice(0, f.raiseCount ?? 1) };
+  for (let k = 0; k < 3; k++) {
+    const open = openPicks(f, a);
+    for (const ch of open.choices) a = { ...a, choices: { ...a.choices, [ch.id]: ch.kind === 'text' ? ['x'] : askedOptions(c, f, a, ch).slice(0, ch.count) } };
+    if (open.expertise) a = { ...a, expertise: askedExpertise(c, f, a).slice(0, open.expertise) };
+    for (const p of open.spells) a = { ...a, spells: { ...a.spells, [p.key]: askedSpellOptions(c, f, a, p).slice(0, p.perProf ? spellCount(c, p) : p.count) } };
+  }
+  return { ...a, ability: Array.isArray(f.picks?.castWith) ? f.picks!.castWith[0] : 'wis' };
+}
 function create(over: Partial<Draft>, edition: Edition = '2024'): Character {
   let d: Draft = { ...newDraft(edition), name: 'Mira', bgPlus2: 'wis', bgPlus1: 'con', method: 'standard', base: { str: 10, dex: 13, con: 14, int: 8, wis: 15, cha: 12 }, ...over };
   for (let pass = 0; pass < 3; pass++) {
@@ -33,6 +44,9 @@ function create(over: Partial<Draft>, edition: Edition = '2024'): Character {
     for (const { key, group } of equipmentGroups(d)) d = { ...d, equipment: { ...d.equipment, [key]: { option: 0, picks: group.options[0].picks.map((p) => p.from.slice(0, p.count)) } } };
     for (const g of spellGroups(d)) d = { ...d, spellPicks: { ...d.spellPicks, [g.key]: spellGroupOptions(d, g).slice(0, g.count) } };
   }
+  // Whatever a test doesn't answer itself gets the first options.
+  const given = new Set(Object.keys(d.asked ?? {}));
+  for (let k = 0; k < 4; k++) for (const x of askers(d)) if (!given.has(x.key)) d = { ...d, asked: { ...d.asked, [x.key]: answer(draftSheet(d), x.ask, d.asked?.[x.key]) } };
   expect(steps(d).flatMap((s) => stepIssues(d, s))).toEqual([]);
   return buildCharacter(d);
 }
@@ -50,6 +64,7 @@ function climb(start: Character, to: number, sub?: string): Character {
       d.asi = boon ? { mode: 'feat', abilities: [], featId: boon.id, answers: { ...noAnswers(), raise: [boon.increase[0]] } } : { mode: 'split', abilities: ['str', 'dex'], featId: null };
     }
     for (const g of levelSpellGroups(c, d)) d.spells[g.key] = lvOptions(c, d, g).slice(0, g.count);
+    for (let k = 0; k < 3; k++) for (const x of levelAskers(c, d)) d.asked = { ...d.asked, [x.key]: answer(c, x.ask, d.asked?.[x.key]) };
     expect([c.classes[0].level + 1, levelStepIssues(c, d, 'review')]).toEqual([c.classes[0].level + 1, []]);
     c = applyLevelUp(c, d);
   }
@@ -62,11 +77,16 @@ describe('reading a book file', () => {
   it('the template has no mistakes and nothing the app can’t use', () => {
     const f = readBookFile(JSON.stringify(template));
     expect(f.notes).toEqual([]);
-    expect(f.books.map((b) => [b.id, b.name, b.rules, b.notes])).toEqual([['TIDE', 'Tidewrack Coast', '2024', []]]);
-    expect(f.books[0].entries.filter((e) => e.errors.length || e.notes.length)).toEqual([]);
+    expect(f.books.map((b) => [b.id, b.name, b.rules, b.notes])).toEqual([['TIDE', 'Tidewrack Coast', '2024', []], ['TIDE 2014', 'Tidewrack Coast (2014 rules)', '2014', []]]);
+    expect(f.books.flatMap((b) => b.entries.filter((e) => e.errors.length || e.notes.length))).toEqual([]);
     const books = mergeBooks([], f, () => true, () => true);
-    const notes = crossNotes(books, ['TIDE']);
-    expect(f.books[0].entries.flatMap((e) => notes('TIDE', e.kind, e.raw.id))).toEqual([]);
+    const notes = crossNotes(books, f.books.map((b) => b.id));
+    expect(f.books.flatMap((b) => b.entries.flatMap((e) => notes(b.id, e.kind, e.raw.id)))).toEqual([]);
+  });
+  it('the template shows every field of the format', () => {
+    readBookFile(JSON.stringify(template));
+    // Any entry can have its own “rules”; the template shows that on items and creatures.
+    expect(unmetFields().filter((x) => !x.endsWith(': rules'))).toEqual([]);
   });
   it('says plainly what is wrong with a file', () => {
     expect(() => readBookFile('{ "format": "palimpsest-data", }')).toThrow(/isn’t valid JSON/);
@@ -99,7 +119,7 @@ describe('books in the app', () => {
   it('join the free rules with their source, only for their edition, and leave when switched off', () => {
     const b = tide();
     expect(SRD['2024'].spells.find((s) => s.name === 'Brine Lash')).toMatchObject({ id: 'TIDE:brine-lash', book: 'TIDE', classes: ['TIDE:tidecaller', 'druid', 'sorcerer'] });
-    expect(SRD['2014']).toBe(BASE_SRD['2014']);
+    expect(SRD['2014'].spells.some((x) => x.name === 'Brine Lash')).toBe(false);
     expect(catalog(SRD['2024']).find((x) => x.name === 'Pearl of Breath')).toMatchObject({ group: 'magic', book: 'TIDE' });
     expect(findMonsters('2024', { q: 'lantern eel' })).toHaveLength(1);
     expect(invocationList('2024').some((x) => x.name === 'Whispers of the Deep')).toBe(true);
@@ -230,7 +250,7 @@ describe('around the books', () => {
     const f = book({ spells: [null, { source: 'T' }, { ...template.spells[0], source: 'T' }] });
     expect(use(f)[0].entries.spells).toHaveLength(1);
     expect(booksFromBackup([null, { id: 'x' }, 7])).toEqual([]);
-    expect(readBookFile(bookFileText({ credits: ['c'], books: readBookFile(JSON.stringify(template)).books })).books[0].entries).toHaveLength(24);
+    expect(readBookFile(bookFileText({ credits: ['c'], books: readBookFile(JSON.stringify(template)).books })).books.flatMap((b) => b.entries)).toHaveLength(KINDS.reduce((n, k) => n + (template[k] as unknown[]).length, 0));
   });
 });
 
@@ -509,5 +529,49 @@ describe('items from books (v1.121)', () => {
     expect(it.onHit).toEqual([{ dice: '1d6', type: 'cold', auto: 'always' }, { dice: '2d6', when: 'against a sailor', auto: 'nat20' }]);
     expect(it.modifiers).toEqual([{ target: 'adv:skill:stealth', amount: 0 }, { target: 'ac', amount: 2, when: 'at sea' }]);
     expect(checkEntry('items', { id: 'x', name: 'X', source: 'T', kind: 'weapon', onHit: [{ type: 'cold' }] }).errors).toEqual([expect.stringContaining('dice is missing')]);
+  });
+});
+
+describe('the template book in play', () => {
+  const firstOptions = (cls: string, ed: Edition) => Object.fromEntries((SRD[ed].classes.find((k) => k.id === cls)?.choices ?? []).map((ch) => [ch.id, (ch.options ?? []).slice(0, ch.count).map((o) => o.name)]));
+
+  it('its guard, with a species, background and subclass that ask for things, reaches level 20', () => {
+    tide();
+    const traits = SRD['2024'].species.find((x) => x.id === 'TIDE:driftborn')!.traitChoices;
+    const c = climb(create({ classId: 'TIDE:harbor-guard', speciesId: 'TIDE:driftborn', backgroundId: 'TIDE:lighthouse-novice', speciesFeat: 'TIDE:weather-eye', bgPlus2: 'wis', bgPlus1: 'int', base: { str: 15, dex: 13, con: 14, int: 12, wis: 10, cha: 8 },
+      classChoices: firstOptions('TIDE:harbor-guard', '2024'), featAbility: { background: 'wis' }, traitChoices: Object.fromEntries(traits.map((t) => [t.id, [t.options![1].name]])) }), 20, 'Lamp Keeper');
+    expect(names(c)).toEqual(expect.arrayContaining(['A Broken Oar', 'Weather Eye', 'Your home port: x', 'Night Watch: Sharp Eyes', 'Blinding Beam', 'Free casting: Message in a Bottle']));
+    expect(c.spellcasting.slots.slice(0, 5).map((s) => s.max)).toEqual([4, 3, 3, 1, 0]);
+    expect(c.otherProfs).toContain('Primordial');
+  });
+
+  it('its 2014 circle gives the spells of the land picked, and armor of a race counts as armor', () => {
+    tide();
+    const start = create({ classId: 'druid', classChoices: firstOptions('druid', '2014'), bonusChoice: ['cha'], speciesId: 'TIDE 2014:saltkin', subraceId: 'TIDE 2014:saltkin/far-sailed', backgroundId: 'TIDE 2014:wreck-salvager' }, '2014');
+    expect(start.otherProfs).toMatch(/Weapons: .*Scimitar/);
+    expect(start.otherProfs.split('\n').find((l) => l.startsWith('Weapons'))).not.toMatch(/Armor|Vehicles/);
+    const c = climb(start, 4, 'Circle of the Harbors');
+    expect(names(c)).toContain('Circle Land: Coast');
+    expect(spellNames(c)).toEqual(expect.arrayContaining(['Misty Step', 'Mirror Image']));
+    expect(spellNames(c)).not.toContain('Spider Climb');
+    // A sheet from before v1.197 is put right when it's opened.
+    const old = { ...start, profSources: { 'weapon:Trident': ['Saltkin'], 'weapon:Light Armor': ['Saltkin'], 'language:Common': ['Everyone'] }, otherProfs: 'Weapons: Trident, Light Armor\nLanguages: Common' };
+    expect(repairLevels(old).otherProfs).toBe('Armor: Light Armor\nWeapons: Trident\nLanguages: Common');
+    expect(repairLevels({ ...old, otherProfs: 'My own words' }).otherProfs).toBe('My own words');
+  });
+
+  it('every feat in it can be added by hand and taken off again', () => {
+    tide();
+    const c = climb(create({ classId: 'druid', speciesId: 'TIDE:shorefolk', subraceId: 'TIDE:shorefolk/cliffborn', backgroundId: 'sage', bgPlus2: 'wis', bgPlus1: 'int', featAbility: { background: 'wis' }, classChoices: firstOptions('druid', '2024'), traitChoices: { size: ['Size: Medium'] } }), 5);
+    const feats = allFeats(c).filter((f) => f.book === 'TIDE');
+    expect(feats).toHaveLength(template.feats.length);
+    for (const f of feats) {
+      const p = { ...newPicked(), answers: answer(c, f) };
+      expect([f.name, addIssues(c, f, p)]).toEqual([f.name, []]);
+      const n = addFeat(c, f, p);
+      const back = removeFeat(n, n.features.find((x) => !c.features.some((y) => y.id === x.id))!.id);
+      const same = (x: Character) => ({ ...x, updatedAt: 0, levelUndo: null });
+      expect(same(back)).toEqual(same(c));
+    }
   });
 });

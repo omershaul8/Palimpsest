@@ -573,6 +573,9 @@ artifact build, Pages workflow, version = commit count).
 - v1.195: a pack keeps everything it comes with, also when that is too much for its backpack (Omer); before, what didn't fit stayed on the character. Same in the creator (`packUp(…, all)`); the quiver still takes only 20 arrows.
 - v1.196: containers are shown as such before they are in the bag too (Omer, about the free rules' Bag of Holding): drawing and "Container" in the Add item list (`CatalogEntry.icon`; searching "container" finds them all), on the item's page and under Type in Edit item. The same for every
   container, from the free rules or a book. The item's own kind stays "wondrous", so Magic > Wondrous still lists it.
+- v1.197: the template book (Settings › Library) shows every field of the book format (Omer: yes): 66 entries, in two sources, `TIDE` (2024) and `TIDE 2014`, so importing it gives two books. `unmetFields` in bookFile.ts and a test in library.test.ts fail when a field is
+  missing from it: **a new field in the format needs an example in `src/data/template-book.json`**. Other tests play its classes to level 20 and add and remove all its feats. Found on the way and fixed: spells for one kind of land never arrived in a circle from a book (`isLandPick`), and
+  armor and tools a species gives were listed under Weapons (`trainingKind`; older sheets are put right on load by `sortTraining`). The guide now explains `instead` on bonuses.
 
 ## Backlog / ideas raised
 
