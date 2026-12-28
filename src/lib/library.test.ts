@@ -160,7 +160,7 @@ describe('books in the app', () => {
     const before = saveBonus(c, 'con');
     pearl.equipped = true; pearl.attuned = true;
     expect(saveBonus(c, 'con')).toBe(before + 1);
-    expect(addSrdItem(c, SRD['2024'], 'TIDE:divers-pack').items.find((i) => i.name === 'Waterskin')!.qty).toBeGreaterThanOrEqual(2);
+    expect(addSrdItem(c, SRD['2024'], 'TIDE:divers-pack').items.reduce((n, i) => n + (i.name === 'Waterskin' ? i.qty : 0), 0)).toBeGreaterThanOrEqual(2);
   });
   it('2014: a domain picked at level 1, a third caster, a patron list and a class of the same name', () => {
     const f = (level: number, name: string, more: Raw = {}) => ({ level, name, text: `${name}.`, ...more });

@@ -1,6 +1,6 @@
 import { defenseTargets, isDefenseTarget } from './defenses';
 import { newId } from './character';
-import { allIn, canKeep, containerInfo, fillOf, itemsIn, packBox, stacks } from './containers';
+import { allIn, canKeep, containerInfo, itemsIn, packBox, stacks } from './containers';
 import { ABILITIES, fitHp, MOVES, SCALES, SENSES, SKILLS, weaponKey, WORN } from './rules';
 import type { Srd } from './srd';
 import type { Ability, Attack, Character, CoinUnit, Item, ItemKind, ItemModifier, OnHit } from './types';
@@ -206,7 +206,7 @@ export function catalog(srd: Srd): CatalogEntry[] {
   }).sort((x, y) => x.name.localeCompare(y.name));
 }
 
-/** Add a rules item; a pack adds what is inside it, packed in its own backpack or chest (named after the pack) as far as it fits. */
+/** Add a rules item; a pack adds what is inside it, packed in its own backpack or chest (named after the pack); all of it, also when that is too much for it. */
 export function addSrdItem(c: Character, srd: Srd, srdId: string, qty = 1, pick?: ItemPick): Character {
   const pack = srd.gear.find((g) => g.id === srdId && g.contents.length);
   if (pack) {
@@ -218,8 +218,7 @@ export function addSrdItem(c: Character, srd: Srd, srdId: string, qty = 1, pick?
     for (const { p, it } of parts) {
       if (it === box && box) continue;
       if (!it) { out = addSrdItem(out, srd, p.id, p.qty * qty); continue; }
-      const packed = box && addItem(out, { ...it, inside: box.id });
-      out = packed && !fillOf(packed, box).full ? packed : addItem(out, it);
+      out = addItem(out, box ? { ...it, inside: box.id } : it);
     }
     return out;
   }

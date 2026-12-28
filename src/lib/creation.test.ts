@@ -236,11 +236,11 @@ describe('building the sheet', () => {
         const c = buildCharacter(d);
         expect(c.hp.max).toBeGreaterThan(0);
         expect(c.ac).toBeGreaterThanOrEqual(10);
-        // The first option of every equipment group: packs are packed, nothing is lost and nothing is too full.
+        // The first option of every equipment group: packs are packed, nothing is lost, and only a pack's own backpack can be too full.
         const kit = { ...d, equipment: Object.fromEntries(equipmentGroups(d).map(({ key }) => [key, { option: 0, picks: [] }])) };
         const k = buildCharacter(kit);
         expect(k.items.length).toBe(chosenEquipment(kit).items.length);
-        for (const i of k.items) expect([cls.id, i.name, fillOf(k, i).full]).toEqual([cls.id, i.name, false]);
+        for (const i of k.items) expect([cls.id, i.name, fillOf(k, i).full && !i.name.endsWith('Pack')]).toEqual([cls.id, i.name, false]);
         if (chosenEquipment(kit).packed.length) packed++;
       }
       expect(packed).toBeGreaterThan(0);

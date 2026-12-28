@@ -99,14 +99,14 @@ export function stacks(a: Item, b: Item): boolean {
   return bare(a) === bare(b);
 }
 
-/** Put a pack's things into its own backpack or chest for as long as they fit; the rest stays on the character. */
-export function packUp(c: Character, boxId: string, ids: string[]): Character {
+/** Put things into a container for as long as they fit; `all` = also when it gets too full, as a pack keeps everything it comes with. */
+export function packUp(c: Character, boxId: string, ids: string[], all = false): Character {
   let out = c;
   for (const id of ids) {
     const box = out.items.find((i) => i.id === boxId), it = out.items.find((i) => i.id === id);
-    if (!box || !it || it === box || it.inside || it.equipped || it.weapon || it.armor) continue;
+    if (!box || !it || it === box || it.inside || it.equipped || (!all && (it.weapon || it.armor))) continue;
     const next = { ...out, items: out.items.map((i) => (i === it ? { ...i, inside: boxId } : i)) };
-    if (!fillOf(next, box).full) out = next;
+    if (all || !fillOf(next, box).full) out = next;
   }
   return out;
 }

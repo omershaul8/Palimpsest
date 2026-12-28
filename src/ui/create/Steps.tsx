@@ -347,7 +347,7 @@ export function EquipmentStep({ d, set }: StepProps) {
           </section>
         );
       })}
-      <p className="hint">You'll start with {eq.items.length} kinds of items and {eq.gold} GP. Packs are unpacked into your inventory.</p>
+      <p className="hint">You'll start with {eq.items.length} kinds of items and {eq.gold} GP. A pack comes with its things inside.</p>
     </div>
   );
 }

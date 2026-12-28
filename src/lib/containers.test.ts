@@ -99,12 +99,16 @@ describe('packs', () => {
     made = packUp(packUp(made, packBox('2024', made.items)!.id, ids.slice(1, 4)), 'quiver', ['arrows']);
     expect(made.items.map((i) => [i.id, i.inside])).toEqual([['backpack', undefined], ['bedroll', 'backpack'], ['rations', 'backpack'], ['torch', 'backpack'], ['quiver', undefined], ['arrows', 'quiver']]);
   });
-  it('come with their things in the backpack as far as they fit, and nothing gets lost', () => {
+  it('come with all their things in the backpack, also when that is too much, and nothing gets lost', () => {
+    const tooFull: string[] = [];
     for (const e of ['2014', '2024'] as const) for (const pack of SRD[e].gear.filter((g) => g.contents.length)) {
       const c = addSrdItem(newCharacter(e), SRD[e], pack.id);
       expect([pack.id, c.items.reduce((n, i) => n + i.qty, 0)]).toEqual([pack.id, pack.contents.reduce((n, p) => n + p.qty, 0)]);
-      for (const i of c.items) expect([pack.id, i.name, fillOf(c, i).full, fillOf(c, i).used]).toEqual([pack.id, i.name, false, fillOf(c, i).used]);
+      const box = c.items.find((i) => i.name === pack.name);
+      if (box) expect([pack.id, itemsIn(c, null).map((i) => i.name)]).toEqual([pack.id, [pack.name]]);
+      if (box && fillOf(c, box).full) tooFull.push(`${e} ${pack.id}`);
     }
+    expect(tooFull).toContain('2024 explorers-pack');
     const c = addSrdItem(newCharacter('2024'), SRD['2024'], 'explorers-pack');
     expect(itemsIn(c, of(c, "Explorer's Pack")).map((i) => i.name)).toContain('Rations');
     // A second pack brings its own backpack, called after the pack.

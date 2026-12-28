@@ -370,7 +370,7 @@ export const itemName = (d: Draft, id: string): string => srdFor(d).gear.find((g
 /** Starting equipment in its place: a pack's things in its backpack, arrows in the quiver, bolts in their case. */
 function stow(c: Character, packed: string[], packs: string[]): Item[] {
   const box = packBox(c.edition, c.items.filter((i) => packed.includes(i.srdId ?? '')));
-  let out = box ? packUp(c, box.id, c.items.filter((i) => packed.includes(i.srdId ?? '')).map((i) => i.id)) : c;
+  let out = box ? packUp(c, box.id, c.items.filter((i) => packed.includes(i.srdId ?? '')).map((i) => i.id), true) : c;
   for (const [holder, thing] of [[/^quiver$/i, /^arrows?\b/i], [/^case, crossbow bolt$/i, /^(crossbow )?bolts?\b/i]]) {
     const q = out.items.find((i) => holder.test(i.name));
     if (q) out = packUp(out, q.id, out.items.filter((i) => thing.test(i.name)).map((i) => i.id));
