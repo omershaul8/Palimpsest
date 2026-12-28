@@ -9,7 +9,7 @@ import { ExchangeSheet, PaySheet } from '../Money';
 import { gpText, valueCp } from '../../lib/coins';
 import { ItemForm } from '../ItemForm';
 import { ItemCard } from '../ItemCard';
-import { Places, PutIn } from '../Containers';
+import { HoldItem, Places, PutIn } from '../Containers';
 import { Check, NumInput, Section } from '../fields';
 import type { TabProps } from '../types';
 import type { Character, Item } from '../../lib/types';
@@ -30,9 +30,6 @@ export function setEquipped(d: Character, index: number, v: boolean) {
 
 export function InventoryTab({ c, edit, replace }: TabProps) {
   const [openId, setOpenId] = useState<string | null>(null);
-  /** The containers whose lists led to the open card: closing it goes back to them. */
-  const [backTo, setBackTo] = useState<string[]>([]);
-  const closeCard = () => { setOpenId(backTo[backTo.length - 1] ?? null); setBackTo(backTo.slice(0, -1)); };
   const [adding, setAdding] = useState(false);
   const [money, setMoney] = useState<'pay' | 'receive' | 'exchange' | null>(null);
   /** The item in the full form: a new custom item, or one being changed. */
@@ -73,13 +70,13 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
           <span className="att-boxes" aria-hidden>{Array.from({ length: Math.max(slots, attuned) }, (_, k) => <i key={k} className={k < attuned ? 'on' : ''}>{k < attuned ? '✦' : ''}</i>)}</span>
           <span className="att-left">— {bondsLeft(slots - attuned)}</span>
         </div>
-        <p className={weight > cap ? 'warn' : 'hint'}>Carrying {weight} / {cap} lb · Tap an item for its card.</p>
+        <p className={weight > cap ? 'warn' : 'hint'}>Carrying {weight} / {cap} lb · Tap an item for its card.{c.items.some((i) => i.inside) ? ' Hold one in a container to take it out.' : ''}</p>
         {c.items.length === 0 && <p className="hint">No items yet.</p>}
-        <Places c={c} onFold={(id) => edit((d) => { const x = d.items.find((i) => i.id === id)!; x.folded = !x.folded || undefined; })} onOpen={setOpenId} onPut={setPutId} row={(it) => (
+        <Places c={c} onFold={(id) => edit((d) => { const x = d.items.find((i) => i.id === id)!; x.folded = !x.folded || undefined; })} onOpen={setOpenId} onPut={setPutId} onMove={replace} row={(it) => (
           <div key={it.id} className={crowded(it) ? 'row item crowded' : 'row item'}>
-            <button type="button" className="item-name grow" onClick={() => setOpenId(it.id)}>
+            <HoldItem c={c} item={it} className="item-name grow" onTap={() => setOpenId(it.id)} onMove={replace}>
               {itemTitle(it)}{it.qty !== 1 && <span className="muted"> ×{it.qty}</span>}
-            </button>
+            </HoldItem>
             <span className="item-tags">
             {it.charges && <span className="tag">{it.charges.max - it.charges.used}/{it.charges.max} ch</span>}
             {it.rarity && it.rarity !== 'mundane' && <span className={`tag rarity-${it.rarity.replace(' ', '-')}`}>{it.rarity}</span>}
@@ -93,17 +90,15 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
       </Section>
       {openIndex >= 0 && (
         <ItemCard
-          key={openId}
           c={c}
           item={c.items[openIndex]}
           attunedFull={attuned >= slots}
           onChange={(fn) => edit((d) => { fn(d.items[openIndex]); d.attacks = syncItemAttack(d, d.items[openIndex].id).attacks; d.hp = fitHp(d).hp; })}
           onStudy={() => { const it = c.items[openIndex], g = SRD[c.edition].gear.find((x) => x.id === it.srdId); if (g?.magic?.study) replace(toggleStudy(c, it, g.magic.study, g.desc)); }}
           onEquip={(v) => edit((d) => setEquipped(d, openIndex, v))}
-          onDelete={() => { replace(fitHp(removeItem(c, c.items[openIndex].id))); closeCard(); }}
+          onDelete={() => { replace(fitHp(removeItem(c, c.items[openIndex].id))); setOpenId(null); }}
           onMove={replace}
-          onOpen={(id) => { setBackTo((x) => [...x, openId!]); setOpenId(id); }}
-          onClose={closeCard}
+          onClose={() => setOpenId(null)}
           onEdit={() => setForm({ item: c.items[openIndex], isNew: false })}
         />
       )}

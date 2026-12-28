@@ -587,8 +587,9 @@ artifact build, Pages workflow, version = commit count).
   gets an entry there**. `src/lib/whatsNew.ts`, `src/ui/WhatsNew.tsx`; opens after the splash on the characters page or Settings, also when the browser loaded the new version by itself, and counts as seen once closed (localStorage `palimpsest.seenVersion.v1`).
   Versions before 1.200 didn't keep track, so coming from one of those the list starts at 1.200.
 - v1.202: second humanizer pass (Omer), over the texts added since v1.169: 25 stiff or clipped hints and messages reworded (roll card, Epic boons, containers, forms, Library). The template book, README and format guide needed nothing.
-- v1.203: the list inside a container's card (Omer's screenshot, "fix this"): no "Take out" on every line any more. A line is the thing and its weight, and a tap opens its card (closing that goes back to the container: `backTo` in Inventory.tsx). "Put things in" and
-  "Take things out" are a pair of buttons under it; taking out uses the same tick list (`PutIn` with `out`), so part of a stack can come out too. The "Space" line is left out on the card, where the number at the top already says it.
+- v1.203: a new list on containers' cards, taken back in v1.204 (Omer). Kept from it (Omer: "add the less clutter fix"): no "Space" line on the card, where the number at the top already says it, "Put things in" lined up as a normal button; also a word break fixed in the Lamp's text.
+- v1.204: a long press takes a thing out of its container (Omer), instead of the "Take out" link on every line of the container's card: `HoldItem` in Containers.tsx (uses `usePress` from Dice.tsx), on the Bag page (nested containers too) and on the card. A bubble offers
+  "Take out", for a stack "Take out 1" and "Take out all N". On the card a plain tap offers the same.
 
 ## Backlog / ideas raised
 

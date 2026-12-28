@@ -1,12 +1,14 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { attunedIn, itemTitle, moveItem } from '../lib/items';
-import { canKeep, clash, containerInfo, containersOf, fillOf, fillText, holderOf, isAway, itemsIn, weightOf } from '../lib/containers';
+import { canKeep, clash, containerInfo, containersOf, fillOf, fillText, holderOf, isAway, itemsIn, weightIn } from '../lib/containers';
 import type { Character, Item } from '../lib/types';
 import { Check, NumInput } from './fields';
 import { scrimClose } from './outside';
 import { useBack } from './back';
 import { iconOf } from '../lib/containerIcons';
 import { ContainerArt } from './ContainerArt';
+import { Popover } from './Popover';
+import { usePress } from './dice/Dice';
 
 /** The container's drawing, filled as far as it is full. */
 function BoxArt({ c, box }: { c: Character; box: Item }) {
@@ -34,7 +36,7 @@ const clashText = ([a, b]: [string, string]) => `By the rules, putting ${a === b
  * The Bag's list: what the character has on them, then a heading for every container with its contents under it.
  * `row` draws one item. Without containers it is a plain list.
  */
-export function Places(props: { c: Character; row: (it: Item) => ReactNode; onFold: (id: string) => void; onOpen: (id: string) => void; onPut: (id: string) => void }) {
+export function Places(props: { c: Character; row: (it: Item) => ReactNode; onFold: (id: string) => void; onOpen: (id: string) => void; onPut: (id: string) => void; onMove: (next: Character) => void }) {
   const { c, row } = props;
   const isBox = (i: Item) => !!containerInfo(c.edition, i);
   const loose = itemsIn(c, null).filter((i) => !isBox(i));
@@ -51,7 +53,7 @@ export function Places(props: { c: Character; row: (it: Item) => ReactNode; onFo
           <BoxArt c={c} box={box} />
           {/* The name is the item's own, so it opens its card like any other; the rest of the line (the button lies under it all) folds the container. */}
           <div className="box-words">
-            <button type="button" className="box-name" onClick={() => props.onOpen(box.id)}>{itemTitle(box)}{box.qty !== 1 && <small> ×{box.qty}</small>}</button>
+            <HoldItem c={c} item={box} className="box-name" onTap={() => props.onOpen(box.id)} onMove={props.onMove}>{itemTitle(box)}{box.qty !== 1 && <small> ×{box.qty}</small>}</HoldItem>
             <span className="box-about">{about}</span>
           </div>
           <button type="button" className="box-fold" aria-expanded={!box.folded} aria-label={`${box.folded ? 'Show' : 'Hide'} what is in ${box.name}`} onClick={() => props.onFold(box.id)}>
@@ -117,8 +119,35 @@ export function KeepIn({ c, item, onMove }: { c: Character; item: Item; onMove: 
   );
 }
 
+/**
+ * An item's name. Holding it (or a right click) offers to take it out of its container; a stack can come out one at a time.
+ * Without `onTap` a tap offers the same.
+ */
+export function HoldItem({ c, item, className, onTap, onMove, children }: { c: Character; item: Item; className: string; onTap?: () => void; onMove: (next: Character) => void; children: ReactNode }) {
+  const [at, setAt] = useState<HTMLElement | null>(null);
+  const box = holderOf(c, item), el = useRef<HTMLButtonElement>(null);
+  const press = usePress(onTap ?? (() => setAt(el.current)), box ? setAt : undefined);
+  const take = (n: number) => { setAt(null); onMove(moveItem(c, item.id, box!.inside ?? null, n)); };
+  // A container with things in it moves as a whole.
+  const some = item.qty > 1 && !(containerInfo(c.edition, item) && itemsIn(c, item).length);
+  useBack(() => setAt(null), !!at);
+  return (
+    <>
+      <button ref={el} type="button" className={`${className}${box ? ' holdable' : ''}${at ? ' held' : ''}`} {...press}>{children}</button>
+      {at && box && (
+        <Popover anchor={at} onClose={() => setAt(null)}>
+          <div className="take-out" role="group" aria-label={`Take ${item.name} out of ${box.name}`}>
+            {some && <button type="button" onClick={() => take(1)}>Take out 1</button>}
+            <button type="button" onClick={() => take(item.qty)}>{some ? `Take out all ${item.qty}` : 'Take out'}</button>
+          </div>
+        </Popover>
+      )}
+    </>
+  );
+}
+
 /** On a container's card: what is in it, and whether it is with the character. */
-export function Inside({ c, box, onOpen, onPut, onTake, onAway }: { c: Character; box: Item; onOpen: (id: string) => void; onPut: () => void; onTake: () => void; onAway: (away: boolean) => void }) {
+export function Inside({ c, box, onMove, onPut, onAway }: { c: Character; box: Item; onMove: (next: Character) => void; onPut: () => void; onAway: (away: boolean) => void }) {
   const inside = itemsIn(c, box), over = full(c, box);
   const bound = isAway(c, box) ? attunedIn(c, box) : [];
   return (
@@ -128,25 +157,19 @@ export function Inside({ c, box, onOpen, onPut, onTake, onAway }: { c: Character
         <div className="box-words"><span className="box-name">Inside</span><span className="box-about">{over ?? (inside.length ? `${inside.length} ${inside.length === 1 ? 'thing' : 'things'}` : 'Empty')}</span></div>
         <FillNumber c={c} box={box} />
       </div>
-      {inside.length > 0 && (
-        <ul className="in-list">
-          {inside.map((i) => (
-            <li key={i.id}>
-              <button type="button" className="in-row" onClick={() => onOpen(i.id)}>
-                <span className="grow">{itemTitle(i)}{i.qty !== 1 && <span className="muted"> ×{i.qty}</span>}</span>
-                {weightOf(c, i) > 0 && <small className="muted">{Math.round(weightOf(c, i) * 100) / 100} lb</small>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="in-moves">
+      {inside.map((i) => (
+        <HoldItem key={i.id} c={c} item={i} className="in-row" onMove={onMove}>
+          {itemTitle(i)}{i.qty !== 1 && <span className="muted"> ×{i.qty}</span>}{containerInfo(c.edition, i) && itemsIn(c, i).length > 0 && <small className="muted"> with {weightIn(c, i)} lb inside</small>}
+        </HoldItem>
+      ))}
+      {inside.length > 0 && <small className="muted">Hold a thing to take it out.</small>}
+      <div className="row wrap">
         <button type="button" onClick={onPut}>Put things in</button>
-        {inside.length > 0 && <button type="button" onClick={onTake}>Take things out</button>}
-      </div>
-      <div className="row filter-chips in-where" role="group" aria-label="Where it is">
-        <button type="button" className={box.away ? 'chip' : 'chip on'} aria-pressed={!box.away} onClick={() => onAway(false)}>With me</button>
-        <button type="button" className={box.away ? 'chip on' : 'chip'} aria-pressed={!!box.away} onClick={() => onAway(true)}>Left behind</button>
+        <span className="grow" />
+        <span className="row filter-chips" role="group" aria-label="Where it is">
+          <button type="button" className={box.away ? 'chip' : 'chip on'} aria-pressed={!box.away} onClick={() => onAway(false)}>With me</button>
+          <button type="button" className={box.away ? 'chip on' : 'chip'} aria-pressed={!!box.away} onClick={() => onAway(true)}>Left behind</button>
+        </span>
       </div>
       {box.away && <p className="hint">You left this behind, so it and everything in it add no weight.</p>}
       {bound.length > 0 && <p className="hint">You’re still attuned to {bound.map((i) => i.name).join(', ')}. That ends once you’ve been more than 100 feet away for 24 hours. Untick Attuned on the item’s card then.</p>}
@@ -154,22 +177,21 @@ export function Inside({ c, box, onOpen, onPut, onTake, onAway }: { c: Character
   );
 }
 
-/** Tick everything that should go into a container, from anywhere in the bag, or with `out` everything that should come out of it. */
-export function PutIn({ c, box, out, onDone, onClose }: { c: Character; box: Item; out?: boolean; onDone: (next: Character) => void; onClose: () => void }) {
+/** Tick everything that should go into a container, from anywhere in the bag. */
+export function PutIn({ c, box, onDone, onClose }: { c: Character; box: Item; onDone: (next: Character) => void; onClose: () => void }) {
   const [picked, setPicked] = useState<Record<string, number>>({});
   useBack(onClose);
-  const list = out ? itemsIn(c, box) : c.items.filter((i) => canKeep(c, i, box) && holderOf(c, i)?.id !== box.id);
-  const to = out ? box.inside ?? null : box.id;
+  const list = c.items.filter((i) => canKeep(c, i, box) && holderOf(c, i)?.id !== box.id);
   // One after the other, so stacks join and a container takes its contents along.
-  const next = list.reduce((acc, i) => (picked[i.id] ? moveItem(acc, i.id, to, picked[i.id]) : acc), c);
+  const next = list.reduce((acc, i) => (picked[i.id] ? moveItem(acc, i.id, box.id, picked[i.id]) : acc), c);
   const n = Object.keys(picked).length;
-  const bad = !out && list.filter((i) => picked[i.id]).map((i) => clash(c, i, box)).find(Boolean);
+  const bad = list.filter((i) => picked[i.id]).map((i) => clash(c, i, box)).find(Boolean);
   const f = fillOf(next, box);
   return (
     <div className="overlay over-sheet" {...scrimClose(onClose)}>
-      <div className="item-card put-in" role="dialog" aria-modal="true" aria-label={`${out ? 'Take things out of' : 'Put things in'} ${box.name}`}>
+      <div className="item-card put-in" role="dialog" aria-modal="true" aria-label={`Put things in ${box.name}`}>
         <header className="row">
-          <h3 className="grow item-title">{out ? 'Out of the' : 'Into the'} {itemTitle(box)}</h3>
+          <h3 className="grow item-title">Into the {itemTitle(box)}</h3>
           <button type="button" className="mini" onClick={onClose} aria-label="Close">×</button>
         </header>
         <div className="put-list">
@@ -177,7 +199,7 @@ export function PutIn({ c, box, out, onDone, onClose }: { c: Character; box: Ite
           {list.map((i) => (
             <div key={i.id} className="row put-row">
               <Check label={itemTitle(i)} checked={!!picked[i.id]} onChange={(v) => setPicked((p) => { const { [i.id]: _, ...rest } = p; return v ? { ...rest, [i.id]: Math.max(1, i.qty) } : rest; })} />
-              <small className="muted grow">{out ? '' : i.equipped ? 'equipped' : holderOf(c, i)?.name ?? 'on me'}</small>
+              <small className="muted grow">{i.equipped ? 'equipped' : holderOf(c, i)?.name ?? 'on me'}</small>
               {i.qty > 1 && (picked[i.id] && !(containerInfo(c.edition, i) && itemsIn(c, i).length)
                 ? <label className="small"><NumInput value={picked[i.id]} min={1} max={i.qty} width={44} label={`How many of ${i.name}`} onChange={(v) => setPicked((p) => ({ ...p, [i.id]: Math.floor(v) }))} /> of {i.qty}</label>
                 : <span className="muted small">×{i.qty}</span>)}
@@ -188,7 +210,7 @@ export function PutIn({ c, box, out, onDone, onClose }: { c: Character; box: Ite
         <div className={`row item-add${boxState(next, box)}`}>
           <BoxArt c={next} box={box} />
           <span className={f.full ? 'warn grow' : 'muted grow'}>{fillText(f)}{f.full && <small> · too full</small>}</span>
-          <button type="button" className={bad ? 'danger' : 'primary'} disabled={!n} onClick={() => onDone(next)}>{!n ? 'Tick some' : bad ? 'Move anyway' : out ? `Take ${n} out` : `Put ${n} in`}</button>
+          <button type="button" className={bad ? 'danger' : 'primary'} disabled={!n} onClick={() => onDone(next)}>{!n ? 'Tick some' : bad ? 'Move anyway' : `Put ${n} in`}</button>
         </div>
       </div>
     </div>

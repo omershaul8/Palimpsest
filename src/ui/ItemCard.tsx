@@ -25,8 +25,6 @@ export function ItemCard(props: {
   onStudy: () => void;
   /** Something was moved in or out of a container. */
   onMove: (next: Character) => void;
-  /** Another item's card, from the list inside a container. */
-  onOpen: (id: string) => void;
 }) {
   const { c, item, onChange, onClose } = props;
   const srd = SRD[c.edition];
@@ -35,17 +33,17 @@ export function ItemCard(props: {
   const study = ABILITIES.find((a) => a.id === gear?.magic?.study);
   const read = !!study && !!studied(c, item);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [putting, setPutting] = useState<'in' | 'out' | null>(null);
+  const [putting, setPutting] = useState(false);
   const box = containerInfo(c.edition, item);
 
   useBack(onClose);
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (putting) setPutting(null); else onClose(); } };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (putting) setPutting(false); else onClose(); } };
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
   }, [onClose, putting]);
 
-  if (putting) return <PutIn c={c} box={item} out={putting === 'out'} onClose={() => setPutting(null)} onDone={(next) => { props.onMove(next); setPutting(null); }} />;
+  if (putting) return <PutIn c={c} box={item} onClose={() => setPutting(false)} onDone={(next) => { props.onMove(next); setPutting(false); }} />;
   return (
     <div className="overlay" {...scrimClose(onClose)}>
       <div className="item-card" role="dialog" aria-modal="true" aria-label={item.name}>
@@ -74,7 +72,7 @@ export function ItemCard(props: {
             </div>
           )}
           {/* Before the rules text, which is long for a Bag of Holding. */}
-          {box && <Inside c={c} box={item} onOpen={props.onOpen} onPut={() => setPutting('in')} onTake={() => setPutting('out')} onAway={(v) => onChange((it) => { it.away = v || undefined; })} />}
+          {box && <Inside c={c} box={item} onMove={props.onMove} onPut={() => setPutting(true)} onAway={(v) => onChange((it) => { it.away = v || undefined; })} />}
         </ItemFacts>
 
         <div className="row wrap item-controls">
