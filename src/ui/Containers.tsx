@@ -34,18 +34,21 @@ export function Places(props: { c: Character; row: (it: Item) => ReactNode; onFo
     const inside = itemsIn(c, box), info = containerInfo(c.edition, box)!, f = fillOf(c, box), over = full(c, box);
     return (
       <div key={box.id} className="box">
-        <button type="button" className="box-head" aria-expanded={!box.folded} onClick={() => props.onFold(box.id)}>
-          <span className="box-name">{itemTitle(box)}{box.qty !== 1 && <small> ×{box.qty}</small>}{'\u00a0'}<i aria-hidden>{box.folded ? '▸' : '▾'}</i></span>
-          {box.away && <span className="away-tag">left behind</span>}
-          <span className={f.full ? 'box-fill warn' : 'box-fill'}>{inside.length || f.max ? fillText(f) : 'empty'}</span>
-        </button>
+        <div className="box-head">
+          {/* The name is the item's own, so it opens its card like any other; the rest of the line folds the container. */}
+          <button type="button" className="box-name item-name" onClick={() => props.onOpen(box.id)}>{itemTitle(box)}{box.qty !== 1 && <small> ×{box.qty}</small>}</button>
+          <button type="button" className="box-fold" aria-expanded={!box.folded} aria-label={`${box.folded ? 'Show' : 'Hide'} what is in ${box.name}`} onClick={() => props.onFold(box.id)}>
+            <i aria-hidden>{box.folded ? '▸' : '▾'}</i>
+            {box.away && <span className="away-tag">left behind</span>}
+            <span className={f.full ? 'box-fill warn' : 'box-fill'}>{inside.length || f.max ? fillText(f) : 'empty'}</span>
+          </button>
+        </div>
         <FillBar c={c} box={box} />
         {over && <p className="warn box-note">{over}</p>}
         {!box.folded && (
           <>
             <p className="box-links">
               <button type="button" className="link" onClick={() => props.onPut(box.id)}>Put things in</button>
-              <button type="button" className="link" onClick={() => props.onOpen(box.id)} aria-label={`Open the card of ${box.name}`}>Its card</button>
               {info.weightless && <span>weighs {box.qty * box.weight} lb, whatever is inside</span>}
             </p>
             {inside.length > 0 && <div className="box-in">{inside.filter((i) => !isBox(i)).map(row)}{boxes(inside)}</div>}

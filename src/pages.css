@@ -955,7 +955,8 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 
 /* Containers (Turning Pages) */
 :root[data-look='pages'] .box-name { font: 400 23px/1.15 'IM Fell English', var(--text); color: var(--accent); }
-:root[data-look='pages'] .box-name :is(i, small) { font-size: 16px; }
+:root[data-look='pages'] .box-name small { font-size: 16px; }
+:root[data-look='pages'] .box-fold i { font-size: 17px; }
 :root[data-look='pages'] .box-fill { font: 600 16px var(--num); }
 :root[data-look='pages'] .away-tag { font: italic 14px var(--text); }
 :root[data-look='pages'] .fill { height: 7px; border: 1.3px solid rgb(var(--line-rgb) / .65); border-radius: 3px 5px 2px 6px; background-color: transparent; }

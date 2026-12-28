@@ -564,6 +564,7 @@ artifact build, Pages workflow, version = commit count).
   it is kept in, `away` = left behind (adds no weight), `folded`. `carried` replaces the plain sum; a weightless bag counts only its own weight. `moveItem` in items.ts moves all or part of a stack, joins equal stacks and unequips; equipping takes an item out. Packs (added or from the creator) are packed in their own backpack as
   far as they fit, the rest stays on the character; containers never stack by themselves. Too full only warns; Bag of Holding, Handy Haversack and Portable Hole in each other warn that both are destroyed, and it can still be done. UI `src/ui/Containers.tsx`: `Places` (Bag list), `KeepIn` and `Inside` (item card), `PutIn` (tick several).
   Attuned items stay attuned in a container; left behind shows a reminder. Item type "Container" in the custom form; books: `container` in the item. Volume (cubic feet, pints) isn't tracked.
+- v1.192: a container's name on the Bag page opens its card, like every other item's name (Omer); the arrow and the rest of the line fold it. The "Its card" link is gone.
 
 ## Backlog / ideas raised
 
