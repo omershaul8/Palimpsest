@@ -19,7 +19,8 @@ export function Popover(props: { anchor: HTMLElement; onClose: () => void; child
 
   useOutsideClose(ref, true, props.onClose, [props.anchor]);
   useEffect(() => {
-    const close = () => props.onClose();
+    // Typing in it brings up the phone's keyboard, which may scroll the page.
+    const close = () => { if (!(document.activeElement instanceof HTMLInputElement && ref.current?.contains(document.activeElement))) props.onClose(); };
     window.addEventListener('scroll', close, true);
     return () => window.removeEventListener('scroll', close, true);
   }, [props]);

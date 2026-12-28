@@ -952,18 +952,25 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 :root[data-look='pages'] .box-name small { font-size: 16px; }
 :root[data-look='pages'] .box-fill { font: 600 16px var(--num); }
 :root[data-look='pages'] .box-links { font: italic 16px var(--text); }
-:root[data-look='pages'] :is(.in-row, .put-row) { border-bottom-color: rgb(var(--line-rgb) / .18); }
+:root[data-look='pages'] .put-row { border-bottom-color: rgb(var(--line-rgb) / .18); }
 :root[data-look='pages'] { --box-ink: #3b2413; --box-wash: rgb(150 88 34 / .5); }
 :root[data-look='pages'] :is(.cat-row, .item-card > header, .type-box) { --box-wash: rgb(150 88 34 / .22); }
-:root[data-look='pages'] :is(.box, .inside-box, .item-add).over { --box-wash: rgb(176 38 24 / .62); }
-:root[data-look='pages'] :is(.box, .inside-box, .item-add).away { --box-wash: rgb(106 76 46 / .2); }
-:root[data-look='pages'] :is(.box, .inside-box, .item-add).free, :root[data-look='pages'] .icon-pick { --box-wash: rgb(150 88 34 / .28); }
+:root[data-look='pages'] :is(.box, .inside-box, .thing, .item-add).over { --box-wash: rgb(176 38 24 / .62); }
+:root[data-look='pages'] :is(.box, .inside-box, .thing, .item-add).away { --box-wash: rgb(106 76 46 / .2); }
+:root[data-look='pages'] :is(.box, .inside-box, .thing, .item-add).free, :root[data-look='pages'] .icon-pick { --box-wash: rgb(150 88 34 / .28); }
 :root[data-look='pages'] .box > .box-line { border-bottom-color: rgb(var(--line-rgb) / .35); }
 :root[data-look='pages'] .box-line .box-name { font-size: 22px; line-height: 1.12; }
 :root[data-look='pages'] .box-about { font: italic 16px/1.25 var(--text); }
 :root[data-look='pages'] .over > .box-line .box-about { color: var(--accent); }
 :root[data-look='pages'] .box-lb { font: 600 17px/1.1 var(--num); }
 :root[data-look='pages'] .box-lb small { font: 400 14px/1.2 var(--num); }
+:root[data-look='pages'] .thing-name { font: 400 15.5px/1.08 var(--text); }
+:root[data-look='pages'] .thing-qty { font: 600 15px/1 var(--num); color: var(--accent); }
+:root[data-look='pages'] .thing.held { --box-ink: var(--accent); background: none; box-shadow: none; }
+:root[data-look='pages'] .thing.held::before { content: ''; position: absolute; inset: 0; border: 1.7px solid var(--accent); border-radius: 9px 7px 10px 6px; pointer-events: none; }
+:root[data-look='pages'] .thing.put { --box-ink: var(--accent); color: var(--accent); }
+:root[data-look='pages'] .take-slip { background: var(--parchment-slip); border: 1px solid rgb(var(--line-rgb) / .4); border-radius: 6px; box-shadow: 0 5px 14px rgb(40 20 5 / .4); font-size: 19px; }
+:root[data-look='pages'] .take-slip b { font-weight: 400; font-size: 21px; }
 :root[data-look='pages'] .icon-pick button > span { font: italic 15.5px/1.1 var(--text); }
 :root[data-look='pages'] .icon-pick button.on, :root[data-look='pages'] .icon-pick button.on:is(:hover, :focus, :active) { --box-ink: var(--accent); --box-wash: rgb(163 38 26 / .4); background: none; box-shadow: none; }
 :root[data-look='pages'] .icon-pick button.on > span { color: var(--accent); }

@@ -25,6 +25,8 @@ export function ItemCard(props: {
   onStudy: () => void;
   /** Something was moved in or out of a container. */
   onMove: (next: Character) => void;
+  /** Something in this container was tapped. */
+  onOpen: (id: string) => void;
 }) {
   const { c, item, onChange, onClose } = props;
   const srd = SRD[c.edition];
@@ -72,7 +74,7 @@ export function ItemCard(props: {
             </div>
           )}
           {/* Before the rules text, which is long for a Bag of Holding. */}
-          {box && <Inside c={c} box={item} onMove={props.onMove} onPut={() => setPutting(true)} onAway={(v) => onChange((it) => { it.away = v || undefined; })} />}
+          {box && <Inside c={c} box={item} onMove={props.onMove} onOpen={props.onOpen} onPut={() => setPutting(true)} onAway={(v) => onChange((it) => { it.away = v || undefined; })} />}
         </ItemFacts>
 
         <div className="row wrap item-controls">

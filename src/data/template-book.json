@@ -994,6 +994,7 @@
       "source": "TIDE",
       "page": 26,
       "kind": "gear",
+      "icon": "holy",
       "group": "holy symbols",
       "cost": "5 gp",
       "weight": 1,

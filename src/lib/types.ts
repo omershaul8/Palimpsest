@@ -1,5 +1,6 @@
 import type { Note } from './notes';
 import type { LogEntry } from './dice';
+import type { ItemIcon } from './itemIcons';
 export type Edition = '2014' | '2024';
 export type Ability = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
 export type Recharge = 'short' | 'long' | 'dawn';
@@ -227,6 +228,8 @@ export interface Item {
   lit?: boolean;
   /** Advantage, situations and extra damage of the rules item were added to an item from before they existed. */
   situated?: boolean;
+  /** The drawing the player or its book chose; none = by its name or type (itemIcons.ts). Containers have `container.icon`. */
+  icon?: ItemIcon;
   /** What it can hold, on custom and book containers. Those of the free rules are known by name (containers.ts). */
   container?: ContainerInfo;
   /** The container it is kept in (its item id); none = on the character. */

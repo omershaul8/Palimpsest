@@ -1,5 +1,7 @@
 import { CONTAINER_ICONS, iconOf } from '../lib/containerIcons';
+import { ITEM_ICONS, itemIconOf, type ItemIcon } from '../lib/itemIcons';
 import { ContainerArt } from './ContainerArt';
+import { ItemArt } from './ItemArt';
 import { containerInfo, holdsText } from '../lib/containers';
 import { useEffect, useState } from 'react';
 import { addItem, hasNoAmount, kindHas, modTargets } from '../lib/items';
@@ -75,6 +77,27 @@ function IconPick({ it, onPick }: { it: Item; onPick: (icon: ContainerIcon | und
         ))}
       </div>
       <p className="hint">{own ? <>You picked this drawing. <button type="button" className="link" onClick={() => onPick(undefined)}>Choose from the name again</button></> : 'Chosen from the name. Tap another drawing to change it.'}</p>
+    </div>
+  );
+}
+
+/** The drawing of anything else, for when it is in a container. The whole list is long, so it opens on a tap. */
+function ItemIconPick({ it, onPick }: { it: Item; onPick: (icon: ItemIcon | undefined) => void }) {
+  const [open, setOpen] = useState(false);
+  const now = itemIconOf(it);
+  return (
+    <div className="field" role="group" aria-label="Drawing">
+      <span>Drawing</span>
+      <div className="row icon-now"><ItemArt icon={now} /><span className="grow">{ITEM_ICONS.find((i) => i.id === now)?.name}</span>
+        <button type="button" className="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Done' : 'Change'}</button></div>
+      {open && (
+        <div className="icon-pick">
+          {ITEM_ICONS.map((i) => (
+            <button key={i.id} type="button" className={now === i.id ? 'on' : ''} aria-pressed={now === i.id} onClick={() => onPick(i.id)}><ItemArt icon={i.id} /><span>{i.name}</span></button>
+          ))}
+        </div>
+      )}
+      <p className="hint">{it.icon ? <><button type="button" className="link" onClick={() => onPick(undefined)}>Choose from the name again</button></> : 'Chosen from the name. You see it on the card of the container the item is in.'}</p>
     </div>
   );
 }
@@ -227,6 +250,8 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
           <IconPick it={it} onPick={(icon) => set({ container: { ...it.container, icon } })} />
         </div>
       )}
+
+      {!box && it.kind !== 'container' && <div className="form-sec"><h4>Look</h4><ItemIconPick it={it} onPick={(icon) => set({ icon })} /></div>}
 
       <div className="form-sec">
         <h4>Magic</h4>

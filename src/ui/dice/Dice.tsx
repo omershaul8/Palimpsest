@@ -56,6 +56,16 @@ export function useCritRule(): [CritRule, (r: CritRule) => void] {
 
 // ---------- tap to roll, long-press for more ----------
 
+/** What a long press opens may move the page, so the finger can come up over something else: that click counts for nothing either. */
+function skipClick(done: () => void) {
+  const click = (e: Event) => { e.preventDefault(); e.stopPropagation(); done(); off(); };
+  const off = () => { document.removeEventListener('click', click, true); document.removeEventListener('pointerup', up, true); document.removeEventListener('pointercancel', up, true); };
+  const up = () => { window.setTimeout(off, 100); };
+  document.addEventListener('click', click, true);
+  document.addEventListener('pointerup', up, true);
+  document.addEventListener('pointercancel', up, true);
+}
+
 /** Tap calls onTap; holding about half a second calls onLong with the element (for a popover). */
 export function usePress(onTap: () => void, onLong?: (el: HTMLElement) => void) {
   const timer = useRef<number | null>(null);
@@ -69,7 +79,7 @@ export function usePress(onTap: () => void, onLong?: (el: HTMLElement) => void) 
       const el = e.currentTarget;
       start.current = { x: e.clientX, y: e.clientY };
       clear();
-      timer.current = window.setTimeout(() => { longFired.current = true; timer.current = null; onLong(el); }, 450);
+      timer.current = window.setTimeout(() => { longFired.current = true; timer.current = null; skipClick(() => { longFired.current = false; }); onLong(el); }, 450);
     },
     onPointerMove: (e: React.PointerEvent) => {
       if (start.current && Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > 10) clear();

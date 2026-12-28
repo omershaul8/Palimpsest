@@ -257,6 +257,7 @@ function compileEdition(edition: Edition, books: Book[], tell: Note): { srd: Srd
     const extra: Partial<Item> = {
       kind: r.kind, ...(r.rarity ? { rarity: r.rarity } : {}), ...(r.attunement ? { requiresAttunement: true, ...(typeof r.attunement === 'string' ? { attunementNote: r.attunement } : {}) } : {}),
       ...(r.container || r.kind === 'container' ? { container: { ...r.container } } : {}),
+      ...(r.icon ? { icon: r.icon } : {}),
       ...(r.magicBonus ? { magicBonus: r.magicBonus } : {}), ...(r.charges ? { charges: { max: r.charges.max, used: 0, regain: r.charges.regain ?? 'all', when: r.charges.when ?? 'dawn' } } : {}),
       ...(r.bonuses?.length ? { modifiers: (r.bonuses as Raw[]).map(bonusOf) } : {}),
       ...(r.onHit?.length ? { onHit: (r.onHit as Raw[]).map(onHitOf) } : {}),

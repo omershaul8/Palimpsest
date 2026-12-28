@@ -1,6 +1,7 @@
 // Reads and checks a book file (the "palimpsest-data" JSON described in docs/book-format.md). Every entry is checked
 // on its own, so one mistake never blocks the rest. Imported text is only ever shown as text. Pure logic, no React.
 import { CONTAINER_ICONS } from './containerIcons';
+import { ITEM_ICONS } from './itemIcons';
 import { DEFENSE_CONDITIONS } from './defenses';
 import { hasNoAmount, modTargets } from './items';
 import { OLD_NAME } from './oldName';
@@ -228,6 +229,7 @@ const CHECKS: Record<Kind, Check> = {
     armor: [obj({ category: oneOf(['light', 'medium', 'heavy', 'shield']), ac: num(0, 30), addDex: [flag], maxDex: [num(0, 10)], minStrength: [num(0, 30)], stealthDisadvantage: [flag] })],
     rarity: [oneOf(RARITIES)], attunement: [either('true, or text such as "by a Wizard"', flag, text)], magicBonus: [num(-9, 9)],
     charges: [obj({ max: num(1, 100), regain: [oneOf(RECHARGE_AMOUNTS)], when: [oneOf(RECHARGE_TIMES)] })], bonuses: [list(bonus)], onHit: [list(onHit)], contents: [list(amount)],
+    icon: [test('the name of a drawing, such as "lamp"', (v) => ITEM_ICONS.some((i) => i.id === v))],
     container: [obj({ holds: [num(0, 100000, false)], pieces: [num(1, 1000)], weightless: [flag], otherSpace: [flag], icon: [oneOf(CONTAINER_ICONS.map((i) => i.id))] })],
   }),
   creatures: obj({

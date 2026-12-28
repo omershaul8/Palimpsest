@@ -592,6 +592,9 @@ artifact build, Pages workflow, version = commit count).
   "Take out", for a stack "Take out 1" and "Take out all N". On the card a plain tap offers the same.
 - v1.205: reaction descriptions aren't cut off any more (Omer's screenshot, Defensive Duelist): the limit in `reactionIn` is 240 characters (was 120), ", potentially causing…" endings are dropped, and an open reaction
   shows only its full text, with uses left and why it can't be used still in view (`Reaction.left`).
+- v1.206: a container's card shows what is in it as drawings, four to a row (Omer picked A of six mockups in project files `containers/card-options/`, with an amount of his own). A short tap opens the thing's own card (closing it leads back to the container, `opened` in Inventory.tsx);
+  holding it opens a slip under the drawings with − number + / All / Take out N (`TakeOut` in Containers.tsx), then "You took out …" with Undo. The Bag page's long press has the same amount. 108 drawings in `src/ui/ItemArt.tsx`; `src/lib/itemIcons.ts` `itemIconOf` picks one: `Item.icon`
+  (chosen under Look in Edit item, or `icon` in a book's item), else a word in the name, else the kind. Books work unchanged (Omer). Containers keep their own drawings.
 
 ## Backlog / ideas raised
 

@@ -1,12 +1,15 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { attunedIn, itemTitle, moveItem } from '../lib/items';
-import { canKeep, clash, containerInfo, containersOf, fillOf, fillText, holderOf, isAway, itemsIn, weightIn } from '../lib/containers';
+import { canKeep, clash, containerInfo, containersOf, fillOf, fillText, holderOf, isAway, itemsIn } from '../lib/containers';
 import type { Character, Item } from '../lib/types';
 import { Check, NumInput } from './fields';
-import { scrimClose } from './outside';
+import { Floating, scrimClose } from './outside';
 import { useBack } from './back';
 import { iconOf } from '../lib/containerIcons';
+import { itemIconOf } from '../lib/itemIcons';
+import { fitHp } from '../lib/rules';
 import { ContainerArt } from './ContainerArt';
+import { ItemArt } from './ItemArt';
 import { Popover } from './Popover';
 import { usePress } from './dice/Dice';
 
@@ -119,37 +122,79 @@ export function KeepIn({ c, item, onMove }: { c: Character; item: Item; onMove: 
   );
 }
 
-/**
- * An item's name. Holding it (or a right click) offers to take it out of its container; a stack can come out one at a time.
- * Without `onTap` a tap offers the same.
- */
-export function HoldItem({ c, item, className, onTap, onMove, children }: { c: Character; item: Item; className: string; onTap?: () => void; onMove: (next: Character) => void; children: ReactNode }) {
-  const [at, setAt] = useState<HTMLElement | null>(null);
-  const box = holderOf(c, item), el = useRef<HTMLButtonElement>(null);
-  const press = usePress(onTap ?? (() => setAt(el.current)), box ? setAt : undefined);
-  const take = (n: number) => { setAt(null); onMove(moveItem(c, item.id, box!.inside ?? null, n)); };
+/** Take a thing out of its container: all of it, or as many of a stack as the player says. */
+function TakeOut({ c, item, box, onTake }: { c: Character; item: Item; box: Item; onTake: (n: number) => void }) {
+  const [n, setN] = useState(1);
   // A container with things in it moves as a whole.
   const some = item.qty > 1 && !(containerInfo(c.edition, item) && itemsIn(c, item).length);
+  const count = some ? Math.min(item.qty, Math.max(1, Math.floor(n))) : item.qty;
+  return (
+    <div className="take-out" role="group" aria-label={`Take ${item.name} out of ${box.name}`}>
+      {some && (
+        <>
+          <span className="take-count">
+            <button type="button" className="mini" aria-label="One less" disabled={count <= 1} onClick={() => setN(count - 1)}>−</button>
+            <NumInput value={count} min={1} max={item.qty} label={`How many of ${item.qty}`} onChange={setN} />
+            <button type="button" className="mini" aria-label="One more" disabled={count >= item.qty} onClick={() => setN(count + 1)}>+</button>
+          </span>
+          <button type="button" className="link" disabled={count >= item.qty} onClick={() => setN(item.qty)}>All</button>
+        </>
+      )}
+      <button type="button" className="primary" onClick={() => onTake(count)}>Take out{some ? ` ${count}` : ''}</button>
+    </div>
+  );
+}
+
+/** An item's name on the Bag page. A tap opens its page; holding it (or a right click) offers to take it out of its container. */
+export function HoldItem({ c, item, className, onTap, onMove, children }: { c: Character; item: Item; className: string; onTap: () => void; onMove: (next: Character) => void; children: ReactNode }) {
+  const [at, setAt] = useState<HTMLElement | null>(null);
+  const box = holderOf(c, item);
+  const press = usePress(onTap, box ? setAt : undefined);
   useBack(() => setAt(null), !!at);
   return (
     <>
-      <button ref={el} type="button" className={`${className}${box ? ' holdable' : ''}${at ? ' held' : ''}`} {...press}>{children}</button>
+      <button type="button" className={`${className}${box ? ' holdable' : ''}${at ? ' held' : ''}`} {...press}>{children}</button>
       {at && box && (
         <Popover anchor={at} onClose={() => setAt(null)}>
-          <div className="take-out" role="group" aria-label={`Take ${item.name} out of ${box.name}`}>
-            {some && <button type="button" onClick={() => take(1)}>Take out 1</button>}
-            <button type="button" onClick={() => take(item.qty)}>{some ? `Take out all ${item.qty}` : 'Take out'}</button>
-          </div>
+          <TakeOut c={c} item={item} box={box} onTake={(n) => { setAt(null); onMove(moveItem(c, item.id, box.inside ?? null, n)); }} />
         </Popover>
       )}
     </>
   );
 }
 
-/** On a container's card: what is in it, and whether it is with the character. */
-export function Inside({ c, box, onMove, onPut, onAway }: { c: Character; box: Item; onMove: (next: Character) => void; onPut: () => void; onAway: (away: boolean) => void }) {
+/** A narrow column: words as long as "Calligrapher" may break with a hyphen. */
+const hyphens = (name: string) => name.replace(/\p{L}{11,}/gu, (w) => { const at = Math.round(w.length * 0.62); return `${w.slice(0, at)}\u00ad${w.slice(at)}`; });
+
+/** One thing in a container: its drawing, name and how many. */
+function Thing({ c, item, held, onTap, onHold }: { c: Character; item: Item; held: boolean; onTap: () => void; onHold: () => void }) {
+  const press = usePress(onTap, onHold);
+  const isBox = !!containerInfo(c.edition, item);
+  return (
+    <button type="button" className={`thing holdable${held ? ' held' : ''}${isBox ? boxState(c, item) : ''}`} {...press}>
+      {isBox ? <BoxArt c={c} box={item} /> : <ItemArt icon={itemIconOf(item)} />}
+      <span className="thing-name">{hyphens(itemTitle(item))}</span>
+      {item.qty !== 1 && <span className="thing-qty">×{item.qty}</span>}
+    </button>
+  );
+}
+
+/** On a container's card: what is in it, as drawings, and whether it is with the character. */
+export function Inside({ c, box, onMove, onOpen, onPut, onAway }: { c: Character; box: Item; onMove: (next: Character) => void; onOpen: (id: string) => void; onPut: () => void; onAway: (away: boolean) => void }) {
+  const [heldId, setHeldId] = useState<string | null>(null);
+  /** What was just taken out, and the bag before and after, for Undo. */
+  const [took, setTook] = useState<{ what: string; before: Character; after: string } | null>(null);
   const inside = itemsIn(c, box), over = full(c, box);
   const bound = isAway(c, box) ? attunedIn(c, box) : [];
+  const held = inside.find((i) => i.id === heldId);
+  const take = (item: Item, n: number) => {
+    const next = moveItem(c, item.id, box.inside ?? null, n);
+    setHeldId(null);
+    setTook({ what: `${itemTitle(item)}${n > 1 ? ` ×${n}` : ''}`, before: c, after: JSON.stringify(next.items) });
+    onMove(next);
+  };
+  // Only while the bag is still as it was right after.
+  const undo = took && !held && JSON.stringify(c.items) === took.after ? took : null;
   return (
     <div className={`inside-box${boxState(c, box)}`}>
       <div className="box-line">
@@ -157,20 +202,30 @@ export function Inside({ c, box, onMove, onPut, onAway }: { c: Character; box: I
         <div className="box-words"><span className="box-name">Inside</span><span className="box-about">{over ?? (inside.length ? `${inside.length} ${inside.length === 1 ? 'thing' : 'things'}` : 'Empty')}</span></div>
         <FillNumber c={c} box={box} />
       </div>
-      {inside.map((i) => (
-        <HoldItem key={i.id} c={c} item={i} className="in-row" onMove={onMove}>
-          {itemTitle(i)}{i.qty !== 1 && <span className="muted"> ×{i.qty}</span>}{containerInfo(c.edition, i) && itemsIn(c, i).length > 0 && <small className="muted"> with {weightIn(c, i)} lb inside</small>}
-        </HoldItem>
-      ))}
-      {inside.length > 0 && <small className="muted">Hold a thing to take it out.</small>}
-      <div className="row wrap">
-        <button type="button" onClick={onPut}>Put things in</button>
-        <span className="grow" />
-        <span className="row filter-chips" role="group" aria-label="Where it is">
-          <button type="button" className={box.away ? 'chip' : 'chip on'} aria-pressed={!box.away} onClick={() => onAway(false)}>With me</button>
-          <button type="button" className={box.away ? 'chip on' : 'chip'} aria-pressed={!!box.away} onClick={() => onAway(true)}>Left behind</button>
-        </span>
+      <div className="things">
+        {inside.map((i) => <Thing key={i.id} c={c} item={i} held={i === held} onTap={() => { if (held) setHeldId(null); else onOpen(i.id); }} onHold={() => setHeldId(i.id)} />)}
+        <button type="button" className="thing put" aria-label="Put things in" onClick={onPut}>
+          <svg className="item-art" viewBox="0 0 24 24" aria-hidden><rect x="4" y="4" width="16" height="16" rx="4" strokeDasharray="3 2.5" /><path d="M12 8v8M8 12h8" /></svg>
+          <span className="thing-name">Put in</span>
+        </button>
       </div>
+      {held && (
+        <Floating key={held.id} reveal className="take-slip" keep=".thing" onClose={() => setHeldId(null)}>
+          <b>{itemTitle(held)}{held.qty > 1 && <span className="muted"> ×{held.qty}</span>}</b>
+          <TakeOut c={c} item={held} box={box} onTake={(n) => take(held, n)} />
+        </Floating>
+      )}
+      {undo && (
+        <div className="take-slip done" role="status">
+          <span className="grow">You took out {undo.what}</span>
+          <button type="button" className="link" onClick={() => { setTook(null); onMove(fitHp({ ...c, items: undo.before.items, attacks: undo.before.attacks })); }}>Undo</button>
+        </div>
+      )}
+      {inside.length > 0 && !held && !undo && <small className="muted">Tap a thing to open it. Hold it to take it out.</small>}
+      <span className="row filter-chips" role="group" aria-label="Where it is">
+        <button type="button" className={box.away ? 'chip' : 'chip on'} aria-pressed={!box.away} onClick={() => onAway(false)}>With me</button>
+        <button type="button" className={box.away ? 'chip on' : 'chip'} aria-pressed={!!box.away} onClick={() => onAway(true)}>Left behind</button>
+      </span>
       {box.away && <p className="hint">You left this behind, so it and everything in it add no weight.</p>}
       {bound.length > 0 && <p className="hint">You’re still attuned to {bound.map((i) => i.name).join(', ')}. That ends once you’ve been more than 100 feet away for 24 hours. Untick Attuned on the item’s card then.</p>}
     </div>
