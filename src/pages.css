@@ -351,10 +351,6 @@
   content: '✓'; position: absolute; left: 50%; top: 50%; font: 700 21px/1 'IM Fell English', serif; color: var(--accent); transform: translate(-46%, -54%) rotate(-8deg);
 }
 :root[data-look='pages'] input[type='checkbox']:disabled { opacity: .4; }
-/* This turn: no boxes; a used action is crossed out (Omer chose C for this one) */
-:root[data-look='pages'] .turn-econ input[type='checkbox'] { position: absolute; left: 0; top: 0; margin: 0; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
-:root[data-look='pages'] .turn-econ label { font-size: 19px; cursor: pointer; position: relative; }
-:root[data-look='pages'] .turn-econ label:has(input:checked) { text-decoration: line-through 2px var(--accent); color: rgb(var(--line-rgb) / .5); }
 :root[data-look='pages'] label:has(> input[type='checkbox']) { display: inline-flex; align-items: center; }
 /* Exhaustion − / + read the same (no grey bubble on one of them) */
 :root[data-look='pages'] .chip.exh button, :root[data-look='pages'] .chip.exh button:is(:hover, :focus, :active, :disabled) { background: transparent; box-shadow: none; border: 0; color: var(--accent); }
@@ -366,8 +362,6 @@
   font: 400 16px var(--round); color: var(--accent); background: transparent; border: 1.5px solid var(--accent);
   border-radius: 12px; padding: 5px 14px; margin-right: 10px; cursor: pointer;
 }
-/* This turn: two neat columns of tick boxes */
-:root[data-look='pages'] .turn-econ { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
 /* Level up / Rest / ⋯ stay inside the left column (they wrap rather than slide under the seal) */
 :root[data-look='pages'] .lv-btns { flex-wrap: wrap; gap: 8px; max-width: 100%; }
 :root[data-look='pages'] .lv-more, :root[data-look='pages'] .lv-more:is(:hover, :focus, :active) { background: transparent; border: 0; box-shadow: none; color: var(--accent); font-size: 22px; padding: 2px 6px; }
@@ -983,3 +977,10 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 
 /* The hands and the page number show where the keyboard is, like every other button. */
 :root[data-look='pages'] .page-turner :is(.turn, .folio):focus-visible { outline: 1.5px dashed rgb(var(--accent-rgb) / .7); outline-offset: 2px; }
+
+/* v1.200: This turn, circled drawings in ink */
+:root[data-look='pages'] .turn-mark { color: var(--ink); }
+:root[data-look='pages'] .turn-mark .orb::before { background: rgb(255 250 235 / .28); border-width: 1.8px; filter: url(#ink-rough); }
+:root[data-look='pages'] .turn-mark .strike { fill: var(--accent-line); }
+:root[data-look='pages'] .turn-name { font: 700 16px/1.2 var(--round); font-variant: small-caps; color: var(--ink); }
+@media (max-width: 340px) { :root[data-look='pages'] .turn-name { font-size: 14px; } }

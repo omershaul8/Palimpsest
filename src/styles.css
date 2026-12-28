@@ -1490,3 +1490,22 @@ button.box-fold:active { transform: none !important; filter: none !important; }
 .icon-pick button.on > span { color: var(--accent-line); }
 .icon-pick button:focus-visible { outline: 2px solid var(--accent); }
 @media (prefers-reduced-motion: reduce) { .box-art .lvl { transition: none; } }
+
+/* v1.200: This turn: a circled drawing for the action, bonus action, reaction and movement (Omer chose B). Used = faded and struck through. */
+.turn-marks { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-around; gap: 4px; padding-top: 4px; }
+.turn-mark, .turn-mark:is(:hover, :focus, :active):not(:disabled) { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; padding: 2px 0; background: none; border: 0; box-shadow: none; color: var(--accent); }
+.orb { position: relative; display: grid; place-items: center; width: 62px; height: 62px; }
+.orb::before { content: ''; position: absolute; inset: 0; border: 1.6px solid currentColor; border-radius: 50%; background: rgb(var(--accent-rgb) / .1); }
+.orb .drawn { position: relative; width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.orb .strike { position: absolute; inset: -3px; width: 68px; height: 68px; fill: var(--bad); clip-path: inset(100% 100% 0 0); }
+.turn-name { font: 600 14px/1.2 var(--round); color: var(--ink); white-space: nowrap; }
+.turn-mark[aria-pressed='true'] .drawn { opacity: .38; }
+.turn-mark[aria-pressed='true'] .orb::before { opacity: .38; }
+.turn-mark[aria-pressed='true'] .turn-name { opacity: .6; }
+.turn-mark[aria-pressed='true'] .strike { clip-path: inset(0); transition: clip-path .18s ease-out; }
+.turn-mark:active .orb { transform: scale(.95); }
+.turn-mark:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 10px; }
+@media (max-width: 340px) { .turn-name { font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) { .turn-mark .strike { transition: none !important; } }
+/* Midnight's floating d20 stays clear of this section at the end of the page */
+:root:not([data-look='pages']) .sheet:has(.turn-marks) { padding-bottom: 164px; }

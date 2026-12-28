@@ -8,7 +8,8 @@ import { Psionics } from './Psionics';
 import { AttackButton } from './AttackButton';
 import { Boons } from './Boons';
 import { Reactions } from './Reactions';
-import { attackCost, newTurn, setTurn, turnLine } from '../../lib/turn';
+import { TurnMarks } from './TurnMarks';
+import { attackCost, newTurn, turnLine } from '../../lib/turn';
 import { ABILITIES, attackDamage, attackToHit, MASTERIES_2024, signed } from '../../lib/rules';
 import type { Ability, Attack, Character, Feature, Item } from '../../lib/types';
 import { Check, NumInput, Section, TextInput } from '../fields';
@@ -109,14 +110,7 @@ export function CombatTab({ c, edit, replace }: TabProps) {
 
       <Boons c={c} replace={replace} />
 
-      <Section title="This turn" actions={<button type="button" className="ghost" onClick={() => edit((d) => { d.turn = newTurn(); })}>New turn</button>}>
-        <div className="row wrap turn-econ">
-          <Check label="Action" checked={c.turn.action} onChange={(v) => edit((d) => { d.turn = setTurn(d.turn, 'action', v); })} />
-          <Check label="Bonus action" checked={c.turn.bonus} onChange={(v) => edit((d) => { d.turn = setTurn(d.turn, 'bonus', v); })} />
-          <Check label="Reaction" checked={c.turn.reaction} onChange={(v) => edit((d) => { d.turn.reaction = v; delete d.turn.reacted; })} />
-          <Check label="Movement" checked={c.turn.movement} onChange={(v) => edit((d) => { d.turn.movement = v; })} />
-        </div>
-      </Section>
+      <TurnMarks c={c} edit={edit} />
     </>
   );
 }

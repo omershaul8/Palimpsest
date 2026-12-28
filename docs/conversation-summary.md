@@ -581,6 +581,8 @@ artifact build, Pages workflow, version = commit count).
   "Your action is used this turn" is red in Midnight too, and STR/DEX… on Level up's ability step have their small size: both used color or font names that don't exist (`--rose`, `--body`). **Pop-ups and the keyboard:** `src/ui/focus.ts` watches for anything with `role="dialog"`: it takes the focus when it
   opens (the pop-up itself, so the phone's keyboard stays down), keeps Tab inside, and gives the focus back to its opener. **A new pop-up needs `role="dialog"`**, nothing else. Also a hidden main heading per page, a few darker labels, and a visible focus mark on the ☜ ☞ hands. Left as is: test tools with
   known holes (vite, vitest; not part of the app), updating them is a separate step.
+- v1.200: This turn on Combat is four circled drawings (sword, bolt, shield, boot; `tabs/TurnMarks.tsx`), faded and struck through in red once used (Omer picked B from nine mockups in project files `this-turn/`). Replaces the crossed-out words and
+  Midnight's tick boxes. In Midnight the Combat page ends a little lower, so the floating d20 no longer covers the section.
 
 ## Backlog / ideas raised
 
