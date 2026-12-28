@@ -30,6 +30,9 @@ export function setEquipped(d: Character, index: number, v: boolean) {
 
 export function InventoryTab({ c, edit, replace }: TabProps) {
   const [openId, setOpenId] = useState<string | null>(null);
+  /** The containers whose lists led to the open card: closing it goes back to them. */
+  const [backTo, setBackTo] = useState<string[]>([]);
+  const closeCard = () => { setOpenId(backTo[backTo.length - 1] ?? null); setBackTo(backTo.slice(0, -1)); };
   const [adding, setAdding] = useState(false);
   const [money, setMoney] = useState<'pay' | 'receive' | 'exchange' | null>(null);
   /** The item in the full form: a new custom item, or one being changed. */
@@ -90,15 +93,17 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
       </Section>
       {openIndex >= 0 && (
         <ItemCard
+          key={openId}
           c={c}
           item={c.items[openIndex]}
           attunedFull={attuned >= slots}
           onChange={(fn) => edit((d) => { fn(d.items[openIndex]); d.attacks = syncItemAttack(d, d.items[openIndex].id).attacks; d.hp = fitHp(d).hp; })}
           onStudy={() => { const it = c.items[openIndex], g = SRD[c.edition].gear.find((x) => x.id === it.srdId); if (g?.magic?.study) replace(toggleStudy(c, it, g.magic.study, g.desc)); }}
           onEquip={(v) => edit((d) => setEquipped(d, openIndex, v))}
-          onDelete={() => { replace(fitHp(removeItem(c, c.items[openIndex].id))); setOpenId(null); }}
+          onDelete={() => { replace(fitHp(removeItem(c, c.items[openIndex].id))); closeCard(); }}
           onMove={replace}
-          onClose={() => setOpenId(null)}
+          onOpen={(id) => { setBackTo((x) => [...x, openId!]); setOpenId(id); }}
+          onClose={closeCard}
           onEdit={() => setForm({ item: c.items[openIndex], isNew: false })}
         />
       )}

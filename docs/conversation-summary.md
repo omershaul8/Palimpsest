@@ -587,6 +587,8 @@ artifact build, Pages workflow, version = commit count).
   gets an entry there**. `src/lib/whatsNew.ts`, `src/ui/WhatsNew.tsx`; opens after the splash on the characters page or Settings, also when the browser loaded the new version by itself, and counts as seen once closed (localStorage `palimpsest.seenVersion.v1`).
   Versions before 1.200 didn't keep track, so coming from one of those the list starts at 1.200.
 - v1.202: second humanizer pass (Omer), over the texts added since v1.169: 25 stiff or clipped hints and messages reworded (roll card, Epic boons, containers, forms, Library). The template book, README and format guide needed nothing.
+- v1.203: the list inside a container's card (Omer's screenshot, "fix this"): no "Take out" on every line any more. A line is the thing and its weight, and a tap opens its card (closing that goes back to the container: `backTo` in Inventory.tsx). "Put things in" and
+  "Take things out" are a pair of buttons under it; taking out uses the same tick list (`PutIn` with `out`), so part of a stack can come out too. The "Space" line is left out on the card, where the number at the top already says it.
 
 ## Backlog / ideas raised
 
