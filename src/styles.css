@@ -926,6 +926,9 @@ html, body { touch-action: pan-x pan-y; }
 .shelf b, .lib-list b { font: 600 17px var(--round); overflow-wrap: anywhere; }
 .shelf small, .lib-list small { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .shelf li.off .spine, .shelf li.off .grow { opacity: .55; }
+.shelf-tools { min-height: 44px; }
+.shelf-foot [role=status] { white-space: nowrap; }
+.shelf-foot { position: sticky; z-index: 3; bottom: calc(12px + var(--safe-b)); margin: 0; background: #131b2d; box-shadow: 0 8px 24px rgb(0 0 0 / .4); }
 .shelf-open { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; padding: 0; background: none; border: 0; border-radius: 0; text-align: left; box-shadow: none; }
 .spine { flex: none; width: 14px; height: 42px; border-radius: 2px; background: linear-gradient(90deg, rgb(0 0 0 / .35), transparent 35%, rgb(0 0 0 / .3)), hsl(var(--hue) 45% 34%); border-block: 3px double #d9b65c; }
 .spine.free { background: linear-gradient(90deg, rgb(0 0 0 / .35), transparent 35%, rgb(0 0 0 / .3)), #5a452c; }

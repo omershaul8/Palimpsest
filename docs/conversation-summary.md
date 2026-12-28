@@ -552,6 +552,8 @@ artifact build, Pages workflow, version = commit count).
   with `free` castings (`Feature.paidBy` = whose uses pay) and picks by school, list or attack, amounts in words (`SCALES`/`scaled` in rules.ts), bonuses for some weapons (`only`, `weaponFits`) or while worn (`while`, `WORN`/`holds`), dice on checks, senses, extra speeds, critical range, `weaponDice`, `attackWith`,
   `attacks`, `reminders`, `lessDamage` (HP pad), `spellList`, `abilityIncrease.fromLevel`/`untilLevel`. `src/lib/bookFeats.ts`: feats already on a sheet follow a better version of their book (matched by name and text, on load and on every Library change through `whenBooksChanged` in App), and missing picks are asked for under
   Features › Choices to make. Metamagic Adept has its own points (`hasFont` = can swap for slots). A fixed unarmored AC no longer adds DEX. The corrected books and the scripts that made them are in the project files, `custom-data/fight-club/` (never in this repo). What only the table can judge stays a line on the roll card or text.
+- v1.187: books can be removed straight from the Library's shelf (Omer; it was only at the foot of a book's own page): "Remove books" shows a tick box per book, Pick all / Pick these N (after a search), and a bar at the foot that asks once more and names characters who couldn't level up (`Shelf`, `usersOf` in Library.tsx).
+  With more than seven books the shelf has a search box. The buttons say Remove everywhere (a book's page said Delete).
 
 ## Backlog / ideas raised
 

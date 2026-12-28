@@ -940,3 +940,4 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 /* v1.182: attacks and spells use up the turn */
 :root[data-look='pages'] .turn-line { font: italic 16px/1.3 var(--text); }
 :root[data-look='pages'] .spent-line { font: italic 16px/1.3 var(--text); color: var(--accent); }
+:root[data-look='pages'] .shelf-foot { background: var(--parchment-slip); padding: 12px 14px; border: 1px solid rgb(var(--line-rgb) / .35); border-radius: 6px; box-shadow: 0 6px 18px rgb(30 15 5 / .4); }

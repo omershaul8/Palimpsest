@@ -4,7 +4,9 @@ import template from '../../data/template-book.json?raw';
 import { bookFileText, describeEntry, KIND_ONE, kindCount, KINDS, parseJson, readBookFile, type Book, type BookFile, type Entry, type Kind, type Raw } from '../../lib/bookFile';
 import { bookEntries, crossNotes, inFreeRules, libraryBooks, mergeBooks, saveLibrary } from '../../lib/library';
 import { loadCharacters } from '../../lib/storage';
-import { InfoPop } from '../create/parts';
+import { matches } from '../../lib/search';
+import { InfoPop, ListSearch, SearchNote } from '../create/parts';
+import { Check } from '../fields';
 import { FreeRules } from './FreeRules';
 import { useBack } from '../back';
 
@@ -43,21 +45,7 @@ export function Library({ onBack }: { onBack: () => void }) {
           <>
             <p className="hint">Books with your own content. The ones you switch on appear everywhere in the app.</p>
             {message && <p className="lib-said" role="status">{message}</p>}
-            <ul className="shelf">
-              <li>
-                <button type="button" className="shelf-open" onClick={() => show({ name: 'free' })}><i className="spine free" aria-hidden /><span className="grow"><b>The free rules (SRD)</b><small>Built in · 2014 and 2024 · tap to read</small></span></button>
-                <span className="tag">always on</span>
-              </li>
-              {books.map((b) => (
-                <li key={b.id} className={b.on ? '' : 'off'}>
-                  <button type="button" className="shelf-open" onClick={() => show({ name: 'book', id: b.id })}>
-                    <i className="spine" style={spine(b.id)} aria-hidden />
-                    <span className="grow"><b>{b.name}</b><small>{RULES[b.rules]} · {bookEntries(b).map((x) => kindCount(x.kind, x.list.length)).join(', ')}</small></span>
-                  </button>
-                  <button type="button" role="switch" aria-checked={b.on} aria-label={`Use ${b.name}`} className="toggle-row" onClick={() => save(books.map((x) => (x.id === b.id ? { ...x, on: !x.on } : x)))}><span className={b.on ? 'toggle on' : 'toggle'} /></button>
-                </li>
-              ))}
-            </ul>
+            <Shelf books={books} onOpen={(v) => show(v)} onSave={save} />
             <div className="row wrap">
               <button type="button" className="primary" onClick={() => show({ name: 'import' })}>+ Import a book</button>
               <button type="button" className="ghost" onClick={() => show({ name: 'text', title: 'Template', text: template, file: 'tidewrack-coast.json', hint: 'A small made-up book with one filled-in example of everything. Change the words, then import it.' })}>Get the template</button>
@@ -75,10 +63,85 @@ export function Library({ onBack }: { onBack: () => void }) {
           <CheckView books={books} file={view.file} from={view.from} onFile={(file) => setView({ ...view, file })} onCancel={() => show({ name: 'shelf' })}
             onAdd={(next, n) => { save(next, `Added ${n} ${n === 1 ? 'entry' : 'entries'}. ${view.file.books.length === 1 ? 'The book is' : 'The books are'} switched on.`); show({ name: 'shelf' }); }} />
         ) : book ? (
-          <BookView book={book} onSave={(b) => save(books.map((x) => (x.id === b.id ? b : x)))} onDelete={() => { save(books.filter((x) => x.id !== book.id), `Deleted ${book.name}.`); show({ name: 'shelf' }); }}
+          <BookView book={book} onSave={(b) => save(books.map((x) => (x.id === b.id ? b : x)))} onDelete={() => { save(books.filter((x) => x.id !== book.id), `Removed ${book.name}.`); show({ name: 'shelf' }); }}
             onText={() => show({ name: 'text', title: 'Book file', text: textOf(book), file: `${book.id.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`, hint: `${book.name} as a file, to keep or share.` })} />
         ) : null}
       </div>
+    </>
+  );
+}
+
+const quoted = (list: string[]): string => (list.length > 3 ? `${list.slice(0, 3).join(', ')} and ${list.length - 3} more` : list.join(' and '));
+/** Characters whose class or subclass comes from one of these books. */
+const usersOf = (ids: string[]): string[] => loadCharacters()
+  .filter((c) => c.classes.some((k) => ids.some((id) => k.classId?.startsWith(`${id}:`) || k.subclassId?.startsWith(`${id}:`)))).map((c) => c.name || 'Unnamed');
+
+/** The books themselves: open one, switch it on or off, or pick several to remove. */
+function Shelf({ books, onOpen, onSave }: { books: Book[]; onOpen: (v: View) => void; onSave: (next: Book[], say?: string) => void }) {
+  const [q, setQ] = useState('');
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const [sure, setSure] = useState(false);
+  const stop = () => { setPicked(null); setSure(false); };
+  useBack(() => (sure ? setSure(false) : stop()), picked !== null);
+  const shown = books.filter((b) => matches(q, b.name, b.id));
+  const all = shown.length > 0 && shown.every((b) => picked?.includes(b.id));
+  const flip = (id: string) => { setPicked((now) => (now!.includes(id) ? now!.filter((x) => x !== id) : [...now!, id])); setSure(false); };
+  const pickAll = () => {
+    const ids = shown.map((b) => b.id);
+    setPicked((now) => (all ? now!.filter((x) => !ids.includes(x)) : [...new Set([...now!, ...ids])]));
+    setSure(false);
+  };
+  const remove = () => {
+    const gone = books.filter((b) => picked!.includes(b.id));
+    onSave(books.filter((b) => !picked!.includes(b.id)), `Removed ${gone.length === 1 ? gone[0].name : `${gone.length} books`}.`);
+    stop(); setQ('');
+  };
+  const count = picked?.length ?? 0;
+  const users = sure ? usersOf(picked!) : [];
+  return (
+    <>
+      {books.length > 0 && (
+        <div className="row shelf-tools">
+          <span className="grow small muted">{picked ? 'Tap the books to remove' : `${books.length} ${books.length === 1 ? 'book' : 'books'} of yours`}</span>
+          {picked ? shown.length > 1 && <button type="button" className="ghost" onClick={pickAll}>{all ? 'Pick none' : q.trim() ? `Pick these ${shown.length}` : 'Pick all'}</button>
+            : <button type="button" className="ghost" onClick={() => setPicked([])}>Remove books</button>}
+        </div>
+      )}
+      {books.length > 7 && <ListSearch what="your books" value={q} onChange={(v) => { setQ(v); setSure(false); }} />}
+      <ul className="shelf">
+        {!picked && !q.trim() && (
+          <li>
+            <button type="button" className="shelf-open" onClick={() => onOpen({ name: 'free' })}><i className="spine free" aria-hidden /><span className="grow"><b>The free rules (SRD)</b><small>Built in · 2014 and 2024 · tap to read</small></span></button>
+            <span className="tag">always on</span>
+          </li>
+        )}
+        {shown.map((b) => (
+          <li key={b.id} className={b.on || picked ? '' : 'off'}>
+            <button type="button" className="shelf-open" tabIndex={picked ? -1 : undefined} onClick={() => (picked ? flip(b.id) : onOpen({ name: 'book', id: b.id }))}>
+              <i className="spine" style={spine(b.id)} aria-hidden />
+              <span className="grow"><b>{b.name}</b><small>{RULES[b.rules]} · {bookEntries(b).map((x) => kindCount(x.kind, x.list.length)).join(', ')}</small></span>
+            </button>
+            {picked ? <Check checked={picked.includes(b.id)} onChange={() => flip(b.id)} label={`Remove ${b.name}`} hideLabel />
+              : <button type="button" role="switch" aria-checked={b.on} aria-label={`Use ${b.name}`} className="toggle-row" onClick={() => onSave(books.map((x) => (x.id === b.id ? { ...x, on: !x.on } : x)))}><span className={b.on ? 'toggle on' : 'toggle'} /></button>}
+          </li>
+        ))}
+      </ul>
+      {books.length > 7 && <SearchNote what="book" q={q} found={shown.length} />}
+      {picked && (
+        <section className="card shelf-foot" role={sure ? 'alertdialog' : undefined} aria-label={sure ? 'Remove books' : undefined}>
+          {sure && (
+            <>
+              <b>Remove {count === 1 ? books.find((b) => b.id === picked[0])?.name : `${count} books`}?</b>
+              <p className="hint">Characters keep what they already have.{users.length ? ` ${quoted(users)} can’t level up without ${count === 1 ? 'this book' : 'these books'}.` : ''} To get a book back, import its file again.</p>
+            </>
+          )}
+          <div className="row">
+            {!sure && <span className="grow" role="status">{count ? `${count} picked` : 'None picked'}</span>}
+            <button type="button" className="danger" disabled={!count} onClick={() => (sure ? remove() : setSure(true))}>{sure ? 'Remove' : 'Remove…'}</button>
+            <button type="button" className="ghost" onClick={() => (sure ? setSure(false) : stop())}>{sure ? 'Keep' : 'Cancel'}</button>
+          </div>
+        </section>
+      )}
     </>
   );
 }
@@ -236,7 +299,7 @@ const readable = (r: Raw): string => [r.text ?? r.summary, ...[...(r.traits ?? [
 function BookView({ book, onSave, onDelete, onText }: { book: Book; onSave: (b: Book) => void; onDelete: () => void; onText: () => void }) {
   const [open, setOpen] = useState<{ kind: Kind; raw: Raw } | null>(null);
   const [sure, setSure] = useState<'book' | 'entry' | null>(null);
-  const users = useMemo(() => loadCharacters().filter((c) => c.classes.some((k) => k.classId?.startsWith(`${book.id}:`) || k.subclassId?.startsWith(`${book.id}:`))).map((c) => c.name || 'Unnamed'), [book.id]);
+  const users = useMemo(() => usersOf([book.id]), [book.id]);
   const remove = () => {
     if (!open) return;
     onSave({ ...book, entries: { ...book.entries, [open.kind]: (book.entries[open.kind] ?? []).filter((r) => r !== open.raw) } });
@@ -259,12 +322,12 @@ function BookView({ book, onSave, onDelete, onText }: { book: Book; onSave: (b: 
       {(book.credits ?? []).map((x) => <p key={x} className="hint credit">{x}</p>)}
       {sure === 'book' ? (
         <section className="card">
-          <b>Delete {book.name}?</b>
-          <p className="hint">Characters keep what they already have.{users.length ? ` ${users.join(' and ')} can’t level up without this book.` : ''} If you switch the book off instead, it stays on the shelf.</p>
-          <div className="row"><button type="button" className="danger" onClick={onDelete}>Delete</button><button type="button" className="ghost" onClick={() => setSure(null)}>Keep</button></div>
+          <b>Remove {book.name}?</b>
+          <p className="hint">Characters keep what they already have.{users.length ? ` ${quoted(users)} can’t level up without this book.` : ''} If you switch the book off instead, it stays on the shelf.</p>
+          <div className="row"><button type="button" className="danger" onClick={onDelete}>Remove</button><button type="button" className="ghost" onClick={() => setSure(null)}>Keep</button></div>
         </section>
       ) : (
-        <div className="row wrap"><button type="button" className="ghost" onClick={onText}>Get the book file</button><button type="button" className="ghost" onClick={() => setSure('book')}>Delete the book</button></div>
+        <div className="row wrap"><button type="button" className="ghost" onClick={onText}>Get the book file</button><button type="button" className="ghost" onClick={() => setSure('book')}>Remove the book</button></div>
       )}
       {open && (
         <InfoPop title={open.raw.name} onClose={() => setOpen(null)}>
