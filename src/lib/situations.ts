@@ -3,11 +3,12 @@
 import { itemTitle } from './items';
 import type { D20Kind, RollEffects } from './dice';
 import { modText, onHitText } from './items';
+import { featSituations } from './featEffects';
 import { modifierSources, weaponKey } from './rules';
 import type { Ability, Character, Item, ItemModifier, OnHit } from './types';
 
 /** What is being rolled, for finding what applies to it. */
-export interface RollContext { kind: D20Kind | 'damage'; ability?: Ability; skill?: string; attackId?: string; spell?: boolean }
+export interface RollContext { kind: D20Kind | 'damage'; ability?: Ability; skill?: string; attackId?: string; spell?: boolean; damageType?: string; label?: string; reaction?: boolean }
 
 /** Something the player can tick on the roll card. */
 export interface RollOption {
@@ -62,7 +63,7 @@ function shoots(weapon: Item, ammo: Item): boolean {
 
 const attunedIfNeeded = (i: Item) => !i.requiresAttunement || i.attuned;
 
-/** Everything items do to this roll: `notes` count by themselves, `options` are for the player to tick. */
+/** Everything items and feats do to this roll: `notes` count by themselves, `options` are for the player to tick. */
 export function rollSituations(c: Character, x: RollContext): { notes: RollEffects['notes']; options: RollOption[] } {
   const notes: RollEffects['notes'] = [];
   const options: RollOption[] = [];
@@ -104,7 +105,8 @@ export function rollSituations(c: Character, x: RollContext): { notes: RollEffec
     // Every pick of magic ammunition is one piece shot, whatever item it comes from.
     for (const o of options) if (o.group?.endsWith('.ammo')) o.group = 'ammo';
   }
-  return { notes, options };
+  const feats = featSituations(c, x);
+  return { notes: [...notes, ...feats.notes], options: [...options, ...feats.options] };
 }
 
 /** Is there enough left to pay for an option? */

@@ -293,6 +293,10 @@ export interface Character {
     psiStrike?: boolean;
     /** Rogue: this turn's Sneak Attack is used. */
     sneak?: boolean;
+    /** Savage Attacker is used this turn. */
+    savage?: boolean;
+    /** Boon of Combat Prowess: a miss was turned into a hit. */
+    aim?: boolean;
     /** Which reaction was used (its id in reactions.ts). */
     reacted?: string };
   spellcasting: {

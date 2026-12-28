@@ -30,7 +30,7 @@ export function parseDice(expr: string): DiceExpr {
 export type CritRule = 'double' | 'max';
 
 /** `max`: what a critical hit added without rolling (the dice's highest numbers). */
-export interface DiceRoll { dice: { sides: number; value: number; sign: 1 | -1 }[]; flat: number; max?: number; total: number }
+export interface DiceRoll { dice: { sides: number; value: number; sign: 1 | -1; /** What it showed before Great Weapon Fighting changed it. */ was?: number }[]; flat: number; max?: number; total: number }
 
 const highest = (e: DiceExpr): number => e.terms.reduce((n, t) => n + t.sign * t.count * t.sides, 0);
 
@@ -69,7 +69,7 @@ export function rollD20(bonus: number, mode: RollMode, rng: Rng = Math.random): 
   return d20From(rolls, bonus, mode);
 }
 
-export interface RollEffects { mode: RollMode; penalty: number; notes: { text: string; effect: 'adv' | 'dis' | 'penalty' | 'info' }[] }
+export interface RollEffects { mode: RollMode; penalty: number; notes: { text: string; effect: 'adv' | 'dis' | 'penalty' | 'info' | 'good' }[] }
 
 /**
  * What the character's conditions and exhaustion do to a d20 test. Advantage and disadvantage cancel out.

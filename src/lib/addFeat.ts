@@ -3,6 +3,7 @@
 import { newId } from './character';
 import { otherProfsText } from './creation';
 import { addFeatureSpells, applyFx, featureFields, featureHp, usesNow } from './effects';
+import { syncFeatUses } from './featEffects';
 import { setFeatureLimits } from './featureUses';
 import { applyAnswers, askIssues, castAbility, noAnswers, raiseIssues, raiseScores, type Asking, type FeatAnswers } from './featPicks';
 import { syncItemAttack } from './items';
@@ -107,7 +108,7 @@ export function addFeat(c: Character, feat: SrdLevelFeat, picked: Picked, id = n
     const full = addFeatureSpells(n);
     const spells = full.spells.filter((s) => !was.spells.some((x) => x.id === s.id)).map((s) => s.id);
     if (spells.length) added.spells = spells;
-    return settle(full === n ? n : { ...full }, was);
+    return syncFeatUses(settle(full === n ? n : { ...full }, was));
   });
 }
 

@@ -4,7 +4,8 @@ import {
 } from '../../lib/dice';
 import { newId } from '../../lib/character';
 import { compose, dieFaces, dot, rollPath, tilt, rotate, rotationCss, type Vec } from '../../lib/polyhedra';
-import { signed } from '../../lib/rules';
+import { canAim, fateReady, greatWeapon, greatWeaponDice, greatWeaponLine, savageFor, setFate } from '../../lib/featEffects';
+import { checkParts, damageParts, initiativeParts, saveParts, signed, skillParts, toHitParts, type Part } from '../../lib/rules';
 import { paySeeking, seekCost } from '../../lib/metamagic';
 import { canPay, rollSituations, settle, type RollOption } from '../../lib/situations';
 import type { Ability, Character } from '../../lib/types';
@@ -107,6 +108,8 @@ export interface RollRequest {
   cost?: AttackCost;
   /** The extra attack with the other hand. */
   offHand?: boolean;
+  /** A versatile weapon swung with both hands. */
+  twoHands?: boolean;
   /** An attack made as a reaction: no off-hand attack after it, and Sneak Attack counts anew, since it is another creature's turn. */
   reaction?: boolean;
   /** A spell attack. */
@@ -148,6 +151,8 @@ export function DiceProvider({ c, edit, children }: { c: Character; edit: Edit; 
 
 /** An attack takes the action, bonus action or Nick attack it needs. */
 const spend = (edit: Edit, r: RollRequest) => {
+  // Rolling initiative gives Boon of Fate back.
+  if (r.kind === 'initiative' && !r.who) edit((d) => setFate(d, false));
   if (r.kind === 'attack' && r.cost) edit((d) => { d.turn = spendAttack(d, r.cost!, d.attacks.find((a) => a.id === r.attackId)); });
 };
 
@@ -299,12 +304,16 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const strikes = sneak ? strikesOf(c) : [];
   const [picks, setPicks] = useState<Strike[]>([]);
   const sneakRest = sneak ? sneakLeft(sneak, picks) : '0';
+  // Great Weapon Fighting changes low damage dice: every die in the 2024 rules, the weapon's own in the 2014 rules.
+  const heavy = !req.who && greatWeapon(c, c.attacks.find((a) => a.id === req.attackId), req.twoHands);
   const isCrit = (d20: number[], m: RollMode) => req.kind === 'attack' && d20From(d20, 0, m).kept === 20;
   /** The weapon's dice, and those of every extra that can apply (shown and added when ticked). Extras of a natural 20 don't grow on a crit. */
+  const weaponDice = (crit: boolean) => { const r = rollDice(dmgExpr, { crit: crit && critRule }); return heavy ? greatWeaponDice(c, r) : r; };
+  const extraDice = (expr: string, crit: boolean) => { const r = rollDice(expr, { crit: crit && critRule }); return heavy && c.edition === '2024' ? greatWeaponDice(c, r) : r; };
   const rollDamage = (crit: boolean) => ({
-    dmg: dmgExpr ? rollDice(dmgExpr, { crit: crit && critRule }) : null,
-    sneak: sneak ? rollDice(sneakRest, { crit: crit && critRule }) : null,
-    extra: Object.fromEntries(options.filter((o) => o.dice).map((o) => [o.id, rollDice(o.dice!, { crit: crit && !o.nat20 && critRule })])) as Record<string, DiceRoll>,
+    dmg: dmgExpr ? weaponDice(crit) : null,
+    sneak: sneak ? extraDice(sneakRest, crit) : null,
+    extra: Object.fromEntries(options.filter((o) => o.dice).map((o) => [o.id, extraDice(o.dice!, crit && !o.nat20)])) as Record<string, DiceRoll>,
   });
   const [round, setRound] = useState(() => {
     const d20 = [rollDie(20), rollDie(20)];
@@ -321,7 +330,13 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const [psi, setPsi] = useState<PsiRolled[]>([]);
   const psiBonus = psi.filter((x) => x.offer.power.type === 'bonus').reduce((n, x) => n + x.total, 0);
   const psiDamage = psi.filter((x) => x.offer.power.id === 'strike');
-  const test = isD20 ? d20From(round.d20, bonus + psiBonus, mode) : null;
+  // Boon of Fate: 2d4 added to this roll.
+  const [fate, setFated] = useState<number[] | null>(null);
+  const fateBonus = fate ? fate[0] + fate[1] : 0;
+  // Savage Attacker: both totals of the weapon's dice, the better one counts. Peerless Aim: this miss is a hit.
+  const [savage, setSavage] = useState<[number, number] | null>(null);
+  const [aimed, setAimed] = useState(false);
+  const test = isD20 ? d20From(round.d20, bonus + psiBonus + fateBonus, mode) : null;
   const extras: { o: Pick<RollOption, 'id' | 'type'>; roll: DiceRoll }[] = round.dmg ? ticked.filter((o) => o.dice).map((o) => ({ o, roll: round.extra[o.id] })) : [];
   if (round.dmg && sneaked && round.sneak?.dice.length) extras.push({ o: { id: 'sneak', type: 'sneak' }, roll: round.sneak });
   const dmgFlat = (round.dmg?.flat ?? 0) + ticked.reduce((n, o) => n + (o.damageBonus ?? 0), 0);
@@ -330,7 +345,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const pickMode = (m: RollMode) => {
     setMode(m);
     // A crit appearing or going away changes the damage dice.
-    if (dmgExpr && isCrit(round.d20, m) !== crit) setRound((r) => ({ ...r, ...rollDamage(isCrit(r.d20, m)) }));
+    if (dmgExpr && isCrit(round.d20, m) !== crit) { setRound((r) => ({ ...r, ...rollDamage(isCrit(r.d20, m)) })); setSavage(null); }
   };
   /** Tick or untick an option: pays for it, and lets go of another one of its group. */
   const tick = (o: RollOption) => {
@@ -352,7 +367,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
       if (round.dmg) d.rollLog = addToLog(d.rollLog, { id: ids.dmg, label: req.kind === 'damage' ? req.label : `${req.label} damage`, total: dmgTotal, detail: [diceDetail({ ...round.dmg, flat: dmgFlat }), ...extras.map((e) => `+ ${e.roll.total} ${e.o.type}`), ...psiDamage.map((x) => `+ ${x.total} force`), ...(sneaked ? picks.map((s) => `· ${s.name}`) : []), crit ? '· crit' : ''].filter(Boolean).join(' '), crit });
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [round, mode, picked, psi, sneaked]);
+  }, [round, mode, picked, psi, sneaked, fate]);
 
   /** Rolling a weapon attack again is the next attack, so there has to be one left. Spell attacks roll again for each beam or ray. */
   const attackAgain = req.kind === 'attack' && !!(req.cost || req.reaction);
@@ -363,12 +378,15 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
     setRound((r) => ({ n: r.n + 1, d20, ...rollDamage(isCrit(d20, mode)) }));
     nextRoll();
     setPsi([]);
+    setFated(null);
+    setSavage(null);
+    setAimed(false);
     setSneaked(false);
     setPicks([]);
     setEmp({ sel: [], done: [] });
     if (look === '3d') setTumbling(true);
   };
-  const rollDamageAgain = () => { setRound((r) => ({ ...r, ...rollDamage(crit) })); setEmp({ sel: [], done: [] }); };
+  const rollDamageAgain = () => { setRound((r) => ({ ...r, ...rollDamage(crit) })); setEmp({ sel: [], done: [] }); setSavage(null); };
   // Empowered Spell: pick damage dice, reroll them once.
   const [emp, setEmp] = useState<{ sel: number[]; done: number[] }>({ sel: [], done: [] });
   const empMax = req.empower ?? 0;
@@ -403,7 +421,28 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const psiNow = psiOffers(c, req).filter((o) => !psi.some((x) => x.offer.power.id === o.power.id)
     && (req.kind !== 'attack' || !(test?.kept === 1 || (o.power.type === 'bonus' && test?.kept === 20))));
 
-  const missed = req.kind === 'attack' && test?.kept === 1;
+  const missed = req.kind === 'attack' && test?.kept === 1 && !aimed;
+  const fateNow = !!test && !req.who && !fate && !!fateReady(c) && !(req.kind === 'attack' && (test.kept === 1 || test.kept === 20));
+  const addFate = () => { edit((d) => setFate(d, true)); setFated([rollDie(4), rollDie(4)]); };
+  const savageNow = !!round.dmg && !missed && !savage && savageFor(c, req);
+  const savageRoll = () => {
+    if (!round.dmg) return;
+    if (!req.reaction) edit((d) => { d.turn = { ...d.turn, savage: true }; });
+    const other = weaponDice(crit);
+    setSavage([round.dmg.total, other.total]);
+    if (other.total > round.dmg.total) setRound((r) => ({ ...r, dmg: other }));
+  };
+  const lowDice = heavy ? greatWeaponLine(c, round.dmg) : '';
+  // What the bonus is made of. Left out where it wouldn't match the number, such as a roll asked for with a bonus of its own.
+  const made = req.who ? [] : req.kind === 'initiative' ? initiativeParts(c) : req.kind === 'save' && req.ability ? saveParts(c, req.ability)
+    : req.kind === 'check' ? (req.skill ? skillParts(c, req.skill) : req.ability ? checkParts(c, req.ability, 0) : []) : req.kind === 'attack' && req.attackId ? toHitParts(c, req.attackId) : [];
+  const madeDmg = req.attackId && round.dmg ? damageParts(c, req.attackId, { extra: req.offHand && !extraAttack(c)?.style, twoHands: req.twoHands }) : [];
+  const partsLine = (parts: Part[], total: number) => {
+    const some = parts.filter((p) => p.value);
+    return some.length > 1 && some.reduce((n, p) => n + p.value, 0) === total ? some.map((p) => `${p.label} ${signed(p.value)}`).join(' · ') : '';
+  };
+  const madeLine = partsLine(made, req.bonus ?? 0);
+  const madeDmgLine = partsLine(madeDmg, round.dmg?.flat ?? 0);
   // Not with disadvantage: neither advantage nor an ally helps then.
   const sneakNow = !!sneak && (sneaked || (!missed && mode !== 'dis'));
   const sneakSpent = !!c.turn.sneak && !req.reaction;
@@ -439,8 +478,9 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
           {isD20 && <span className="muted small">{signed(req.bonus ?? 0)}{req.kind === 'attack' ? ' to hit' : ''}</span>}
           {!isD20 && <span className="muted small">{crit ? critText(dmgExpr, critRule) : dmgExpr} {req.damageType}</span>}
         </div>
+        {madeLine && <p className="made-of">{madeLine}</p>}
         {req.notes?.map((n) => <div key={n} className="roll-note good">{n}</div>)}
-        {effects.notes.map((n) => <div key={n.text} className={n.effect === 'adv' ? 'roll-note good' : 'roll-note'}>{n.text}{n.effect === 'adv' || n.effect === 'dis' ? ' (set for you)' : ''}</div>)}
+        {effects.notes.map((n) => <div key={n.text} className={n.effect === 'adv' || n.effect === 'good' ? 'roll-note good' : 'roll-note'}>{n.text}{n.effect === 'adv' || n.effect === 'dis' ? ' (set for you)' : ''}</div>)}
 
         {test && (
           <>
@@ -453,7 +493,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
             {mode !== 'normal' && <p className="muted small center-text">{MODE_NAME[mode]}: {round.d20.join(' and ')}, the {mode === 'adv' ? 'higher' : 'lower'} counts</p>}
             {test.kept === 20 && <p className="crit-text">Natural 20{req.kind === 'attack' ? ' · critical hit' : ''}</p>}
             {test.kept === 1 && <p className="fumble-text">Natural 1{req.kind === 'attack' ? ' · miss' : ''}</p>}
-            <div className="roll-sum"><span>{test.kept} {bonus < 0 ? '−' : '+'} {Math.abs(bonus)}{psiBonus > 0 && <em className="psi-ink"> + {psiBonus}</em>} =</span><b className={test.kept === 20 ? 'gold' : ''}>{test.total}</b></div>
+            <div className="roll-sum"><span>{test.kept} {bonus < 0 ? '−' : '+'} {Math.abs(bonus)}{psiBonus > 0 && <em className="psi-ink"> + {psiBonus}</em>}{fate && <em className="fate-ink"> + {fateBonus}</em>} =</span><b className={test.kept === 20 ? 'gold' : ''}>{test.total}</b></div>
             <div className="seg" role="radiogroup" aria-label="Advantage">
               {(['normal', 'adv', 'dis'] as const).map((m) => <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onClick={() => pickMode(m)}>{MODE_NAME[m]}</button>)}
             </div>
@@ -488,6 +528,8 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
               {psiDamage.map((x) => <span key={x.offer.pool.id} className="dmg-extra"><span className="muted">+</span><Die sides={x.offer.pool.sides} value={x.face} size={isD20 ? 34 : 44} tone="psi" />{x.total !== x.face && <span>{x.total}</span>}<span>force</span></span>)}
               <span className="dmg-sum"><span className="muted">=</span> <b className="dmg-total">{dmgTotal}</b></span>
             </div>
+            {madeDmgLine && <p className="made-of">{madeDmgLine}</p>}
+            {lowDice && <p className="made-of">{lowDice}</p>}
           </div>
         )}
 
@@ -503,6 +545,12 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
             <button type="button" className="ghost accent" onClick={seek}>Seeking · {seekFor ? '1 pt' : 'free'}</button>
           </div>
         )}
+        {fateNow && <Ask title="Boon of Fate?" text="Add 2d4 to this roll. Comes back when you roll initiative or rest." button="Add 2d4" onClick={addFate} />}
+        {fate && <Ask title="Boon of Fate" text={`${fate[0]} and ${fate[1]}: +${fateBonus}.`} />}
+        {test && !aimed && test.kept !== 20 && canAim(c, req) && <Ask title="Missed?" text="Combat Prowess turns the miss into a hit, once until your next turn." button="Hit instead" onClick={() => { edit((d) => { d.turn = { ...d.turn, aim: true }; }); setAimed(true); }} />}
+        {aimed && <Ask title="It hits" text="Combat Prowess is used until your next turn." />}
+        {savageNow && <Ask title="Savage Attacker?" text="On a hit, roll the weapon’s dice again and keep the better roll. Once a turn." button="Roll again" onClick={savageRoll} />}
+        {savage && <Ask title="Savage Attacker" text={savage[1] > savage[0] ? `The second roll is better: ${savage[1]}, not ${savage[0]}.` : `The first roll stays: ${savage[0]}, the second was ${savage[1]}.`} />}
         {sneakTumble && round.sneak && <Tumble dice={round.sneak.dice} onDone={sneakDone} />}
         {sneakNow && (sneaked || !sneakSpent) && (
           <div className="next-off" aria-live="polite">
@@ -551,6 +599,16 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
           {round.dmg && <button type="button" className={isD20 ? 'grow2' : 'primary grow2'} onClick={isD20 ? rollDamageAgain : again}>{isD20 ? 'Damage again' : 'Roll again'}</button>}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** A line on the roll card about something a feat allows, with a button while it can still be used. */
+function Ask({ title, text, button, onClick }: { title: string; text: string; button?: string; onClick?: () => void }) {
+  return (
+    <div className="next-off" aria-live="polite">
+      <div className="grow"><b>{title}</b><p>{text}</p></div>
+      {button && <button type="button" className="primary" onClick={onClick}>{button}</button>}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { newCharacter, newId } from './character';
 import { addFeatureSpells, applyFx, featureFields, featureHp } from './effects';
 import { applyAnswers, askedSkills, askedSpells, askedTraining, askIssues, castAbility, cleanAnswers, asksAnything, noAnswers, optionAsk, raiseIssues, raisePoints, type Asking, type FeatAnswers, type Taken } from './featPicks';
 import { checkNeeds, meetsNeeds } from './prereq';
+import { syncFeatUses } from './featEffects';
 import { setFeatureLimits } from './featureUses';
 import { srdItem } from './items';
 import { speciesAbilities, addSpeciesSpells } from './speciesSpells';
@@ -820,5 +821,5 @@ export function buildCharacter(d: Draft): Character {
   const extraHp = featureHp(c);
   c.hp = { ...c.hp, max: c.hp.max + extraHp, current: c.hp.current + extraHp };
   c.ac = acBreakdown(c).total;
-  return addFeatureSpells(addSpeciesSpells(setFeatureLimits(c)));
+  return addFeatureSpells(addSpeciesSpells(setFeatureLimits(syncFeatUses(c))));
 }

@@ -6,6 +6,7 @@ import { canPair, notEquipped } from '../../lib/hands';
 import { Hands } from './Hands';
 import { Psionics } from './Psionics';
 import { AttackButton } from './AttackButton';
+import { Boons } from './Boons';
 import { Reactions } from './Reactions';
 import { attackCost, newTurn, setTurn, turnLine } from '../../lib/turn';
 import { ABILITIES, attackDamage, attackToHit, MASTERIES_2024, signed } from '../../lib/rules';
@@ -106,6 +107,8 @@ export function CombatTab({ c, edit, replace }: TabProps) {
 
       <Reactions c={c} replace={replace} />
 
+      <Boons c={c} replace={replace} />
+
       <Section title="This turn" actions={<button type="button" className="ghost" onClick={() => edit((d) => { d.turn = newTurn(); })}>New turn</button>}>
         <div className="row wrap turn-econ">
           <Check label="Action" checked={c.turn.action} onChange={(v) => edit((d) => { d.turn = setTurn(d.turn, 'action', v); })} />
@@ -125,14 +128,20 @@ function WeaponAttack({ c, a, item, i, edit, replace }: { c: Character; a: Attac
   const finesse = w.properties.includes('Finesse') && !w.ranged;
   const [rule, setRule] = useState<string | null>(null);
   const ruleText = (name: string) => srd.weaponProperties[name] ?? srd.masteryRules[name] ?? '';
-  const flat = attackDamage(c, a.id).replace(/^[^+-]*/, '');
+  const { roll } = useDice();
+  const twoHands = w.versatile ? attackDamage(c, a.id, { twoHands: true }) : '';
   return (
     <div className="attack weapon-attack">
       <div className="attack-top">
         <span className="grow atk-name">{a.name}</span>
         <AttackRolls c={c} a={a} replace={replace} />
       </div>
-      {w.versatile && <p className="small muted atk-line">Two-handed: {w.versatile}{flat} {a.damageType}</p>}
+      {twoHands && (
+        <p className="small muted atk-line">Two-handed:{' '}
+          <AttackButton c={c} a={a} cost={attackCost(a)} className="dmg both-hands" label={`Roll ${a.name} with two hands`} replace={replace}
+            onRoll={(cost) => roll({ kind: 'attack', label: `${a.name} (two hands)`, bonus: attackToHit(c, a.id), ability: a.ability, damage: twoHands, damageType: a.damageType, attackId: a.id, twoHands: true, cost })}>{twoHands} {a.damageType}</AttackButton>
+        </p>
+      )}
       {(item.onHit?.length ?? 0) > 0 && (item.requiresAttunement && !item.attuned
         ? <p className="small muted atk-line">Its extra damage counts once you are attuned to it.</p>
         : item.onHit!.map((o, k) => (o.lasting

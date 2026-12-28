@@ -4,6 +4,7 @@ import {
   addPoints, castDC, effectLevel, endInnate, freeOption, hasInnate, INNATE_ADVANTAGE, innateCost, innateHelps, innateOn, metaLines, metaTarget, missingPoints, startInnate, transmutedType, transmuteTypes, castSlots, castSpell, costText, empowerDice, knownMetamagic, metaComboOk, metaCost, metaFits, metaLimit, metaTotal, pointsToSlot,
   seekCost, setPoints, slotGain, slotOptions, slotsLeft, sorceryPoints, spellDamage, spellDamageType, STACKS, charLevel, slotToPoints, spellSave, isSpellAttack, spellBeams,
 } from '../../lib/metamagic';
+import { recallDie, recallLine } from '../../lib/featEffects';
 import { signed, spellAttack } from '../../lib/rules';
 import type { Character, Spell } from '../../lib/types';
 import { useDice } from '../dice/Dice';
@@ -172,15 +173,18 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
     setPicked(next);
   };
   const cast = () => {
-    const next = castSpell(c, s, s.level > 0 ? slot.key : null, picked, lines);
+    const key = s.level > 0 ? slot.key : null;
+    const die = recallDie(c, key, level);
+    const said = die === null ? lines : [...lines, recallLine(die, level)];
+    const next = castSpell(c, s, key, picked, said, die);
     if (!next) return;
     replace(next);
     const tag = picked.length ? ` (${picked.map((n) => n.replace(/ Spell$/, '')).join(', ')})` : '';
     const empower = picked.includes('Empowered Spell') ? empowerDice(c) : undefined;
     // Attack spells roll to hit first (with Seeking ready), then damage.
     if (attack) {
-      roll({ kind: 'attack', spell: true, label: `${s.name}${tag}${beams > 1 ? ` · ${beams} beams` : ''}`, bonus: spellAttack(c, s.ability) ?? 0, damage: dmg || undefined, damageType: dmgType, empower, seeking: seeking && seekCost(next) !== null, notes: lines, advantage: innate ? INNATE_ADVANTAGE : undefined });
-    } else if (dmg) roll({ kind: 'damage', label: `${s.name}${tag}`, damage: dmg, damageType: dmgType, empower, notes: lines });
+      roll({ kind: 'attack', spell: true, label: `${s.name}${tag}${beams > 1 ? ` · ${beams} beams` : ''}`, bonus: spellAttack(c, s.ability) ?? 0, damage: dmg || undefined, damageType: dmgType, empower, seeking: seeking && seekCost(next) !== null, notes: said, advantage: innate ? INNATE_ADVANTAGE : undefined });
+    } else if (dmg) roll({ kind: 'damage', label: `${s.name}${tag}`, damage: dmg, damageType: dmgType, empower, notes: said });
     onCast();
   };
   const facts = [
@@ -274,7 +278,7 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
       {slotRow}
       {spentLine}
       <div className="row">
-        <span className="grow muted small">{!canPay ? `Needs ${cost} points, you have ${pts!.left}.` : dmg ? `Rolls ${dmg}${picked.includes('Empowered Spell') ? `, reroll up to ${empowerDice(c)} dice` : ''}` : attack ? 'Rolls the spell attack' : s.level > 0 && slot && slot.key !== 'ritual' ? 'Spends the slot' : ''}</span>
+        <span className="grow muted small">{!canPay ? `Needs ${cost} points, you have ${pts!.left}.` : dmg ? `Rolls ${dmg}${picked.includes('Empowered Spell') ? `, reroll up to ${empowerDice(c)} dice` : ''}` : attack ? 'Rolls the spell attack' : s.level > 0 && slot && slot.key !== 'ritual' ? (slot.key === 'free' ? 'Spends the free casting' : 'Spends the slot') : ''}</span>
         {button}
       </div>
     </div>

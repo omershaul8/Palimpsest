@@ -10,6 +10,7 @@ import { otherProfsText } from './creation';
 import { findInvocation, invocationNeeds, invocationOptions, knownInvocations, pactBoon, PREFIX, invocationText, type Invocation, type InvocationContext } from './invocations';
 import { situate, parseCost, srdItem, syncItemAttack } from './items';
 import { costText, knownMetamagic, metamagicGain, metamagicList } from './metamagic';
+import { syncFeatUses } from './featEffects';
 import { addOriginFeat, cleanFeatPick, featPickIssues, lessonAsk, LESSONS, pickedFeat, removeOriginFeat, syncAlert, type FeatPick } from './originFeat';
 import { applyAnswers, askedSkills, askedSpells, askedTraining, askIssues, castAbility, choiceOptions, cleanAnswers, grantChoice, noAnswers, optionAsk, pickedOptionFx, raiseIssues, raiseScores, type Asking, type FeatAnswers, type Taken } from './featPicks';
 import { ABILITIES, modifier, SKILLS, totalLevel, weaponKey } from './rules';
@@ -46,6 +47,8 @@ export interface LevelDraft {
   /** 2024: swap one cantrip of the class, and a warlock's Mystic Arcanum spell for one of the same level. */
   cantripSwap?: { from: string; to: string } | null;
   arcanumSwap?: { from: string; to: string } | null;
+  /** 2024 Magic Initiate: swap one of the feat's spells for another of the same level, by the feat's name. */
+  initiateSwaps?: Record<string, { from: string; to: string }>;
   /** Requirements of picked invocations that only the player can confirm. */
   confirmed?: string[];
   /** 2024 Weapon Mastery: new weapon ids. */
@@ -574,14 +577,14 @@ export function spellSwapOptions(c: Character, d: LevelDraft): { cls: string; ma
   // 2024 Magical Secrets also covers replaced spells.
   const lists = c.edition === '2024' && keyOf(cls) === 'bard' && level >= 10 ? ['bard', 'cleric', 'druid', 'wizard'] : [spellListOf(cls)];
   const extra = new Set(sub?.expandedList ? sub.spells.map((s) => s.id) : []);
-  const taken = new Set([...c.spells.map((s) => s.srdId), ...Object.values(d.spells).flat(), ...subclassSpells(c, d), ...lessonsSpells(d), ...featSpellIds(d), ...(d.arcanumSwap?.to ? [d.arcanumSwap.to] : [])]);
+  const taken = new Set([...c.spells.map((s) => s.srdId), ...Object.values(d.spells).flat(), ...subclassSpells(c, d), ...lessonsSpells(d), ...featSpellIds(d), ...(d.arcanumSwap?.to ? [d.arcanumSwap.to] : []), ...initiateIn(d)]);
   const to = srdOf(c).spells.filter((s) => s.level > 0 && s.level <= max && !taken.has(s.id) && (extra.has(s.id) || s.classes.some((x) => lists.includes(x))))
     .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)).map((s) => s.id);
   return to.length ? { cls: cls.name, max, from, to } : null;
 }
 
 /** Spells this level's optional swaps bring in. */
-const swappedIn = (d: LevelDraft): string[] => [d.spellSwap, d.cantripSwap, d.arcanumSwap].flatMap((s) => (s?.from && s.to ? [s.to] : []));
+const swappedIn = (d: LevelDraft): string[] => [d.spellSwap, d.cantripSwap, d.arcanumSwap, ...Object.values(d.initiateSwaps ?? {})].flatMap((s) => (s?.from && s.to ? [s.to] : []));
 
 type SwapOptions = { cls: string; from: { id: string; name: string; level: number }[]; to: string[] };
 const byName = (a: { level: number; name: string }, b: { level: number; name: string }) => a.level - b.level || a.name.localeCompare(b.name);
@@ -602,7 +605,7 @@ function cantripsOf(c: Character, cls: SrdClass, taken: string[]): SwapOptions |
 export function cantripSwapOptions(c: Character, d: LevelDraft): SwapOptions | null {
   const base = chosenClass(c, d);
   if (!base || c.edition !== '2024' || newClassLevel(c, d) < 2 || keyOf(base) === 'wizard') return null;
-  return cantripsOf(c, withSubclassMagic(base, chosenSubclass(c, d)), [...Object.values(d.spells).flat(), ...lessonsSpells(d), ...featSpellIds(d), ...optionSpells(c, d)]);
+  return cantripsOf(c, withSubclassMagic(base, chosenSubclass(c, d)), [...Object.values(d.spells).flat(), ...lessonsSpells(d), ...featSpellIds(d), ...optionSpells(c, d), ...initiateIn(d)]);
 }
 
 /** 2024 wizard: one cantrip can be replaced after a long rest. */
@@ -610,6 +613,7 @@ export function restCantripSwap(c: Character): SwapOptions | null {
   const cls = c.locked && c.edition === '2024' ? c.classes.map((k) => classOfEntry(c, k)).find((x) => x && keyOf(x) === 'wizard') : null;
   return cls ? cantripsOf(c, cls, []) : null;
 }
+/** Replace a spell on the sheet with another one from the same source. */
 export function swapCantrip(c: Character, swap: { from: string; to: string }): Character {
   const old = c.spells.find((s) => s.id === swap.from), next = srdOf(c).spells.find((s) => s.id === swap.to);
   if (!old || !next) return c;
@@ -626,6 +630,22 @@ export function arcanumSwapOptions(c: Character, d: LevelDraft): SwapOptions | n
   const old = from.find((s) => s.id === d.arcanumSwap?.from);
   const gone = new Set([...c.spells.map((s) => s.srdId), ...Object.values(d.spells).flat(), ...(d.spellSwap?.to ? [d.spellSwap.to] : []), ...subclassSpells(c, d)]);
   return { cls: cls.name, from, to: old ? srdOf(c).spells.filter((s) => s.level === old.level && s.classes.includes(spellListOf(cls)) && !gone.has(s.id)).sort(byName).map((s) => s.id) : [] };
+}
+
+/** Spells the Magic Initiate swaps bring in. */
+const initiateIn = (d: LevelDraft): string[] => Object.values(d.initiateSwaps ?? {}).map((s) => s.to).filter(Boolean);
+/** 2024 Magic Initiate: gaining any level lets you replace one of the feat's spells with one of the same level from its list. */
+export function initiateSwapOptions(c: Character, d: LevelDraft): SwapOptions[] {
+  if (c.edition !== '2024') return [];
+  const feats = [...new Set(c.spells.map((s) => s.source ?? '').filter((s) => /^Magic Initiate \(\w+\)$/.test(s)))];
+  return feats.map((feat) => {
+    const list = feat.slice('Magic Initiate ('.length, -1).toLowerCase();
+    const from = c.spells.filter((s) => s.source === feat && s.srdId && s.level < 2).sort(byName).map(({ id, name, level }) => ({ id, name, level }));
+    const old = from.find((s) => s.id === d.initiateSwaps?.[feat]?.from);
+    const others = Object.entries(d.initiateSwaps ?? {}).flatMap(([k, s]) => (k === feat ? [] : [s.to]));
+    const gone = new Set([...c.spells.map((s) => s.srdId), ...others, ...Object.values(d.spells).flat(), ...[d.spellSwap, d.cantripSwap].map((s) => s?.to), ...subclassSpells(c, d), ...lessonsSpells(d), ...featSpellIds(d), ...optionSpells(c, d)]);
+    return { cls: feat, from, to: old ? srdOf(c).spells.filter((s) => s.level === old.level && s.classes.includes(list) && !gone.has(s.id)).sort(byName).map((s) => s.id) : [] };
+  }).filter((x) => x.from.length > 0);
 }
 
 /** Spells a subclass always has (2014 domain and oath spells) that this level adds. */
@@ -693,7 +713,7 @@ export function levelSteps(c: Character, d: LevelDraft): LevelStep[] {
   const out: LevelStep[] = ['class', 'hp'];
   if (d.classId && hasFeatureStep(c, d)) out.push('features');
   if (d.classId && asiDue(c, d)) out.push('asi');
-  if (d.classId && (levelSpellGroups(c, d).length || spellSwapOptions(c, d) || cantripSwapOptions(c, d) || arcanumSwapOptions(c, d))) out.push('spells');
+  if (d.classId && (levelSpellGroups(c, d).length || spellSwapOptions(c, d) || cantripSwapOptions(c, d) || arcanumSwapOptions(c, d) || initiateSwapOptions(c, d).length)) out.push('spells');
   out.push('review');
   return out;
 }
@@ -759,7 +779,7 @@ export function levelStepIssues(c: Character, d: LevelDraft, step: LevelStep): s
       const need = Math.min(g.count, spellGroupOptions(c, d, g).length + (d.spells[g.key]?.length ?? 0));
       if ((d.spells[g.key] ?? []).length < need) out.push(`${g.label}: pick ${need}.`);
     }
-    for (const [what, sw] of [['Spell', d.spellSwap], ['Cantrip', d.cantripSwap], ['Mystic Arcanum', d.arcanumSwap]] as const) {
+    for (const [what, sw] of [['Spell', d.spellSwap], ['Cantrip', d.cantripSwap], ['Mystic Arcanum', d.arcanumSwap], ...Object.entries(d.initiateSwaps ?? {})] as const) {
       if (sw?.from && !sw.to) out.push(`${what} swap: pick what replaces ${c.spells.find((s) => s.id === sw.from)?.name}.`);
     }
   }
@@ -789,7 +809,9 @@ export function cleanLevelDraft(c: Character, d: LevelDraft): LevelDraft {
   const spellSwap = keep(spellSwapOptions(c, { ...sheet, invSwap }), d.spellSwap);
   const cantripSwap = keep(cantripSwapOptions(c, { ...sheet, invSwap }), d.cantripSwap);
   const arcanumSwap = keep(arcanumSwapOptions(c, { ...sheet, invSwap, spellSwap }), d.arcanumSwap);
-  const withSwaps: LevelDraft = { ...sheet, invSwap, spellSwap, cantripSwap, arcanumSwap };
+  const swaps: LevelDraft = { ...sheet, invSwap, spellSwap, cantripSwap, arcanumSwap };
+  const initiateSwaps = Object.fromEntries(initiateSwapOptions(c, swaps).flatMap((sw) => { const x = keep(sw, d.initiateSwaps?.[sw.cls]); return x ? [[sw.cls, x]] : []; }));
+  const withSwaps: LevelDraft = { ...swaps, initiateSwaps };
   if (d.asked) withSwaps.asked = Object.fromEntries(levelAskers(c, withSwaps).filter(({ key }) => d.asked![key]).map(({ key, ask }) => [key, cleanAnswers(sheetAt(c, withSwaps), ask, d.asked![key], optionTaken(c, withSwaps, key), c.abilities)]));
   return {
     ...d,
@@ -797,6 +819,7 @@ export function cleanLevelDraft(c: Character, d: LevelDraft): LevelDraft {
     spellSwap,
     cantripSwap,
     arcanumSwap,
+    initiateSwaps,
     lessons: lessonsPicked(withSwaps) && d.lessons ? cleanFeatPick(lessonsSheet(c, withSwaps), d.lessons, lessonsTaken(c, withSwaps)) : null,
     asi: d.asi.mode === 'feat' ? { ...d.asi, answers: cleanAnswers(sheetAt(c, withSwaps), pickedLevelFeat(c, withSwaps), d.asi.answers, featTaken(c, withSwaps), c.abilities) } : d.asi,
     subclassId: subOk ? d.subclassId : null,
@@ -932,6 +955,8 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
     const source = `${cls.name} ${level} (${feat.type === 'epic-boon' ? 'epic boon' : 'feat'})`;
     add(feat.name, source, feat.desc, feat.fx);
     const a = d.asi.answers ?? noAnswers();
+    const up = (Object.keys(c.abilities) as Ability[]).filter((x) => n.abilities[x] > c.abilities[x]);
+    if (up.length) features.find((f) => f.name === feat.name && f.source === source)!.raised = Object.fromEntries(up.map((x) => [x, n.abilities[x] - c.abilities[x]]));
     applyAnswers(n, feat, a, features.find((f) => f.name === feat.name && f.source === source)!, grant, `${feat.name} (feat)`, castAbility(feat, a, c.abilities));
   }
   if (!n.unarmored && level === 1 && keyOf(cls) === 'barbarian') n.unarmored = { name: 'Unarmored Defense', base: 10, abilities: ['con'], shieldAllowed: true };
@@ -953,6 +978,7 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
   for (const [sw, source] of [[d.spellSwap, cls.name], [d.cantripSwap, cls.name], [d.arcanumSwap, ARCANUM]] as const) {
     if (sw?.from && sw.to) { n.spells = n.spells.filter((s) => s.id !== sw.from); addSpell(sw.to, true, source); }
   }
+  for (const sw of Object.values(d.initiateSwaps ?? {})) if (sw.from && sw.to) n.spells = swapCantrip(n, sw).spells;
   if (oldInv && newInv && bareInvocation(oldInv.name) === 'Pact of the Chain') n.spells = n.spells.filter((s) => s.source !== 'Pact of the Chain');
   // Pact of the Chain (2014 pact boon, 2024 invocation) teaches Find Familiar.
   if (d.invocations.includes('Pact of the Chain') || newInv?.name === 'Pact of the Chain' || d.choices['pact-boon']?.includes('Pact of the Chain')) addSpell('find-familiar', true, 'Pact of the Chain');
@@ -972,7 +998,7 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
   if (!n.spells.some((s) => s.name === n.spellcasting.concentration) && c.spells.some((s) => s.name === n.spellcasting.concentration)) n.spellcasting.concentration = '';
 
   n.levelUndo = { label: `${cls.name} ${level}`, before };
-  return addFeatureSpells(addSpeciesSpells(setFeatureLimits(syncAlert(n))));
+  return addFeatureSpells(addSpeciesSpells(setFeatureLimits(syncFeatUses(syncAlert(n)))));
 }
 
 // ---------- choices Level up didn't ask for before v1.102 ----------
@@ -1113,7 +1139,7 @@ export function undoLevelUp(c: Character): Character {
  * spells. Spells the player chooses can't be guessed; missed options are asked for on the Features page.
  */
 export function repairLevels(c: Character): Character {
-  if (!c.locked) return refreshRules(c);
+  if (!c.locked) return refreshRules(syncFeatUses(c));
   let out = c;
   for (const k of c.classes) {
     const cls = classOfEntry(c, k);
@@ -1122,7 +1148,7 @@ export function repairLevels(c: Character): Character {
       out = { ...out, spellcasting: { ...out.spellcasting, ability: out.spellcasting.ability || cls.spellcasting!.ability, slots: computeSlots(c).slots.map((max) => ({ max, used: 0 })) } };
     }
   }
-  return addFeatureSpells(addSpeciesSpells(setFeatureLimits(addSubclassSpells(refreshRules(longerTexts(mergeGrown(syncAlert(out))))))));
+  return addFeatureSpells(addSpeciesSpells(setFeatureLimits(addSubclassSpells(refreshRules(longerTexts(mergeGrown(syncFeatUses(syncAlert(out)))))))));
 }
 
 /** A class feature whose rules text had something added at the end (how Sneak Attack grows) gets the longer text. */

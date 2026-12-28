@@ -4,6 +4,7 @@
 import { newId } from './character';
 import { applyFx, featureFields } from './effects';
 import { applyAnswers, askIssues, asksAnything, cleanAnswers, raiseIssues, raiseScores, type Asking, type FeatAnswers, type Taken } from './featPicks';
+import { syncFeatUses } from './featEffects';
 import { PREFIX } from './invocations';
 import { meetsNeeds } from './prereq';
 import { ABILITIES, proficiencyBonus, totalLevel } from './rules';
@@ -128,7 +129,7 @@ export function addOriginFeat(c: Character, invocationId: string, p: FeatPick): 
     if (up.length) feature.raised = Object.fromEntries(up);
     if (p.answers) applyAnswers(n, ask, p.answers, feature, grant, tag);
   }
-  return syncAlert(n);
+  return syncFeatUses(syncAlert(n));
 }
 
 /** The feat a Lessons invocation gave, if it was asked for. */

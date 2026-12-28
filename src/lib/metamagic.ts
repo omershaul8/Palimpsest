@@ -294,7 +294,7 @@ export function castSlots(c: Character, s: Spell): { key: string; level: number;
 }
 
 /** Cast: spend the slot and the metamagic points; a concentration spell becomes the one you concentrate on. Null when it can't be paid, or the action it needs is used. */
-export function castSpell(c: Character, s: Spell, slotKey: string | null, metas: string[], lines: string[] = []): Character | null {
+export function castSpell(c: Character, s: Spell, slotKey: string | null, metas: string[], lines: string[] = [], recall: number | null = null): Character | null {
   if (spellBlocked(c, s, metas, slotKey)) return null;
   const sc = c.spellcasting;
   let next: Character = c;
@@ -312,12 +312,12 @@ export function castSpell(c: Character, s: Spell, slotKey: string | null, metas:
     } else if (slotKey === 'pact') {
       if (sc.pact.used >= sc.pact.max) return null;
       level = sc.pact.level;
-      next = { ...next, spellcasting: { ...sc, pact: { ...sc.pact, used: sc.pact.used + 1 } } };
+      if (recall !== level) next = { ...next, spellcasting: { ...sc, pact: { ...sc.pact, used: sc.pact.used + 1 } } };
     } else {
       const l = Number(slotKey);
       if (!l || slotsLeft(c, l) <= 0) return null;
       level = l;
-      next = { ...next, spellcasting: { ...sc, slots: sc.slots.map((x, i) => (i === l - 1 ? { ...x, used: x.used + 1 } : x)) } };
+      if (recall !== level) next = { ...next, spellcasting: { ...sc, slots: sc.slots.map((x, i) => (i === l - 1 ? { ...x, used: x.used + 1 } : x)) } };
     }
   }
   const cost = metaTotal(c, s, level, metas);

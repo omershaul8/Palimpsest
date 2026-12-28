@@ -127,7 +127,7 @@ export function extraAttack(c: Character): ExtraAttack | null {
   const hasNick = (i: Item) => c.edition === '2024' && c.attacks.some((a) => a.itemId === i.id && a.mastery === 'Nick');
   const nick = kind === 'light' && hasNick(off!);
   return {
-    attack, toHit: attackToHit(c, attack.id), damage: attackDamage(c, attack.id, !style), nick,
+    attack, toHit: attackToHit(c, attack.id), damage: attackDamage(c, attack.id, { extra: !style }), nick,
     swap: !nick && kind === 'light' && hasNick(main!), mod: Math.max(0, abilityMod(c, attack.ability)), style,
   };
 }

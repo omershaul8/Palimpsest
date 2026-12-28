@@ -6,8 +6,8 @@ import { Popover } from '../Popover';
 import type { Replace } from '../types';
 
 /** The to-hit button of an attack. Faded once the action or bonus action it needs is gone; a tap then says why, with the ways to go on. */
-export function AttackButton(props: { c: Character; a: Attack; cost: AttackCost; label: string; onRoll: (cost: AttackCost) => void; replace: Replace; children: React.ReactNode }) {
-  const { c, a, cost, replace } = props;
+export function AttackButton(props: { c: Character; a: Attack; cost: AttackCost; label: string; onRoll: (cost: AttackCost) => void; replace: Replace; className?: string; children: React.ReactNode }) {
+  const { c, a, cost, replace, className = 'tohit' } = props;
   const [el, setEl] = useState<HTMLElement | null>(null);
   const why = attackBlocked(c, cost, a);
   const surge = cost !== 'bonus' ? surgeReady(c) : null;
@@ -16,8 +16,8 @@ export function AttackButton(props: { c: Character; a: Attack; cost: AttackCost;
   return (
     <>
       {why
-        ? <button type="button" className="rollable tohit spent" aria-expanded={!!el} title={why} onClick={press}><span className="sr-only">{props.label}, {why} </span>{props.children}</button>
-        : <RollButton className="tohit" label={props.label} onTap={() => props.onRoll(cost)}>{props.children}</RollButton>}
+        ? <button type="button" className={`rollable ${className} spent`} aria-expanded={!!el} title={why} onClick={press}><span className="sr-only">{props.label}, {why} </span>{props.children}</button>
+        : <RollButton className={className} label={props.label} onTap={() => props.onRoll(cost)}>{props.children}</RollButton>}
       {el && why && (
         <Popover anchor={el} onClose={() => setEl(null)}>
           <div className="spent-pop">

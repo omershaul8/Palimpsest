@@ -1371,7 +1371,12 @@ button.react-name, button.react-name:is(:hover, :focus, :active) { flex: 1 1 0; 
 .turn-line > .grow { white-space: nowrap; }
 .turn-line button { flex: none; padding-inline: 8px 0; }
 @media (max-width: 340px) { .roll-btns button { padding-inline: 8px; } }
-button.tohit.spent, .cast-word.spent { opacity: .4; }
+button:is(.tohit, .dmg).spent, .cast-word.spent { opacity: .4; }
+
+/* ---- what a bonus is made of, on the roll card (v1.185) ---- */
+.made-of { margin: 0; font-size: 13px; line-height: 1.35; color: var(--muted); }
+.fate-ink { color: var(--gold); font-style: normal; }
+button.both-hands { font: inherit; color: var(--accent-line); min-height: 0; --tap: -9px -6px; }
 .spent-pop { display: grid; gap: 8px; max-width: 250px; }
 .spent-pop p { margin: 0; }
 .spent-pop button { min-height: 40px; }

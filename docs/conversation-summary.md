@@ -544,6 +544,10 @@ artifact build, Pages workflow, version = commit count).
   level feats, 2024 fighting styles), search, kinds, "Only feats I qualify for"; a feat's page says which requirements aren't met but lets you add it, and asks its picks with the same parts as Level up. "+ Custom feat" is `FeatForm.tsx` (uses, and the item form's bonus rows, `ModRows`).
   `src/lib/addFeat.ts`: features with source "Added feats" and `Feature.added`/`raised`, which remember what changed, so Remove feat takes back scores, HP, skills, spells and training. `addFeat`/`removeFeat` also change the sheet kept for Undo level up, so undoing neither loses the feat nor
   brings it back. Checked with all 308 feats of Omer's two official books: adding and removing leaves the sheet as it was. `featLacks`/`featNeeds` in prereq.ts are shared with Level up. On blank sheets AC, speed and max HP stay as typed.
+- v1.185: the free rules' feats and fighting styles do what they say (Omer: "Fix the feats that are in the free srd"). `src/lib/featEffects.ts`, by name, wherever the feat came from. In the numbers: Archery, Dueling (`toHitParts`, `damageParts` in rules.ts). On the roll card: what a bonus
+  is made of ("DEX +3 · Alert +3", `made-of`), Great Weapon Fighting (`DiceRoll.was`), Savage Attacker (`turn.savage`), Grappler's advantage chip, Combat Prowess (`turn.aim`), Boon of Fate (one use, back with initiative), Irresistible Offense on a 20. Combat has "Epic boons" (`tabs/Boons.tsx`), Protection is a
+  reaction, a versatile weapon's two-handed damage can be tapped to attack. Magic Initiate has its free casting (`syncFeatUses`, `Feature.spellId`) and a spell swap at Level up (`initiateSwaps`). Spell Recall rolls 1d4 when casting. Features says under each feat where it counts (`featWorks`). Feats from
+  books that carry only text still change nothing. Not enforced: pinning, grapple movement, teleporting.
 
 ## Backlog / ideas raised
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { newId } from '../../lib/character';
 import { addFeat, customOf, newCustomFeat, removeFeat, saveCustomFeat, type CustomFeat } from '../../lib/addFeat';
+import { featWorks } from '../../lib/featEffects';
 import { modText } from '../../lib/items';
 import type { Character, Feature, Recharge } from '../../lib/types';
 import { AddFeatSheet } from '../feats/AddFeat';
@@ -85,6 +86,7 @@ export function FeaturesTab({ c, edit, replace }: TabProps) {
             )}
           </div>
           <textarea rows={2} aria-label="Description" placeholder="Description" value={f.description} onChange={(e) => edit((d) => { d.features[i].description = e.target.value; })} />
+          {featWorks(c, f) && <p className="hint">{featWorks(c, f)}</p>}
           {f.added && <AddedFeat f={f} c={c} replace={replace} onEdit={() => setAdding({ list: false, form: { feat: customOf(f), id: f.id } })} />}
         </div>
       ))}
@@ -137,6 +139,7 @@ function LockedFeatures({ c, edit, replace }: Pick<TabProps, 'c' | 'edit' | 'rep
                 )}
                 {conditional.has(f.id) && <div className="row small"><Sometimes f={f} edit={edit} /></div>}
                 {shown && f.description && <p className="rule-text">{f.description}</p>}
+                {shown && featWorks(c, f) && <p className="hint feat-works">{featWorks(c, f)}</p>}
                 {shown && f.added && <AddedFeat f={f} c={c} replace={replace} onEdit={() => setAdding({ list: false, form: { feat: customOf(f), id: f.id } })} />}
               </div>
             );

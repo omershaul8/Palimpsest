@@ -2,7 +2,7 @@ import { Icon } from '../icons';
 import { Fragment, useMemo, useState } from 'react';
 import {
   applyLevelUp, averageHp, chosenClass, classOptions, cleanLevelDraft, epicBoonDue, expertiseCount, expertiseOptions, featOptions, featTaken,
-  hpGain, invocationCount, invocationSwapOptions, lessonsPicked, lessonsSheet, lessonsTaken, spellSwapOptions, arcanumSwapOptions, cantripSwapOptions, invocationAsks, levelChoiceOptions, sheetAt, metaSwapOptions, levelInvocationOptions, masteryGain, masteryOptions, LEVEL_STEP_NAME, levelAskers, levelChanges, levelChoices, optionTaken, levelSpellGroups, levelStepIssues, levelSteps, multiclassProfs,
+  hpGain, invocationCount, invocationSwapOptions, lessonsPicked, lessonsSheet, lessonsTaken, spellSwapOptions, arcanumSwapOptions, cantripSwapOptions, initiateSwapOptions, invocationAsks, levelChoiceOptions, sheetAt, metaSwapOptions, levelInvocationOptions, masteryGain, masteryOptions, LEVEL_STEP_NAME, levelAskers, levelChanges, levelChoices, optionTaken, levelSpellGroups, levelStepIssues, levelSteps, multiclassProfs,
   multiclassSkills, newClassFeatures, newClassLevel, newLevelDraft, newSubclassFeatures, scoresAfter, spellGroupOptions, subclassChoices,
   subclassSpells, newSpeciesSpells, type LevelDraft, type LevelStep,
 } from '../../lib/levelup';
@@ -335,6 +335,12 @@ function SpellsStep({ c, d, set }: StepProps) {
             onChange={(v) => set({ ...d, arcanumSwap: v })} about={(id) => spell(id)?.desc ?? ''} hint="Whenever you gain a Warlock level you can replace one arcanum with another Warlock spell of the same level." />
         </section>
       )}
+      {initiateSwapOptions(c, d).map((x) => (
+        <section key={x.cls} className="card">
+          <Swap title={`${x.cls}: swap a spell (optional)`} from={x.from.map((s) => [s.id, named(s.name, s.level)])} to={x.to.map((id) => { const s = spell(id)!; return [id, named(s.name, s.level)]; })} value={d.initiateSwaps?.[x.cls]}
+            onChange={(v) => { const { [x.cls]: _old, ...rest } = d.initiateSwaps ?? {}; set({ ...d, initiateSwaps: v ? { ...rest, [x.cls]: v } : rest }); }} about={(id) => spell(id)?.desc ?? ''} hint="Whenever you gain a level you can replace one of the feat’s spells with another of the same level from its list." />
+        </section>
+      ))}
       {sw && (
         <section className="card">
           <Swap title="Swap a spell (optional)" from={sw.from.map((s) => [s.id, named(s.name, s.level)])} to={sw.to.map((id) => { const s = spell(id)!; return [id, named(s.name, s.level)]; })}

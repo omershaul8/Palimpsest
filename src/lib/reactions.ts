@@ -91,6 +91,7 @@ const KNOWN: Record<string, (c: Character) => Partial<Reaction> & { hint: string
   'deflect attacks': (c) => ({ hint: 'when an attack hits you: less damage', roll: { dice: `1d10${plus(abilityMod(c, 'dex') + levelOf(c, 'monk'))}`, type: 'less damage' } }),
   'deflect missiles': (c) => ({ hint: 'when a ranged weapon hits you: less damage', roll: { dice: `1d10${plus(abilityMod(c, 'dex') + levelOf(c, 'monk'))}`, type: 'less damage' } }),
   'slow fall': (c) => ({ hint: `when you fall: ${5 * levelOf(c, 'monk')} less damage`, cut: 5 * levelOf(c, 'monk') }),
+  'fighting style: protection': (c) => ({ hint: 'when a creature you can see attacks someone else within 5 ft of you: disadvantage on the attack', ...(held(c).shield ? {} : { blocked: 'needs a shield' }) }),
   'cutting words': (c) => ({ hint: 'when a creature within 60 ft attacks, checks or rolls damage: take the roll off it', roll: { dice: `1d${bardDie(levelOf(c, 'bard'))}`, type: 'off the roll' } }),
   "giant ancestry: stone's endurance": (c) => ({ hint: 'when you take damage: less damage', roll: { dice: `1d12${plus(abilityMod(c, 'con'))}`, type: 'less damage' } }),
   "stone's endurance": (c) => ({ hint: 'when you take damage: less damage', roll: { dice: `1d12${plus(abilityMod(c, 'con'))}`, type: 'less damage' } }),
@@ -167,10 +168,11 @@ export function reactionsOf(c: Character): Reaction[] {
     const strikes = !known && /\bmake (?:a|one) melee (?:weapon )?attack|\battack that creature\b/i.test(f.description);
     const cut = known ? known.cut ?? (known.roll?.type === 'less damage' ? { dice: known.roll.dice } : undefined) : cutIn(c, f.description);
     out.push({
-      id: `feature:${f.id}`, name: name.replace(/^Giant Ancestry: /, ''), hint: pay && !pay.unlimited ? `${hint} · ${left} left` : hint, text: f.description,
+      id: `feature:${f.id}`, name: name.replace(/^(Giant Ancestry|Fighting Style): /, ''), hint: pay && !pay.unlimited ? `${hint} · ${left} left` : hint, text: f.description,
       ...(strikes ? withAttack(c, melee) : { button: known?.roll ? `Roll ${known.roll.dice}` : 'Use' }),
       ...(known?.roll ? { roll: known.roll } : {}),
       ...(cut ? { cut } : {}),
+      ...(known?.blocked ? { blocked: known.blocked } : {}),
       ...(pay && !pay.unlimited ? { pay: pay.id, ...(left <= 0 ? { blocked: 'no uses left' } : {}) } : {}),
     });
   }

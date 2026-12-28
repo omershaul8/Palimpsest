@@ -1,3 +1,4 @@
+import { archery, dueling } from './featEffects';
 import { restPsi } from './psionics';
 import type { Ability, Attack, Character, Edition, Item, ItemModifier, ProfLevel } from './types';
 
@@ -104,21 +105,29 @@ export function maxHp(c: Character): number {
 
 export const abilityMod = (c: Character, a: Ability): number => modifier(abilityScore(c, a));
 
-export const saveBonus = (c: Character, a: Ability): number =>
-  abilityMod(c, a) + (c.saveProfs.includes(a) ? profBonus(c) : 0) + itemBonus(c, 'saves', `save:${a}`);
+const partsTotal = (parts: Part[]) => parts.reduce((n, p) => n + p.value, 0);
+const several = (c: Character, ...targets: string[]): Part[] => targets.flatMap((t) => itemBonusParts(c, t));
+const abilityPart = (c: Character, a: Ability): Part => ({ label: a.toUpperCase(), value: abilityMod(c, a) });
 
-/** Ability check bonus with proficiency level; Jack of All Trades adds half proficiency (rounded down) when untrained. */
-export function checkBonus(c: Character, a: Ability, prof: ProfLevel): number {
+/** What a saving throw adds up to. */
+export const saveParts = (c: Character, a: Ability): Part[] =>
+  [abilityPart(c, a), ...(c.saveProfs.includes(a) ? [{ label: 'Proficiency', value: profBonus(c) }] : []), ...several(c, 'saves', `save:${a}`)];
+export const saveBonus = (c: Character, a: Ability): number => partsTotal(saveParts(c, a));
+
+/** Ability check with its proficiency level; Jack of All Trades adds half proficiency (rounded down) when untrained. */
+export function checkParts(c: Character, a: Ability, prof: ProfLevel): Part[] {
   const pb = profBonus(c);
-  const extra = prof === 2 ? pb * 2 : prof === 1 ? pb : c.jackOfAllTrades ? Math.floor(pb / 2) : 0;
-  return abilityMod(c, a) + extra + itemBonus(c, 'checks', `check:${a}`);
+  const extra: Part[] = prof === 2 ? [{ label: 'Expertise', value: pb * 2 }] : prof === 1 ? [{ label: 'Proficiency', value: pb }] : c.jackOfAllTrades ? [{ label: 'Jack of All Trades', value: Math.floor(pb / 2) }] : [];
+  return [abilityPart(c, a), ...extra, ...several(c, 'checks', `check:${a}`)];
 }
+export const checkBonus = (c: Character, a: Ability, prof: ProfLevel): number => partsTotal(checkParts(c, a, prof));
 
-export function skillBonus(c: Character, skillId: string): number {
+export function skillParts(c: Character, skillId: string): Part[] {
   const skill = SKILLS.find((s) => s.id === skillId);
   if (!skill) throw new Error(`Unknown skill ${skillId}`);
-  return checkBonus(c, skill.ability, c.skills[skillId] ?? 0) + itemBonus(c, `skill:${skillId}`);
+  return [...checkParts(c, skill.ability, c.skills[skillId] ?? 0), ...several(c, `skill:${skillId}`)];
 }
+export const skillBonus = (c: Character, skillId: string): number => partsTotal(skillParts(c, skillId));
 
 /** Passive score: advantage that always counts (a Sentinel Shield) adds 5. */
 export function passive(c: Character, skillId: string): number {
@@ -127,7 +136,13 @@ export function passive(c: Character, skillId: string): number {
   return 10 + skillBonus(c, skillId) + (has('adv') ? 5 : 0) - (has('dis') ? 5 : 0);
 }
 
-export const initiative = (c: Character): number => checkBonus(c, 'dex', 0) + c.initiativeBonus + itemBonus(c, 'initiative');
+/** Initiative; the Alert feat (2024) keeps its share in `initiativeBonus`. */
+export function initiativeParts(c: Character): Part[] {
+  const feat = c.edition === '2024' ? c.features?.find((f) => f.name === 'Alert') : undefined;
+  const alert = feat ? feat.added?.initiative ?? (c.locked ? c.initiativeBonus : 0) : 0;
+  return [...checkParts(c, 'dex', 0), { label: 'Alert', value: alert }, { label: 'Bonus', value: c.initiativeBonus - alert }, ...several(c, 'initiative')].filter((p, i) => i === 0 || p.value);
+}
+export const initiative = (c: Character): number => partsTotal(initiativeParts(c));
 
 export function spellSaveDC(c: Character, a: Ability | '' | null = c.spellcasting.ability): number | null {
   return a ? 8 + profBonus(c) + abilityMod(c, a) + itemBonus(c, 'spell-dc') : null;
@@ -142,24 +157,36 @@ function attackWeapon(c: Character, atk: Attack): string {
   const item = atk.itemId ? c.items.find((i) => i.id === atk.itemId) : undefined;
   return weaponKey(item?.baseId ?? item?.srdId ?? atk.name);
 }
-const bonusFor = (c: Character, target: string, weapon: string) => itemBonusParts(c, target, weapon).reduce((n, p) => n + p.value, 0);
-
-export function attackToHit(c: Character, attackId: string): number {
+const attackOf = (c: Character, attackId: string): Attack => {
   const atk = c.attacks.find((x) => x.id === attackId);
   if (!atk) throw new Error(`Unknown attack ${attackId}`);
+  return atk;
+};
+const ownBonus = (atk: Attack): Part => ({ label: atk.itemId ? 'Magic weapon' : 'Bonus', value: atk.bonus });
+const real = (parts: Part[]): Part[] => parts.filter((p, i) => i === 0 || p.value);
+
+/** What an attack roll adds up to: ability, proficiency, the weapon, fighting style and items. */
+export function toHitParts(c: Character, attackId: string): Part[] {
+  const atk = attackOf(c, attackId);
   const weapon = attackWeapon(c, atk);
   // Bracers of Archery also make you proficient with the bows they help.
   const proficient = atk.proficient || activeItems(c).some((i) => i.modifiers!.some((m) => m.weapons?.some((w) => weaponKey(w) === weapon)));
-  return abilityMod(c, atk.ability) + (proficient ? profBonus(c) : 0) + atk.bonus + bonusFor(c, 'attack', weapon);
+  return real([abilityPart(c, atk.ability), { label: 'Proficiency', value: proficient ? profBonus(c) : 0 }, ownBonus(atk), { label: 'Archery', value: archery(c, atk) }, ...itemBonusParts(c, 'attack', weapon)]);
 }
+export const attackToHit = (c: Character, attackId: string): number => partsTotal(toHitParts(c, attackId));
 
-/** `extra`: the attack with the other hand, which leaves out the ability modifier unless it is negative. */
-export function attackDamage(c: Character, attackId: string, extra = false): string {
-  const atk = c.attacks.find((x) => x.id === attackId);
-  if (!atk) throw new Error(`Unknown attack ${attackId}`);
-  const mod = abilityMod(c, atk.ability);
-  const flat = (extra ? Math.min(0, mod) : mod) + atk.bonus + bonusFor(c, 'damage', attackWeapon(c, atk));
-  const dice = atk.damage.trim() || '0';
+/** `extra`: the attack with the other hand, which leaves out the ability modifier unless it is negative. `twoHands`: a versatile weapon held in both. */
+export interface Swing { extra?: boolean; twoHands?: boolean }
+/** What is added to an attack's damage dice. */
+export function damageParts(c: Character, attackId: string, { extra, twoHands }: Swing = {}): Part[] {
+  const atk = attackOf(c, attackId);
+  const own = abilityPart(c, atk.ability);
+  return real([extra ? { ...own, value: Math.min(0, own.value) } : own, ownBonus(atk), { label: 'Dueling', value: dueling(c, atk, twoHands) }, ...itemBonusParts(c, 'damage', attackWeapon(c, atk))]);
+}
+export function attackDamage(c: Character, attackId: string, swing: Swing = {}): string {
+  const atk = attackOf(c, attackId);
+  const flat = partsTotal(damageParts(c, attackId, swing));
+  const dice = (swing.twoHands && c.items.find((i) => i.id === atk.itemId)?.weapon?.versatile) || atk.damage.trim() || '0';
   return flat === 0 ? dice : `${dice}${flat > 0 ? '+' : ''}${flat}`;
 }
 
@@ -261,8 +288,6 @@ export function longRest(c: Character): Character {
 
 export const classSummary = (c: Character): string =>
   c.classes.filter((k) => k.name.trim()).map((k) => `${k.name} ${k.level}`).join(' / ') || `Level ${totalLevel(c)}`;
-
-const partsTotal = (parts: Part[]) => parts.reduce((n, p) => n + p.value, 0);
 
 /**
  * AC and what adds up to it. Created characters: equipped armor (or the best unarmored rule) plus an equipped shield.

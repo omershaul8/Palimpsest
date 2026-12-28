@@ -65,6 +65,7 @@ export function defenseList(c: Character): DefenseEntry[] {
       add('immune', 'Charmed', from(f), 'only while raging');
       add('immune', 'Frightened', from(f), 'only while raging');
     } else if (n === 'Purity of Body') { add('immune', 'poison', from(f)); add('immune', 'Poisoned', from(f)); add('immune', 'Disease', from(f)); }
+    else if (n === 'Boon of the Night Spirit' && is2024) add('resist', 'all but psychic and radiant', from(f), 'only in dim light or darkness');
     else if (n === 'Divine Health') add('immune', 'Disease', from(f));
     else if (n === "Nature's Ward") {
       if (is2024) add('immune', 'Poisoned', from(f));
