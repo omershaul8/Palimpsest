@@ -35,7 +35,7 @@ function feats(srd: Srd): BookFeat[] {
 
 const tagOf = (f: Feature) => (f.source === ADDED ? `${f.name} (added)` : `${f.name} (${f.source})`);
 /** The tags a feat's picks may carry on the sheet. */
-const tagsOf = (f: Feature) => [tagOf(f), `${f.name} (feat)`, `${f.name} (origin feat)`, `${f.name} (Lessons of the First Ones)`, ...(f.name.startsWith(STYLE) ? [f.name.slice(STYLE.length)] : [])];
+export const tagsOf = (f: Feature) => [tagOf(f), `${f.name} (feat)`, `${f.name} (origin feat)`, `${f.name} (Lessons of the First Ones)`, ...(f.name.startsWith(STYLE) ? [f.name.slice(STYLE.length)] : [])];
 
 /** Bring feats in line with the books that are switched on now. Returns the same sheet when nothing changes. */
 export function refreshBookFeats(c: Character): Character {

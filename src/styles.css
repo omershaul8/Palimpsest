@@ -1396,9 +1396,6 @@ button.both-hands { font: inherit; color: var(--accent-line); min-height: 0; --t
 p.pad-react { margin: 2px 0 8px; text-align: center; }
 
 /* Feats added by hand */
-.feat-buttons { gap: 6px; }
-.feat-buttons .add { white-space: nowrap; }
-.card-head:has(.feat-buttons) { flex-wrap: wrap; }
 .feat-page .feat-kind { margin: 0; font-size: 14px; }
 .feat-page .feat-lacks { margin: 0; }
 .feat-page .item-add .hint { margin: 0; }
@@ -1641,3 +1638,13 @@ button.act-remove { color: var(--muted); }
 .train-list { margin-top: 10px; max-height: 44vh; overflow-y: auto; align-content: flex-start; }
 .scrim .train-list { touch-action: pan-y; }
 .ed-end { display: block; margin: 14px 0 0; }
+/* Feats inside Features and traits: a group heading with the add button on its line. */
+.feat-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.feat-head h4 { margin: 0; font: inherit; letter-spacing: inherit; }
+:root:not([data-look='pages']) .feat-head h4 { font-weight: 700; }
+.feat-head .act { margin: -4px -4px -4px 0; }
+.feat-rest { margin-top: 14px; }
+.feat-from { font-size: 13px; color: var(--muted); }
+.feat-line { margin: 0; font-size: 14px; line-height: 1.4; }
+:root[data-look='pages'] .feat-from { font: italic 400 15px var(--text); }
+:root[data-look='pages'] .feat-line { font-size: 16px; line-height: 1.3; }

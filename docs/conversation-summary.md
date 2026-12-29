@@ -612,6 +612,9 @@ artifact build, Pages workflow, version = commit count).
 - v1.214: the Abilities page can be edited by hand on created characters (Omer picked A, one quill for the whole page, from mockups in project files `edit-abilities/`). `src/lib/byHand.ts` with `Character.byHand`: `scores` keeps how far a score was moved (so level ups stay),
   `gone`/`skills`/`saves` what the rules gave; added proficiencies have the source "your own change". Every change also goes to the sheet kept for Undo level up. **Code that asks what the rules already gave must use `grantedSources` (rules.ts)**, not `profSources`, or it asks again for something
   the player took off. UI `src/ui/tabs/ByHand.tsx`; a typed score only counts once the field is left. Blank sheets are edited as before. Also: a feat's scores that are already at their maximum are shown crossed out with the reason (`raiseFull`, `fullNote` in featPicks.ts; Omer missed DEX on Elven Accuracy), also in the creator and Level up.
+- v1.215: feats are a group of their own at the top of Features and traits, with the add button on its heading (Omer picked B, "but put it inside features and traits", from mockups in project files `feats-section/`). `src/lib/featLine.ts`: `isFeat` goes by the source ("… (feat)", "(origin feat)",
+  "(epic boon)", Lessons, added), `featFrom` says where it came from, `featLine` what it does: scores raised, picks (Magic Initiate, Skilled), own words for the free rules' feats, and for books `benefits` (first sentences that fit, then "Also <names>"; checked on 332 feats of Omer's books). Fighting styles from a class stay
+  with the class. On blank sheets only feats added from the list are in the group.
 
 ## Backlog / ideas raised
 
