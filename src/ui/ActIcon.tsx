@@ -1,5 +1,5 @@
 /** Pen drawings on a 48 × 48 sheet (Omer's pick, project files action-icons/round2/): a wash, the lines, and the finer lines. */
-const DRAWN = {
+export const DRAWN = {
   add: {
     wash: 'M24 5c11 0 19 8 19 19s-8 19-19 19S5 35 5 24 13 5 24 5z',
     ink: 'M25 4.300C13.500 3.800 4.600 12.500 4.500 23.800 4.400 35.500 13 43.600 24 43.700c11.500 0 19.700-8.600 19.600-19.800C43.500 13 35.500 5 23 4.600M24.200 14.500c-.3 6.500-.2 12.800.1 19.200M14.500 24.200c6.500.3 12.800.2 19.200-.2',

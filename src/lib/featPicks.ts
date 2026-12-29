@@ -45,6 +45,19 @@ export const spellCount = (c: Character, p: SpellPick): number => (p.perProf ? M
 /** Scores that can still go up. Without a sheet (the creator, before scores are set) all of them. */
 export const raiseOptions = (f: FeatRaise, scores?: Record<Ability, number>): Ability[] =>
   (f.increase ?? []).filter((a) => !scores || scores[a] < (f.maxScore ?? 20));
+/** Scores the feat names that are at its maximum already, and why they can't be picked. */
+export const raiseFull = (f: FeatRaise, scores?: Record<Ability, number>): Ability[] => (f.increase ?? []).filter((a) => !raiseOptions(f, scores).includes(a));
+export function fullNote(f: FeatRaise, scores: Record<Ability, number>): string {
+  const full = inOrder(raiseFull(f, scores));
+  const max = f.maxScore ?? 20;
+  if (!full.length) return '';
+  const over = full.some((a) => scores[a] > max);
+  const names = full.map((a) => a.toUpperCase() + (over ? ` (${scores[a]})` : ''));
+  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
+  return over ? `${list} can’t go up: this feat stops at ${max}.` : `${list} ${names.length > 1 ? 'are' : 'is'} already ${max}, the highest this feat allows.`;
+}
+/** In the sheet's order, STR to CHA. */
+export const inOrder = (list: Ability[]): Ability[] => ABILITIES.map((a) => a.id).filter((a) => list.includes(a));
 export const raiseCount = (f: FeatRaise, scores?: Record<Ability, number>): number => Math.min(f.raiseCount ?? 1, raiseOptions(f, scores).length);
 /** The scores a feat raises: all of them when there is nothing to choose. */
 export function raised(f: FeatRaise, a: FeatAnswers | null | undefined, scores?: Record<Ability, number>): Ability[] {

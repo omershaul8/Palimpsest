@@ -6,7 +6,7 @@ import { applyAnswers, castAbility, fitsPick, hasPicks, openPicks, spellCount, t
 import { otherProfsText } from './creation';
 import { setFeatureLimits } from './featureUses';
 import { modText, onHitText, onlyText } from './items';
-import { totalLevel } from './rules';
+import { totalLevel, grantedSources } from './rules';
 import { guestRules, idRules, spellIs } from './editions';
 import { SRD, type FeatureFx, type Srd } from './srd';
 import type { Ability, Character, Feature } from './types';
@@ -87,7 +87,7 @@ export function missedFeats(c: Character): MissedFeat[] {
     const fixed = new Set([...(g?.skills ?? []).flatMap((s) => [`skill:${s}`, `expertise:${s}`]), ...(g?.experts ?? []).map((s) => `expertise:${s}`), ...(g?.saves ?? []).map((s) => `save:${s}`),
       ...(['armor', 'weapons', 'tools', 'languages'] as const).flatMap((k) => (g?.[k] ?? []).map((x) => `${k.replace(/s$/, '')}:${x}`)), ...(e.fx?.saveRaised ? Object.keys(f.raised ?? {}).map((a) => `save:${a}`) : [])]);
     const answered = c.features.some((x) => x.from === f.id && !x.spellId) || c.spells.some((s) => s.source === f.name && !e.fx?.spells?.some((x) => spellIs(s, x.id)))
-      || Object.entries(c.profSources ?? {}).some(([key, from]) => !fixed.has(key) && from.some((x) => tags.includes(x)));
+      || Object.entries(grantedSources(c)).some(([key, from]) => !fixed.has(key) && from.some((x) => tags.includes(x)));
     return answered ? [] : [{ feature: f, ask: { ...e.ask, name: f.name, increase: undefined } }];
   });
 }

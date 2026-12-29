@@ -14,7 +14,7 @@ import { costText, knownMetamagic, metamagicGain, metamagicList } from './metama
 import { syncFeatUses } from './featEffects';
 import { addOriginFeat, cleanFeatPick, featPickIssues, lessonAsk, LESSONS, pickedFeat, removeOriginFeat, syncAlert, type FeatPick } from './originFeat';
 import { applyAnswers, askedSkills, askedSpells, askedTraining, askIssues, castAbility, choiceOptions, cleanAnswers, grantChoice, noAnswers, optionAsk, pickedOptionFx, raiseIssues, raiseScores, type Asking, type FeatAnswers, type Taken } from './featPicks';
-import { ABILITIES, modifier, SKILLS, totalLevel, weaponKey } from './rules';
+import { ABILITIES, modifier, SKILLS, totalLevel, weaponKey, grantedSources } from './rules';
 import { addSpeciesSpells, speciesSpellsGained } from './speciesSpells';
 import { checkNeeds, facts, featLacks } from './prereq';
 import { idRules, listRules, spellIds, spellIs } from './editions';
@@ -1033,7 +1033,7 @@ export function missedChoices(c: Character): MissedChoice[] {
   for (const m of all) {
     const { choice: ch } = m;
     const have = ch.kind === 'option' ? c.features.filter((f) => !f.added && f.name.startsWith(`${ch.label}: `)).length
-      : Object.entries(c.profSources ?? {}).filter(([key, src]) => key.startsWith(`${ch.kind}:`) && src.includes(ch.label)).length;
+      : Object.entries(grantedSources(c)).filter(([key, src]) => key.startsWith(`${ch.kind}:`) && src.includes(ch.label)).length;
     const planned = out.filter((x) => x.choice.label === ch.label).reduce((s, x) => s + x.count, 0);
     const count = Math.min(ch.count, expected.get(ch.label)! - have - planned, choiceOptions(c, ch).length);
     if (count > 0) out.push({ ...m, count });
@@ -1054,7 +1054,7 @@ export function missedExpertise(c: Character): { cls: SrdClass; count: number; o
   if (!k) return null;
   const cls = classOfEntry(c, k)!;
   const due = cls.levels.slice(0, k.level).reduce((n, l) => n + l.expertise, 0);
-  const have = Object.entries(c.profSources ?? {}).filter(([key, src]) => key.startsWith('expertise:') && src.includes(`${cls.name} Expertise`)).length;
+  const have = Object.entries(grantedSources(c)).filter(([key, src]) => key.startsWith('expertise:') && src.includes(`${cls.name} Expertise`)).length;
   const options = SKILLS.map((s) => s.id).filter((s) => c.skills[s] === 1);
   const count = Math.min(due - have, options.length);
   return count > 0 ? { cls, count, options } : null;

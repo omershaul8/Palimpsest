@@ -68,6 +68,9 @@ export function ChipPick(props: {
   onChange: (next: string[]) => void;
   name?: (o: string) => string;
   hint?: string;
+  /** Options that can't be picked now: they stay in the list, crossed out, and `note` under it says why. */
+  out?: string[];
+  note?: string;
   detail?: (o: string) => React.ReactNode;
   /** The Library book an option comes from; options then stand under their book's name. */
   book?: (o: string) => string | undefined;
@@ -75,7 +78,9 @@ export function ChipPick(props: {
   heading?: (o: string) => string;
 }) {
   const { count, options, selected, onChange } = props;
-  const valid = selected.filter((s) => options.includes(s));
+  const out = props.out ?? [];
+  const room = Math.min(count, options.length - out.length);
+  const valid = selected.filter((s) => options.includes(s) && !out.includes(s));
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (o: string) => {
     if (valid.includes(o)) onChange(valid.filter((x) => x !== o));
@@ -89,7 +94,7 @@ export function ChipPick(props: {
     <div className="pick">
       <div className="pick-head">
         <b>{props.label}</b>
-        <span className={valid.length === Math.min(count, options.length) ? 'count done' : 'count'}>{valid.length} / {Math.min(count, options.length)}</span>
+        <span className={valid.length === room ? 'count done' : 'count'}>{valid.length} / {room}</span>
       </div>
       {props.hint && <p className="hint">{props.hint}</p>}
       {(props.heading ? headed(props.heading) : byBook(options, (o) => props.book?.(o))).map((g, _i, all) => (
@@ -97,6 +102,7 @@ export function ChipPick(props: {
         {all.length > 1 && <h4 className="chips-book">{g.name}</h4>}
         {g.items.map((o) => {
           const on = valid.includes(o);
+          if (out.includes(o)) return <span key={o} className="chip-wrap"><button type="button" className="chip out" disabled>{props.name ? props.name(o) : o}</button></span>;
           return (
             <span key={o} className="chip-wrap">
               <button type="button" className={on ? 'chip on' : full ? 'chip rest' : 'chip'} disabled={!on && full && count !== 1} onClick={() => toggle(o)} aria-pressed={on}>
@@ -108,6 +114,7 @@ export function ChipPick(props: {
         })}
       </div>
       ))}
+      {props.note && <p className="hint">{props.note}</p>}
       {open && props.detail && <InfoPop title={props.name ? props.name(open) : open} onClose={() => setOpen(null)}>{props.detail(open)}</InfoPop>}
     </div>
   );

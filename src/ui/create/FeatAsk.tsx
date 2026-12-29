@@ -1,4 +1,4 @@
-import { asksAbility, askedExpertise, askedOptions, askedSpellOptions, castOptions, innerAsks, innerRaises, noAnswers, openPicks, ownAsks, raiseCount, raised, raiseOptions, spellCount, type Asking, type FeatAnswers, type Taken } from '../../lib/featPicks';
+import { asksAbility, askedExpertise, askedOptions, askedSpellOptions, castOptions, fullNote, innerAsks, innerRaises, inOrder, noAnswers, openPicks, ownAsks, raiseCount, raised, raiseFull, raiseOptions, spellCount, type Asking, type FeatAnswers, type Taken } from '../../lib/featPicks';
 import { ABILITIES, SKILLS } from '../../lib/rules';
 import { LEVEL_LABEL } from '../../lib/spells';
 import { idRules, nameHere } from '../../lib/editions';
@@ -31,12 +31,13 @@ export function RaisePick(props: { c: Character; ask: Asking; answers?: FeatAnsw
 }
 function Scores({ ask, answers, scores, onChange }: { ask: Asking; answers?: FeatAnswers | null; scores?: Record<Ability, number>; onChange: (a: FeatAnswers) => void }) {
   const options = raiseOptions(ask, scores);
-  if (!options.length) return null;
+  const note = scores ? fullNote(ask, scores) : '';
+  if (!options.length) return note ? <p className="hint">{note}</p> : null;
   const count = raiseCount(ask, scores);
   const by = ask.raiseBy ?? 1;
   const name = (a: string) => (scores ? `${a.toUpperCase()} ${scores[a as Ability]}` : abilityName(a));
-  if (options.length <= count) return <p className="hint">{ask.name} raises {options.map(abilityName).join(', ')} by {by}.</p>;
-  return <ChipPick label={count > 1 ? `Raise ${count} scores by ${by}` : `Raise by ${by}`} count={count} options={options} name={name} selected={raised(ask, answers, scores)} onChange={(v) => onChange({ ...(answers ?? noAnswers()), raise: v as Ability[] })} />;
+  if (options.length <= count) return <p className="hint">{ask.name} raises {options.map(abilityName).join(', ')} by {by}.{note && ` ${note}`}</p>;
+  return <ChipPick label={count > 1 ? `Raise ${count} scores by ${by}` : `Raise by ${by}`} count={count} options={inOrder(ask.increase ?? [])} out={raiseFull(ask, scores)} note={note} name={name} selected={raised(ask, answers, scores)} onChange={(v) => onChange({ ...(answers ?? noAnswers()), raise: v as Ability[] })} />;
 }
 
 /** Everything else a feat or species trait from a book asks for: skills, languages, options, Expertise and spells. */

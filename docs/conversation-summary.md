@@ -609,6 +609,9 @@ artifact build, Pages workflow, version = commit count).
   Sentences put together from parts were the worst ("Choose 1 choose one kind of gaming set"): `chooseText` and `equipText` in creation.ts, `fromWords` in Abilities.tsx. Say "page", not "tab", for the sheet's pages. Curly apostrophes in the app's own texts.
 - v1.213: New turn is drawn like the four marks (Omer picked G, the long ink ring, with the hourglass, from mockups in project files `new-turn/`): `NewTurn` in `tabs/TurnMarks.tsx`, `long` under the marks and `side` on the line by the attacks. Ink turns red (gold in Midnight) once the action or bonus action is used;
   a tap turns the hourglass over. New turn on the roll card, the HP pad, Spells and in the small bubbles stays an ordinary word button.
+- v1.214: the Abilities page can be edited by hand on created characters (Omer picked A, one quill for the whole page, from mockups in project files `edit-abilities/`). `src/lib/byHand.ts` with `Character.byHand`: `scores` keeps how far a score was moved (so level ups stay),
+  `gone`/`skills`/`saves` what the rules gave; added proficiencies have the source "your own change". Every change also goes to the sheet kept for Undo level up. **Code that asks what the rules already gave must use `grantedSources` (rules.ts)**, not `profSources`, or it asks again for something
+  the player took off. UI `src/ui/tabs/ByHand.tsx`; a typed score only counts once the field is left. Blank sheets are edited as before. Also: a feat's scores that are already at their maximum are shown crossed out with the reason (`raiseFull`, `fullNote` in featPicks.ts; Omer missed DEX on Elven Accuracy), also in the creator and Level up.
 
 ## Backlog / ideas raised
 

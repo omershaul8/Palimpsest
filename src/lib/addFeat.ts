@@ -59,14 +59,14 @@ export const newPicked = (): Picked => ({ answers: noAnswers(), initiate: newFea
 export const addIssues = (c: Character, f: SrdLevelFeat, p: Picked): string[] =>
   (isInitiate(c, f) ? initiateIssues(c, p.initiate) : [...raiseIssues(c, featAsk(f), p.answers, c.abilities), ...askIssues(c, featAsk(f), p.answers, undefined, c.abilities)]);
 
-/** The same change on the sheet kept for undoing the last level up, so undoing neither loses the feat nor brings it back. */
-const both = (c: Character, change: (x: Character) => Character): Character => {
+/** The same change on the sheet kept for undoing the last level up, so undoing neither loses the change nor brings it back. */
+export const both = (c: Character, change: (x: Character) => Character): Character => {
   const n = change(c);
   return n.levelUndo ? { ...n, levelUndo: { ...n.levelUndo, before: change(n.levelUndo.before) } } : n;
 };
 
 /** Hit points, uses, attacks and proficiency text after a feat came or went. `was` is the sheet before. */
-function settle(n: Character, was: Character): Character {
+export function settle(n: Character, was: Character): Character {
   if (!n.locked) return { ...n, features: n.features.map((f) => { const max = f.added && f.uses ? usesNow(n, f, f.uses) : 0; return typeof max === 'number' && max ? { ...f, usesMax: max, usesUsed: Math.min(f.usesUsed, max) } : f; }) };
   n.otherProfs = otherProfsText(n.profSources ?? {});
   const hp = (featureHp(n) - featureHp(was) + modifier(n.abilities.con) - modifier(was.abilities.con)) * totalLevel(n);
@@ -145,6 +145,11 @@ export function removeFeat(c: Character, id: string): Character {
       if (!from.includes(tag)) continue;
       const rest = from.filter((s) => s !== tag);
       if (rest.length) sources[key] = rest; else delete sources[key];
+    }
+    // Also from what the player took off by hand, so putting that back doesn't bring the feat's part along.
+    for (const [key, from] of Object.entries(n.byHand?.gone ?? {})) {
+      const rest = from.filter((s) => s !== tag);
+      if (rest.length) n.byHand!.gone![key] = rest; else delete n.byHand!.gone![key];
     }
     for (const [s, before] of Object.entries(added.skills ?? {})) {
       const now = Math.max(before, sources[`expertise:${s}`] ? 2 : sources[`skill:${s}`] ? 1 : 0) as ProfLevel;

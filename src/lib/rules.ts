@@ -64,6 +64,13 @@ export const modifierSources = (c: Character): { name: string; modifiers?: ItemM
   [...activeItems(c), ...(c.features ?? []).filter((f) => f.modifiers?.length && (!f.when || f.on))];
 
 /** Keep current HP within the highest HP after an item that raised it comes off. */
+/** Where every proficiency came from, also those the player took off by hand: what the rules already gave. */
+export function grantedSources(c: Pick<Character, 'profSources' | 'byHand'>): Record<string, string[]> {
+  const out = { ...c.profSources };
+  for (const [key, from] of Object.entries(c.byHand?.gone ?? {})) out[key] = [...from, ...(out[key] ?? [])];
+  return out;
+}
+
 export const fitHp = (c: Character): Character => (c.hp.current > maxHp(c) ? { ...c, hp: { ...c.hp, current: maxHp(c) } } : c);
 
 /** Conditions the sheet can check for a bonus (`ItemModifier.if`). */

@@ -4,7 +4,7 @@ import { featGives, missedFeats, pickMissedFeat, refreshBookFeats } from './book
 import { readBookFile, type Raw } from './bookFile';
 import { newCharacter } from './character';
 import { otherProfsText } from './creation';
-import { noAnswers, openPicks } from './featPicks';
+import { fullNote, noAnswers, openPicks, raiseFull } from './featPicks';
 import { extraAttack } from './hands';
 import { addSrdItem } from './items';
 import { applyBooks, mergeBooks } from './library';
@@ -202,5 +202,18 @@ describe('a better version of a book', () => {
     const n = given(hero());
     load({ text: 'Another book’s gift.', gives: { hpPerLevel: 2 } });
     expect(refreshBookFeats(n)).toBe(n);
+  });
+});
+
+describe('scores a feat can no longer raise', () => {
+  const at = (n: Partial<Record<'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha', number>>) => ({ str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, ...n });
+  const f = { increase: ['cha', 'dex', 'int'] as const, maxScore: 20 };
+  const feat = { ...f, increase: [...f.increase] };
+  it('says which ones and why, in the order of the sheet', () => {
+    expect(fullNote(feat, at({}))).toBe('');
+    expect(raiseFull(feat, at({ dex: 20, str: 20 }))).toEqual(['dex']);
+    expect(fullNote(feat, at({ dex: 20 }))).toBe('DEX is already 20, the highest this feat allows.');
+    expect(fullNote(feat, at({ dex: 20, cha: 20 }))).toBe('DEX and CHA are already 20, the highest this feat allows.');
+    expect(fullNote(feat, at({ dex: 22 }))).toBe('DEX (22) can’t go up: this feat stops at 20.');
   });
 });

@@ -443,6 +443,11 @@ export interface Character {
    * "weapon:Martial Weapons", "tool:Thieves' Tools", "language:Elvish".
    */
   profSources?: Record<string, string[]>;
+  /**
+   * What the player changed on the Abilities page of a created character (byHand.ts). `scores`: how far each score was moved.
+   * `gone`: proficiencies taken off, with the sources that gave them. `skills` and `saves`: the changed ones, with what they were when no source says so.
+   */
+  byHand?: { scores?: Partial<Record<Ability, number>>; gone?: Record<string, string[]>; skills?: Record<string, ProfLevel>; saves?: Partial<Record<Ability, boolean>> };
   /** Rules ids of the species and lineage (created characters since v1.104). */
   speciesId?: string;
   subraceId?: string;

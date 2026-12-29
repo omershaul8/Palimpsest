@@ -3,6 +3,7 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.214', lines: ['Edit the Abilities page by hand: tap the quill next to Ability scores, then change any score, saving throw, skill or other proficiency. Everything you change can be put back.', 'When a feat raises a score that’s already as high as it can go, the score is crossed out and the reason is under it.'] },
   { version: '1.213', lines: ['New turn on the Combat page is drawn like Action, Bonus, Reaction and Movement. Its hourglass runs out once you’ve used your action or bonus action, and turns over when you tap it.'] },
   { version: '1.212', lines: ['Some hints and messages are worded more clearly, mostly in the character creator.'] },
   { version: '1.210', lines: ['The curled corner of a window scrolls away with the rest of the page.'] },

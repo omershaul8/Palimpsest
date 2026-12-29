@@ -7,8 +7,11 @@ import type { TabProps } from '../types';
 import { Popover, usePopover } from '../Popover';
 import { RollButton, useDice } from '../dice/Dice';
 import type { Character } from '../../lib/types';
-
-const KINDS = [['armor', 'Armor'], ['weapon', 'Weapons'], ['tool', 'Tools'], ['language', 'Languages']] as const;
+import { changedCount, putAllBack } from '../../lib/byHand';
+import { ActButton } from '../ActIcon';
+import { useBack } from '../back';
+import { ByHandMark, EditSaves, EditScores, EditSkills, EditTraining, KINDS } from './ByHand';
+import { useState } from 'react';
 
 /** Armor, weapon, tool and language proficiencies as chips; tap one to see where it came from. */
 function OtherProfs(props: { sources: Record<string, string[]>; open: (k: string, e: React.MouseEvent<HTMLElement>) => void; openKey: string | null }) {
@@ -38,7 +41,8 @@ function SourceText({ c, k }: { c: Character; k: string }) {
   const name = k.slice(k.indexOf(':') + 1);
   const from = src[k] ?? [];
   const expertise = src[`expertise:${name}`] ?? [];
-  if (!from.length) return <p>Not proficient.</p>;
+  const gone = c.byHand?.gone?.[k];
+  if (!from.length) return <p>Not proficient.{gone && ` You took off what came from ${fromWords(gone)}.`}</p>;
   return (
     <>
       <p><b>Proficient</b> from {fromWords(from)}.</p>
@@ -53,15 +57,22 @@ const fromWords = (src: string[]) => src.map((s) => s.replace(/^Chosen\b/, 'your
 const PROF_MARK = ['○', '●', '◉'];
 const PROF_NAME = ['Not proficient', 'Proficient', 'Expertise'];
 
-export function AbilitiesTab({ c, edit }: TabProps) {
+export function AbilitiesTab({ c, edit, replace }: TabProps) {
   const locked = !!c.locked;
   const pop = usePopover<string>();
   const { roll } = useDice();
+  // The quill opens the whole page for changes until Done, Back or another page.
+  const [byHand, setByHand] = useState(false);
+  useBack(() => setByHand(false), byHand);
+  const changed = locked ? changedCount(c) : 0;
   return (
     <>
 
-      <Section title="Ability scores">
-        <div className="abilities">
+      <Section title="Ability scores" actions={!locked ? undefined : byHand
+        ? <button type="button" className="primary ed-done" onClick={() => setByHand(false)}>Done</button>
+        : <ActButton act="edit" label="Edit the abilities page" onClick={() => { pop.close(); setByHand(true); }} />}>
+        {byHand && <p className="hint ed-hint">Tap a number to type it, or a circle to change it. <ByHandMark /> marks what you changed.{changed > 0 && <> <button type="button" className="link" onClick={() => replace(putAllBack(c))}>Put everything back</button></>}</p>}
+        {byHand ? <EditScores c={c} replace={replace} /> : <div className="abilities">
           {ABILITIES.map((a) => (
             <div key={a.id} className="ability" data-ab={a.id}>
               <RollButton className="ab-roll" label={`${a.name} check`} onTap={() => roll({ kind: 'check', label: `${a.name} check`, bonus: checkBonus(c, a.id, 0), ability: a.id })}>
@@ -73,11 +84,11 @@ export function AbilitiesTab({ c, edit }: TabProps) {
                 : <NumInput value={c.abilities[a.id]} min={1} max={30} width={44} label={a.name} onChange={(v) => edit((d) => { d.abilities[a.id] = v; })} />}
             </div>
           ))}
-        </div>
+        </div>}
       </Section>
 
       <Section title="Saving throws">
-        <ul className="checks">
+        {byHand ? <EditSaves c={c} replace={replace} /> : <ul className="checks">
           {ABILITIES.map((a) => {
             const prof = c.saveProfs.includes(a.id);
             return (
@@ -101,12 +112,13 @@ export function AbilitiesTab({ c, edit }: TabProps) {
               </li>
             );
           })}
-        </ul>
+        </ul>}
       </Section>
 
       <Section title="Skills" actions={locked ? undefined : <Check label="Jack of All Trades" checked={c.jackOfAllTrades} onChange={(v) => edit((d) => { d.jackOfAllTrades = v; })} />}>
         {!locked && <p className="hint">Tap the circle: proficient, then expertise, then off.</p>}
-        <ul className="checks skills">
+        {byHand && <p className="hint">Tap a skill: proficient, then expertise, then off.</p>}
+        {byHand ? <EditSkills c={c} replace={replace} /> : <ul className="checks skills">
           {SKILLS.map((s) => {
             const p = (c.skills[s.id] ?? 0) as ProfLevel;
             return (
@@ -127,16 +139,17 @@ export function AbilitiesTab({ c, edit }: TabProps) {
               </li>
             );
           })}
-        </ul>
+        </ul>}
         <div className="passives">
           Passive Perception&nbsp;<b>{passive(c, 'perception')}</b> · Investigation&nbsp;<b>{passive(c, 'investigation')}</b> · Insight&nbsp;<b>{passive(c, 'insight')}</b>{sensesAndSpeeds(c).map((x) => <span key={x.name}> · {x.name.replace(' ', '\u00a0')}&nbsp;<b>{x.feet}&nbsp;ft</b></span>)}
         </div>
       </Section>
 
       <Section title="Other proficiencies">
-        {locked && c.profSources
+        {byHand ? <EditTraining c={c} replace={replace} /> : locked && c.profSources
           ? <OtherProfs sources={c.profSources} open={pop.open} openKey={pop.key} />
           : locked ? <p className="pre">{c.otherProfs}</p> : <Area label="Armor, weapons, tools, languages" value={c.otherProfs} onChange={(v) => edit((d) => { d.otherProfs = v; })} rows={3} />}
+        {byHand && <button type="button" className="primary ed-end" onClick={() => setByHand(false)}>Done</button>}
       </Section>
       {pop.key && pop.anchor && (
         <Popover anchor={pop.anchor} onClose={pop.close}>
