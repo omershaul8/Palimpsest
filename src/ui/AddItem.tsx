@@ -11,6 +11,7 @@ import { ItemFacts } from './ItemCard';
 import { BookWords, SourceFilter } from './library/BookTag';
 import { scrimClose } from './outside';
 import { useBack } from './back';
+import { Curl } from './Curl';
 
 const FILTERS: { key: CatalogGroup | 'all'; label: string }[] = [
   { key: 'all', label: 'All' }, { key: 'weapon', label: 'Weapons' }, { key: 'armor', label: 'Armor' }, { key: 'gear', label: 'Gear' },
@@ -67,8 +68,9 @@ export function AddItemSheet(props: { c: Character; onPick: (srdId: string, pick
   return (<>
     <div className="scrim" {...scrimClose(onClose)}>
       <div className="pad add-sheet" role="dialog" aria-modal="true" aria-label="Add item">
+        <Curl onClose={onClose} />
         <div className="grab" />
-        <div className="row"><h3 className="grow sheet-title">Add item</h3><button type="button" className="mini" onClick={onClose} aria-label="Close">×</button></div>
+        <div className="row curl-head"><h3 className="grow sheet-title">Add item</h3></div>
         <input className="search" type="search" placeholder="Search items" aria-label="Search items" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="row wrap filter-chips">
           {filters.map((f) => (
@@ -123,10 +125,10 @@ function ItemPage(props: { c: Character; id: string; pick: ItemPick; tabs: React
   return (
     <div className="overlay over-sheet" {...scrimClose(props.onClose)}>
       <div className="item-card" role="dialog" aria-modal="true" aria-label={item.name}>
-        <header className="row">
+        <Curl onClose={props.onClose} />
+        <header className="row curl-head">
           {containerInfo(c.edition, item) && <ContainerArt icon={iconOf(item)} />}
           <h3 className="grow item-title">{itemTitle(item)}</h3>
-          <button type="button" className="mini" onClick={props.onClose} aria-label="Close">×</button>
         </header>
         {props.tabs}
         <ItemFacts c={c} item={{ ...item, id: 'preview' }}>

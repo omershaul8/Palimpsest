@@ -12,6 +12,8 @@ import { scrimClose } from '../outside';
 import { CastBlock } from './Sorcery';
 import type { Replace } from '../types';
 import { useBack } from '../back';
+import { ActButton } from '../ActIcon';
+import { Curl } from '../Curl';
 
 /** Floating card with a spell's text and the player's settings for it. */
 export function SpellCard(props: {
@@ -32,10 +34,10 @@ export function SpellCard(props: {
   return (
     <div className="overlay" {...scrimClose(onClose)}>
       <div className="item-card" role="dialog" aria-modal="true" aria-label={s.name}>
-        <header className="row">
+        <Curl onClose={onClose} />
+        <header className="row curl-head">
           <h3 className="grow item-title">{s.name}</h3>
           <EdTag edition={s.edition} />
-          <button type="button" className="mini" onClick={onClose} aria-label="Close">×</button>
         </header>
         <SpellFacts c={c} spell={s} />
         <div className="row wrap item-controls">
@@ -50,11 +52,11 @@ export function SpellCard(props: {
           <textarea rows={2} value={s.notes ?? ''} onChange={(e) => onChange((x) => { x.notes = e.target.value; })} />
         </label>
         <div className="row">
-          {!s.srdId && <button type="button" className="ghost accent" onClick={props.onEdit}>Edit spell</button>}
-          <span className="grow" />
+          {!confirmDelete && !s.srdId && <ActButton act="edit" label="Edit spell" onClick={props.onEdit} />}
+          {!confirmDelete && <span className="grow" />}
           {confirmDelete
-            ? <><span className="small">Remove {s.name}?</span><button type="button" className="danger" onClick={props.onDelete}>Remove</button><button type="button" className="ghost" onClick={() => setConfirmDelete(false)}>Keep</button></>
-            : <button type="button" className="ghost" onClick={() => setConfirmDelete(true)}>Remove spell</button>}
+            ? <><span className="small grow">Remove {s.name}?</span><button type="button" className="danger" onClick={props.onDelete}>Remove</button><button type="button" className="ghost" onClick={() => setConfirmDelete(false)}>Keep</button></>
+            : <ActButton act="remove" label="Remove spell" onClick={() => setConfirmDelete(true)} />}
         </div>
       </div>
     </div>
@@ -77,7 +79,7 @@ export function SpellFacts({ c, spell: s }: { c: Character; spell: Spell }) {
       </dl>
       {s.description && <p className="rule-text">{s.description}</p>}
       {s.higher && <p className="rule-text"><b>{s.level === 0 ? 'Cantrip upgrade.' : (s.edition ?? c.edition) === '2024' ? 'Using a higher-level spell slot.' : 'At higher levels.'}</b> {s.higher}</p>}
-      {!s.description && !s.srdId && <p className="hint">No description yet. Tap Edit spell to add one.</p>}
+      {!s.description && !s.srdId && <p className="hint">No description yet. Tap the quill to add one.</p>}
       {rules?.book && <p className="hint">From {bookLine(rules)}</p>}
     </>
   );

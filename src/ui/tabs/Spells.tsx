@@ -4,6 +4,7 @@ import { addSpell, shortTime, srdSpell } from '../../lib/spells';
 import { knownLand, landOptions, setLand } from '../../lib/levelup';
 import { everyVersion, otherVersion, switchVersion } from '../../lib/editions';
 import { EdTag } from '../Editions';
+import { ActButton } from '../ActIcon';
 import { AddSpellSheet } from '../spells/AddSpell';
 import { SpellCard } from '../spells/SpellCard';
 import { SpellForm } from '../spells/SpellForm';
@@ -169,7 +170,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
         </Section>
       )}
 
-      <Section title="Spells" actions={<button type="button" className="add" onClick={() => setAdding(true)}>+ Spell</button>}>
+      <Section title="Spells" actions={<ActButton act="add" label="Add a spell" onClick={() => setAdding(true)} />}>
         {c.spells.length === 0 && <p className="hint">No spells yet.</p>}
         {levels.map((lvl) => (
           <div key={lvl}>

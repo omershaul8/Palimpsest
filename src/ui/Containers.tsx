@@ -12,6 +12,7 @@ import { ContainerArt } from './ContainerArt';
 import { ItemArt } from './ItemArt';
 import { Popover } from './Popover';
 import { usePress } from './dice/Dice';
+import { Curl } from './Curl';
 
 /** The container's drawing, filled as far as it is full. */
 function BoxArt({ c, box }: { c: Character; box: Item }) {
@@ -245,9 +246,9 @@ export function PutIn({ c, box, onDone, onClose }: { c: Character; box: Item; on
   return (
     <div className="overlay over-sheet" {...scrimClose(onClose)}>
       <div className="item-card put-in" role="dialog" aria-modal="true" aria-label={`Put things in ${box.name}`}>
-        <header className="row">
+        <Curl onClose={onClose} />
+        <header className="row curl-head">
           <h3 className="grow item-title">Into the {itemTitle(box)}</h3>
-          <button type="button" className="mini" onClick={onClose} aria-label="Close">×</button>
         </header>
         <div className="put-list">
           {list.length === 0 && <p className="hint">There is nothing else in your bag.</p>}

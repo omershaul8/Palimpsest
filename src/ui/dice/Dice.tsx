@@ -17,6 +17,7 @@ import { sneakFor, sneakLeft, strikeMax, strikesOf, toggleStrike, type Strike } 
 import type { Edit } from '../types';
 import { useBack } from '../back';
 import { useEscape } from '../outside';
+import { Curl } from '../Curl';
 
 // ---------- settings: simple or 3D dice ----------
 
@@ -772,8 +773,9 @@ function DiceDrawer({ c, edit, onClose }: { c: Character; edit: Edit; onClose: (
     <div className="roll-backdrop" onClick={onClose}>
       {tumbling && result && <Tumble dice={result.roll.dice} onDone={done} />}
       <div className="roll-card drawer" role="dialog" aria-label="Dice" onClick={(e) => e.stopPropagation()}>
+        <Curl onClose={onClose} />
         <div className="grab" />
-        <div className="row"><b className="roll-title grow">Dice</b><button type="button" className="ghost" aria-label="Close" onClick={onClose}>✕</button></div>
+        <div className="row curl-head"><b className="roll-title grow">Dice</b></div>
         <div className="dice-grid">
           {SIDES.map((s) => <button key={s} type="button" className={sides === s ? 'on' : ''} aria-pressed={sides === s} onClick={() => setSides(s)}>d{s}</button>)}
         </div>

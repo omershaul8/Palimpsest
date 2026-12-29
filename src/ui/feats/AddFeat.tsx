@@ -11,6 +11,7 @@ import { InitiatePick } from '../levelup/OriginFeatPick';
 import { EdTag, listNote, rowsOf, VersionTabs, versionsOf } from '../Editions';
 import { bookLine, BookWords, SourceFilter } from '../library/BookTag';
 import { scrimClose } from '../outside';
+import { Curl } from '../Curl';
 
 /** Rows drawn at once; more come while scrolling. */
 const PAGE = 60;
@@ -41,8 +42,9 @@ export function AddFeatSheet(props: { c: Character; onPick: (feat: SrdLevelFeat,
   return (<>
     <div className="scrim" {...scrimClose(onClose)}>
       <div className="pad add-sheet" role="dialog" aria-modal="true" aria-label="Add feat">
+        <Curl onClose={onClose} />
         <div className="grab" />
-        <div className="row"><h3 className="grow sheet-title">Add feat</h3><button type="button" className="mini" onClick={onClose} aria-label="Close">×</button></div>
+        <div className="row curl-head"><h3 className="grow sheet-title">Add feat</h3></div>
         <input className="search" type="search" placeholder="Search feats" aria-label="Search feats" value={q} onChange={(e) => setQ(e.target.value)} />
         {kinds.length > 1 && (
           <div className="row wrap filter-chips">
@@ -86,9 +88,9 @@ function FeatPage({ c, versions, start, onAdd, onClose }: { c: Character; versio
   return (
     <div className="overlay over-sheet" {...scrimClose(onClose)}>
       <div className="item-card feat-page" role="dialog" aria-modal="true" aria-label={feat.name}>
-        <header className="row">
+        <Curl onClose={onClose} />
+        <header className="row curl-head">
           <h3 className="grow item-title">{feat.name}</h3>
-          <button type="button" className="mini" onClick={onClose} aria-label="Close">×</button>
         </header>
         <VersionTabs own={c.edition} versions={versions} value={feat} onPick={(f) => { setFeat(f); setP(newPicked()); }} />
         <p className="muted feat-kind">{[kind, versions.length < 2 && feat.edition && `${feat.edition} rules`, needs.length > 0 && `needs ${needs.join(', ')}`, bookLine(feat)].filter(Boolean).join(' · ')}</p>

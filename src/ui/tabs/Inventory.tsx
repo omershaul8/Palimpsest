@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { newId } from '../../lib/character';
 import { everyVersion, idRules } from '../../lib/editions';
 import { EdTag } from '../Editions';
+import { ActButton } from '../ActIcon';
 import { attunedCount, carriedWeight, carryingCapacity, fitHp, maxAttuned } from '../../lib/rules';
 import { addItem, addSrdItem, canEquip, itemTitle, removeItem, syncItemAttack, toggleStudy, updateItem } from '../../lib/items';
 import { takeUp } from '../../lib/hands';
@@ -69,7 +70,7 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
       {money === 'exchange' && (
         <ExchangeSheet purse={c.coins} onClose={() => setMoney(null)} onDone={(coins) => { edit((d) => { d.coins = coins; }); setMoney(null); }} />
       )}
-      <Section title="Items" actions={<button type="button" className="add" onClick={() => setAdding(true)}>+ Item</button>}>
+      <Section title="Items" actions={<ActButton act="add" label="Add an item" onClick={() => setAdding(true)} />}>
         <div className={`att-slots${attuned > slots ? ' over' : ''}`} aria-label={`Attuned to ${attuned} of ${slots} items`}>
           <span>Bound to <b>{attuned}</b> of <b>{slots}</b> relics</span>
           <span className="att-boxes" aria-hidden>{Array.from({ length: Math.max(slots, attuned) }, (_, k) => <i key={k} className={k < attuned ? 'on' : ''}>{k < attuned ? '✦' : ''}</i>)}</span>

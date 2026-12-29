@@ -11,6 +11,8 @@ import { scrimClose } from './outside';
 import { containerInfo, holdsText } from '../lib/containers';
 import { Inside, KeepIn, PutIn } from './Containers';
 import { useBack } from './back';
+import { ActButton } from './ActIcon';
+import { Curl } from './Curl';
 
 /** Floating card with an item's rules details and the player's own settings for it. */
 export function ItemCard(props: {
@@ -50,10 +52,10 @@ export function ItemCard(props: {
   return (
     <div className="overlay" {...scrimClose(onClose)}>
       <div className="item-card" role="dialog" aria-modal="true" aria-label={item.name}>
-        <header className="row">
+        <Curl onClose={onClose} />
+        <header className="row curl-head">
           <h3 className="grow item-title">{itemTitle(item)}</h3>
           <EdTag edition={item.edition} />
-          <button type="button" className="mini" onClick={onClose} aria-label="Close">×</button>
         </header>
         <ItemFacts c={c} item={item} hit={item.onHit?.some((o) => o.lasting) && <Check label="Switched on" checked={!!item.lit} onChange={(v) => onChange((it) => { it.lit = v; })} />}>
           {item.charges && (
@@ -90,11 +92,10 @@ export function ItemCard(props: {
           <textarea rows={2} value={item.notes ?? ''} onChange={(e) => onChange((it) => { it.notes = e.target.value; })} />
         </label>
         <div className="row">
-          <button type="button" className="ghost accent" onClick={props.onEdit}>Edit item</button>
-          <span className="grow" />
+          {!confirmDelete && <><ActButton act="edit" label="Edit item" onClick={props.onEdit} /><span className="grow" /></>}
           {confirmDelete
-            ? <><span className="small">Remove {item.name}?{box ? ' What is inside stays with you.' : ''}</span><button type="button" className="danger" onClick={props.onDelete}>Remove</button><button type="button" className="ghost" onClick={() => setConfirmDelete(false)}>Keep</button></>
-            : <button type="button" className="ghost" onClick={() => setConfirmDelete(true)}>Remove item</button>}
+            ? <><span className="small grow">Remove {item.name}?{box ? ' What is inside stays with you.' : ''}</span><button type="button" className="danger" onClick={props.onDelete}>Remove</button><button type="button" className="ghost" onClick={() => setConfirmDelete(false)}>Keep</button></>
+            : <ActButton act="remove" label="Remove item" onClick={() => setConfirmDelete(true)} />}
         </div>
       </div>
     </div>

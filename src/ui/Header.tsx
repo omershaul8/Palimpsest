@@ -22,6 +22,7 @@ import { archName, healthStage, hpReaction } from '../lib/portrait';
 import type { TabProps } from './types';
 import { Floating } from './outside';
 import { useBack } from './back';
+import { ActButton } from './ActIcon';
 
 /** Hero header: name, HP ring (tap for the number pad), key numbers and status chips. */
 export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, onRest }: TabProps & { onBack: () => void; onHp: () => void; onLevelUp: () => void; onPortrait: () => void; onRest: () => void }) {
@@ -328,7 +329,7 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
 function Breakdown(props: { title: string; parts: Part[]; total: number; unit: string; note?: string; sometimes?: string[]; onClose: () => void }) {
   return (
     <div className="breakdown" role="region" aria-label={`${props.title} breakdown`}>
-      <div className="row"><b className="grow">{props.title}</b><button type="button" className="mini" onClick={props.onClose} aria-label="Close">×</button></div>
+      <div className="row"><b className="grow">{props.title}</b><ActButton act="close" label="Close" onClick={props.onClose} /></div>
       <table>
         <tbody>
           {props.parts.map((p, i) => (

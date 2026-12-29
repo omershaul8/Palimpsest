@@ -10,6 +10,7 @@ import { scrimClose } from './outside';
 import { ConditionMarks } from './ConditionMarks';
 import { PictureHelp } from './PictureHelp';
 import { useBack } from './back';
+import { Curl } from './Curl';
 
 const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -320,8 +321,9 @@ export function PortraitSheet({ c, edit, onClose }: { c: Character; edit: Edit; 
   return (
     <div className="scrim" {...scrimClose(onClose)}>
       <div className="pad portrait-sheet" role="dialog" aria-modal="true" aria-label="Portrait">
+        <Curl onClose={onClose} />
         <div className="grab" />
-        <div className="row"><h3 className="grow sheet-title">{cropping ? (cropping.target === 'main' ? 'Portrait' : `${STAGE_INFO[cropping.target].name} picture`) : 'Portrait'}</h3><button type="button" className="mini" onClick={onClose} aria-label="Close">×</button></div>
+        <div className="row curl-head"><h3 className="grow sheet-title">{cropping ? (cropping.target === 'main' ? 'Portrait' : `${STAGE_INFO[cropping.target].name} picture`) : 'Portrait'}</h3></div>
         {cropping ? <Cropper arch clips file={cropping.file} onDone={done} onCancel={() => setCropping(null)} /> : (
           <>
             <div className="row portrait-main">

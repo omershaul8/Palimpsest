@@ -19,6 +19,8 @@ import { EntryText } from '../library/FreeRules';
 import { BookWords, SourceFilter } from '../library/BookTag';
 import { scrimClose } from '../outside';
 import { useBack } from '../back';
+import { Curl } from '../Curl';
+import { ActButton } from '../ActIcon';
 
 type FEdit = (fn: (f: Follower) => void) => void;
 
@@ -118,7 +120,7 @@ function FollowerCard({ f, edition, languages, editF, onClose, onHp, onRemove }:
           <small>{b ? [b.name !== f.name ? b.name : '', `${b.size} ${b.type}`, KIND_NAMES[f.kind].toLowerCase() + (f.spell ? ` (${f.spell.name}${f.spell.level ? `, ${ordinal(f.spell.level)}` : ''})` : '')].filter(Boolean).join(' · ') : subline(f)}</small>
         </div>
         <EdTag edition={f.edition} />
-        <button type="button" className="mini" onClick={onClose} aria-label="Close">×</button>
+        <ActButton act="close" label="Close" onClick={onClose} />
       </div>
       <PickFromFiles text="Picture from Drive or files…" what={`Choose ${f.name}'s picture`} onPick={setPhotoFile} />
 
@@ -339,8 +341,9 @@ function AddFollowerSheet({ c, edit, onClose, onAdded }: { c: Character; edit: E
   return (
     <div className="scrim" {...scrimClose(onClose)}>
       <div className="pad add-sheet" role="dialog" aria-modal="true" aria-label="Add follower">
+        <Curl onClose={onClose} />
         <div className="grab" />
-        <div className="row"><h3 className="grow sheet-title">Add follower</h3><button type="button" className="mini" onClick={onClose} aria-label="Close">×</button></div>
+        <div className="row curl-head"><h3 className="grow sheet-title">Add follower</h3></div>
         <div className="seg" role="tablist">
           {([['spell', 'From a spell'], ['creature', 'Creature'], ['custom', 'Custom'], ['hireling', 'Hireling']] as const).map(([k, name]) => (
             <button key={k} type="button" role="tab" aria-selected={mode === k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{name}</button>
@@ -462,9 +465,9 @@ function CreaturePage({ own, versions, start, onAdd, onClose }: { own: Edition; 
   return createPortal(
     <div className="overlay over-sheet" {...scrimClose(onClose)}>
       <div className="item-card" role="dialog" aria-modal="true" aria-label={m.name}>
-        <header className="row">
+        <Curl onClose={onClose} />
+        <header className="row curl-head">
           <h3 className="grow item-title">{m.name}</h3>
-          <button type="button" className="mini" onClick={onClose} aria-label="Close">×</button>
         </header>
         <VersionTabs own={own} versions={versions} value={m} onPick={setM} />
         <EntryText e={creature(m)} />

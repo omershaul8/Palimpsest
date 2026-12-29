@@ -8,6 +8,7 @@ import { BookWords, SourceFilter } from '../library/BookTag';
 import { scrimClose } from '../outside';
 import { SpellFacts } from './SpellCard';
 import { useBack } from '../back';
+import { Curl } from '../Curl';
 
 /** Bottom sheet: search the rules spells, tap one to read its page and add it from there, or start a custom spell. */
 export function AddSpellSheet(props: { c: Character; onPick: (srdId: string) => void; onCustom: () => void; onClose: () => void }) {
@@ -34,8 +35,9 @@ export function AddSpellSheet(props: { c: Character; onPick: (srdId: string) => 
   return (<>
     <div className="scrim" {...scrimClose(onClose)}>
       <div className="pad add-sheet" role="dialog" aria-modal="true" aria-label="Add spell">
+        <Curl onClose={onClose} />
         <div className="grab" />
-        <div className="row"><h3 className="grow sheet-title">Add spell</h3><button type="button" className="mini" onClick={onClose} aria-label="Close">×</button></div>
+        <div className="row curl-head"><h3 className="grow sheet-title">Add spell</h3></div>
         <input className="search" type="search" placeholder="Search spells" aria-label="Search spells" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="row wrap filter-chips level-chips">
           <button type="button" className={level === null ? 'chip on' : 'chip'} onClick={() => setLevel(null)}>All</button>
@@ -87,9 +89,9 @@ function SpellPage(props: { c: Character; versions: SrdSpell[]; start: SrdSpell;
   return (
     <div className="overlay over-sheet" {...scrimClose(props.onClose)}>
       <div className="item-card" role="dialog" aria-modal="true" aria-label={spell.name}>
-        <header className="row">
+        <Curl onClose={props.onClose} />
+        <header className="row curl-head">
           <h3 className="grow item-title">{spell.name}</h3>
-          <button type="button" className="mini" onClick={props.onClose} aria-label="Close">×</button>
         </header>
         <VersionTabs own={c.edition} versions={props.versions} value={spell} onPick={setSpell} />
         {spell.edition && props.versions.length < 2 && <p className="hint">From the {spell.edition} rules.</p>}

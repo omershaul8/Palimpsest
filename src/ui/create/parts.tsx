@@ -4,6 +4,7 @@ import { matches } from '../../lib/search';
 import { bookName } from '../../lib/library';
 import { byBook } from '../library/BookTag';
 import { useBack } from '../back';
+import { Curl } from '../Curl';
 
 /** Search box over a list on a wizard step. Enter puts the keyboard away. */
 export function ListSearch({ what, value, onChange }: { what: string; value: string; onChange: (q: string) => void }) {
@@ -137,7 +138,8 @@ export function InfoPop({ title, onClose, children }: { title: string; onClose: 
   return createPortal(
     <div className="scrim info-scrim" onClick={outside}>
       <div className="info-pop" role="dialog" aria-modal="true" aria-label={title}>
-        <div className="row"><h3 className="grow">{title}</h3><button type="button" className="mini" aria-label="Close" onClick={onClose}>×</button></div>
+        <Curl onClose={onClose} />
+        <div className="row curl-head"><h3 className="grow">{title}</h3></div>
         <div className="info-body">{children}</div>
       </div>
     </div>,

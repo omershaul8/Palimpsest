@@ -600,6 +600,10 @@ artifact build, Pages workflow, version = commit count).
   `rowsOf`/`versionsOf` make one row per name and the version tabs (`src/ui/Editions.tsx`: `EdTag`, `VersionTabs`); renamed items are paired in `SAME`, plain things that are equal in both have no second version. A sheet has one version of a spell: `Spell.ownId` is this edition's id for it, so **compare spells with `spellIs`**, and adding the other version switches it.
   Feats from the other edition work by their own edition's rules (`Feature.edition`). Creatures with two versions open a page to pick; `Follower.edition` keeps the raw `srdId`. Turning the switch off keeps what is on the sheet.
 - v1.208: in the Add lists (spells, feats, items, creatures) the book's name is red words at the end of the grey line (`BookWords` in BookTag.tsx) instead of a tag that squeezed the name (Omer's screenshot; picked B from mockups in project files `both-editions/list-rows/`). The edition, CR, price and weight tags stay on the right.
+- v1.209: pen-drawn plus, quill and bin instead of the words for adding, editing and removing items, spells and feats, in the same places (Omer picked A, then the pen drawings, from mockups in project files `action-icons/` and `action-icons/round2/`).
+  `ActButton` in `src/ui/ActIcon.tsx` (48 px to tap, needs a `label`). "Remove …?" still asks in words. Blank sheets keep "+ Feat" and "+ Feature" side by side as words; followers and notes keep theirs.
+  Windows close with their curled top right corner (Omer picked B, page curl, from `action-icons/close/corner/`): `<Curl onClose>` in `src/ui/Curl.tsx` is the window's first child, its heading row has the class `curl-head`, and `styles.css` cuts the window along the curl. **A new window needs both.** Anything `position: fixed` inside a cut window is cut too, so
+  portal it to the body. Panels that are part of the page (AC breakdown, follower card) have a pen cross (`ActButton act="close"`).
 
 ## Backlog / ideas raised
 

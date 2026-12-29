@@ -8,6 +8,7 @@ import { AddFeatSheet } from '../feats/AddFeat';
 import { FeatForm, RECHARGE } from '../feats/FeatForm';
 import { NumInput, Pips, Section, TextInput } from '../fields';
 import { EdTag } from '../Editions';
+import { ActButton } from '../ActIcon';
 import { MissedChoices } from '../MissedChoices';
 import type { TabProps } from '../types';
 import { sometimes } from '../../lib/effects';
@@ -56,8 +57,8 @@ function AddedFeat({ f, c, replace, onEdit }: { f: Feature; c: Character; replac
         </div>
       ) : (
         <div className="row small"><span className="muted grow">Added at level {f.added!.level}</span>
-          {f.added!.custom && <button type="button" className="ghost" onClick={onEdit}>Edit</button>}
-          <button type="button" className="ghost" onClick={() => setConfirm(true)}>Remove feat</button>
+          {f.added!.custom && <ActButton act="edit" label="Edit feat" onClick={onEdit} />}
+          <ActButton act="remove" label="Remove feat" onClick={() => setConfirm(true)} />
         </div>
       )}
     </div>
@@ -70,6 +71,7 @@ export function FeaturesTab({ c, edit, replace }: TabProps) {
   return (
     <>
     <CharacterSection c={c} edit={edit} />
+    {/* Words here: two buttons that both add something would look the same as drawings. */}
     <Section title="Features and traits" actions={<span className="row feat-buttons"><button type="button" className="add" onClick={() => setAdding({ list: true, form: null })}>+ Feat</button><button type="button" className="add" onClick={() => edit((d) => { d.features.push({ id: newId(), name: 'New feature', source: '', description: '', usesMax: 0, usesUsed: 0, recharge: 'long' }); })}>+ Feature</button></span>}>
       {c.features.length === 0 && <p className="hint">Add class, species and background features and feats. Give limited ones a number of uses.</p>}
       {c.features.map((f, i) => (
@@ -123,7 +125,7 @@ function LockedFeatures({ c, edit, replace }: Pick<TabProps, 'c' | 'edit' | 'rep
   const toggle = (id: string) => setOpen((o) => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   return (
     <>
-    <Section title="Features and traits" actions={<button type="button" className="add" onClick={() => setAdding({ list: true, form: null })}>+ Feat</button>}>
+    <Section title="Features and traits" actions={<ActButton act="add" label="Add a feat" onClick={() => setAdding({ list: true, form: null })} />}>
       <p className="hint">Set by your class, species, background and feats. Tap a name to read it, or a use to mark it spent. Rests bring uses back.</p>
       {groupBySource(c.features).map(({ source, items }) => (
         <div key={source} className="feat-group">

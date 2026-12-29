@@ -4,6 +4,7 @@ import type { CoinUnit } from '../lib/types';
 import { NumInput } from './fields';
 import { useBack } from './back';
 import { scrimClose, useEscape } from './outside';
+import { Curl } from './Curl';
 
 const EMPTY: Coins = { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 };
 
@@ -13,8 +14,9 @@ export function Sheet(props: { title: string; label: string; onClose: () => void
   return (
     <div className="scrim" {...scrimClose(props.onClose)}>
       <div className="pad money-sheet" role="dialog" aria-modal="true" aria-label={props.label}>
+        <Curl onClose={props.onClose} />
         <div className="grab" />
-        <div className="row"><h3 className="grow sheet-title">{props.title}</h3><button type="button" className="mini" onClick={props.onClose} aria-label="Close">×</button></div>
+        <div className="row curl-head"><h3 className="grow sheet-title">{props.title}</h3></div>
         {props.children}
       </div>
     </div>
