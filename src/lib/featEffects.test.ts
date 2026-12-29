@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addFeat, allFeats, newPicked, removeFeat } from './addFeat';
 import { newCharacter } from './character';
 import { defenseList } from './defenses';
-import { boonsOf, featWorks, greatWeapon, greatWeaponDice, greatWeaponLine, recallDie, savageFor, setFate, syncFeatUses, takeBoon } from './featEffects';
+import { boonsOf, featWorks, greatWeapon, greatWeaponDice, greatWeaponLine, recallDie, savageFor, setFate, syncFeatUses, takeBoon, threeDice } from './featEffects';
 import { addSrdItem } from './items';
 import { applyLevelUp, initiateSwapOptions, levelStepIssues, newLevelDraft } from './levelup';
 import { castSlots, castSpell } from './metamagic';
@@ -155,5 +155,20 @@ describe('epic boons', () => {
     expect([on.conditions, on.turn.bonus]).toEqual([['Invisible'], true]);
     expect(takeBoon(on, boonsOf(on)[0]).conditions).toEqual([]);
     expect(defenseList(c)).toMatchObject([{ kind: 'resist', when: 'only in dim light or darkness' }]);
+  });
+});
+
+describe('Elven Accuracy', () => {
+  it('rolls a third d20 for attacks with DEX, INT, WIS or CHA and for spell attacks', () => {
+    const c = hero('2014', ['Elven Accuracy']);
+    c.features[0].reminders = [{ on: 'attack', text: 'reroll' }, { on: 'spell-attack', text: 'reroll' }];
+    expect(threeDice(c, { kind: 'attack', ability: 'dex' })).toBe(true);
+    expect(threeDice(c, { kind: 'attack', spell: true })).toBe(true);
+    expect(threeDice(c, { kind: 'attack', ability: 'str' })).toBe(false);
+    expect(threeDice(c, { kind: 'check', ability: 'dex' })).toBe(false);
+    expect(threeDice(c, { kind: 'attack', ability: 'dex', who: {} })).toBe(false);
+    expect(threeDice(hero('2014'), { kind: 'attack', ability: 'dex' })).toBe(false);
+    expect(rollSituations(c, { kind: 'attack', ability: 'dex', spell: true }).notes).toEqual([]);
+    expect(featWorks(c, c.features[0])).toMatch(/three d20s/);
   });
 });

@@ -3,6 +3,7 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.218', lines: ['With Elven Accuracy, an attack with advantage rolls three d20s and the highest counts. It works for attacks with DEX, INT, WIS or CHA, spell attacks included.'] },
   { version: '1.217', lines: ['When damage threatens your concentration, tap “Roll the save” in the HP menu. The roll card tells you whether you keep the spell, and stops concentrating if you don’t.'] },
   { version: '1.216', lines: ['Palimpsest’s address is palimpsest-tome.web.app. If you open the old one, it helps you bring your characters over.'] },
   { version: '1.215', lines: ['Feats have their own group at the top of Features and traits, with the plus next to its heading. Each one shows where it came from and what it does.'] },

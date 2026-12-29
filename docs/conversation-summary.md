@@ -619,6 +619,8 @@ artifact build, Pages workflow, version = commit count).
   trouble) it goes straight on; otherwise a pop-up offers Save to Google Drive (also answers the first-upload question), a backup file, and the new address. The old site no longer offers to install. Both sites still get the same build. To try it, route that host to `dist` in Playwright.
 - v1.217: "Roll the save" on the concentration warning in the HP menu (Omer picked A, the roll card, from mockups in project files `conc-roll/`). `RollRequest.keep` {spell, dc}: the card says whether you keep the spell and starts or stops the concentration, also when you switch to Advantage. What only counts
   for concentration (War Caster in books, the Eldritch Mind invocation by its text) is set by itself. "Kept it" and "Lost it" stay for real dice.
+- v1.218: Elven Accuracy (from books, by name) rolls three d20s with advantage and the highest counts (Omer picked C, three dice at once, from mockups in project files `elven-accuracy/`). `threeDice` in featEffects.ts, `diceUsed` in dice.ts;
+  the third die is rolled along and only counts with advantage. DEX, INT, WIS and CHA attacks and spell attacks, not STR or followers. Its text reminders are gone from the roll card.
 
 ## Backlog / ideas raised
 

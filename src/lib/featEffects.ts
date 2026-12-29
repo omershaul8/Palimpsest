@@ -102,6 +102,14 @@ export function savageFor(c: Character, x: Rolled): boolean {
   return !!a && !isUnarmed(a) && (!c.turn.savage || !!x.reaction);
 }
 
+export const ELVEN = 'elven accuracy';
+/**
+ * Elven Accuracy: with advantage on an attack with DEX, INT, WIS or CHA, one die can be rerolled. Rerolling the lower one never
+ * hurts, so that is a third d20 of which the highest counts. Spell attacks don't always say their ability, but it is never STR.
+ */
+export const threeDice = (c: Character, x: Rolled): boolean =>
+  x.kind === 'attack' && !x.who && (x.ability ? ['dex', 'int', 'wis', 'cha'].includes(x.ability) : !!x.spell) && !!featNamed(c, ELVEN);
+
 /** Boon of Combat Prowess: a miss can be a hit, once until the start of your next turn. */
 export const canAim = (c: Character, x: Rolled): boolean => x.kind === 'attack' && !x.who && !!featNamed(c, 'boon of combat prowess') && !c.turn.aim;
 
@@ -190,6 +198,7 @@ export function featWorks(c: Character, f: Feature): string | null {
     case 'great weapon fighting': return `Damage dice of melee weapons in two hands: a 1 or 2 ${is2024 ? 'counts as 3' : 'is rolled again'}.`;
     case 'two weapon fighting': case 'two-weapon fighting': return `Your off-hand attack keeps your ability modifier${abilityMod(c, 'str') > 0 || abilityMod(c, 'dex') > 0 ? '' : ', once it is above 0'}.`;
     case 'protection': return !is2024 ? 'Listed under Reactions on the Combat page.' : null;
+    case ELVEN: return 'With advantage on an attack with DEX, INT, WIS or CHA, the roll card rolls three d20s and the highest counts.';
     case 'savage attacker': return 'Once a turn, the roll card lets you roll the weapon’s dice again.';
     case 'grappler': return 'When you attack, tick “Advantage against a creature you grapple” on the roll card.';
     default: return is2024 && /^boon of (combat prowess|dimensional travel|fate|irresistible offense|spell recall|the night spirit|truesight)$/.test(bare(f.name)) ? 'Listed under Epic boons on the Combat page.' : null;

@@ -1,11 +1,11 @@
 import { deathParts, deathSave } from '../../lib/dying';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  addToLog, ago, critText, d20Detail, d20From, diceDetail, modeOf, rollDice, rollDie, rollEffects, type CritRule, type D20Kind, type DiceRoll, type RollEffects, type RollMode,
+  diceUsed, addToLog, ago, critText, d20Detail, d20From, diceDetail, modeOf, rollDice, rollDie, rollEffects, type CritRule, type D20Kind, type DiceRoll, type RollEffects, type RollMode,
 } from '../../lib/dice';
 import { newId } from '../../lib/character';
 import { compose, dieFaces, dot, rollPath, tilt, rotate, rotationCss, type Vec } from '../../lib/polyhedra';
-import { canAim, fateReady, greatWeapon, greatWeaponDice, greatWeaponLine, savageFor, setFate } from '../../lib/featEffects';
+import { canAim, fateReady, greatWeapon, greatWeaponDice, greatWeaponLine, savageFor, setFate, threeDice } from '../../lib/featEffects';
 import { checkParts, concentrationSave, critFrom, damageParts, initiativeParts, type Part, saveParts, signed, skillParts, toHitParts } from '../../lib/rules';
 import { paySeeking, seekCost } from '../../lib/metamagic';
 import { canPay, rollSituations, settle, type RollOption } from '../../lib/situations';
@@ -334,8 +334,11 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   });
   /** Dice added to the d20 test itself, such as a feat's 1d4: rolled with it, counted when ticked. */
   const rollPlus = () => Object.fromEntries(options.filter((o) => o.plus).map((o) => [o.id, rollDice(o.plus!).total])) as Record<string, number>;
+  // Elven Accuracy: a third d20, which only counts with advantage.
+  const [three] = useState(() => threeDice(c, req));
+  const rollTest = () => Array.from({ length: three ? 3 : 2 }, () => rollDie(20));
   const [round, setRound] = useState(() => {
-    const d20 = [rollDie(20), rollDie(20)];
+    const d20 = rollTest();
     return { n: 0, d20, plus: rollPlus(), ...rollDamage(isCrit(d20, effects.mode)) };
   });
   const [picked, setPicked] = useState<Record<string, boolean>>({});
@@ -401,7 +404,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const canAgain = !attackAgain || (!!req.cost && !attackBlocked(c, req.cost, c.attacks.find((a) => a.id === req.attackId)));
   const again = () => {
     spend(edit, req);
-    const d20 = [rollDie(20), rollDie(20)];
+    const d20 = rollTest();
     setRound((r) => ({ n: r.n + 1, d20, plus: rollPlus(), ...rollDamage(isCrit(d20, mode)) }));
     nextRoll();
     setPsi([]);
@@ -439,7 +442,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
     setSought(true);
   };
   const flickerMs = look === 'simple' ? 450 : 0;
-  const d20Shown = useFlicker(round.d20, [20, 20], flickerMs, [round.n]);
+  const d20Shown = useFlicker(round.d20, [20, 20, 20], flickerMs, [round.n]);
   const dmgDice = round.dmg?.dice ?? [];
   const dmgShown = useFlicker(dmgDice.map((d) => d.value), dmgDice.map((d) => d.sides), flickerMs, [round.dmg]);
   const done = useCallback(() => setTumbling(false), []);
@@ -491,7 +494,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   useBack(onClose);
 
   if (tumbling) {
-    const dice = isD20 ? round.d20.slice(0, mode === 'normal' ? 1 : 2).map((v) => ({ sides: 20, value: v })) : [...dmgDice, ...extras.flatMap((e) => e.roll.dice)].map((d) => ({ sides: d.sides, value: d.value }));
+    const dice = isD20 ? diceUsed(round.d20, mode).map((v) => ({ sides: 20, value: v })) : [...dmgDice, ...extras.flatMap((e) => e.roll.dice)].map((d) => ({ sides: d.sides, value: d.value }));
     if (dice.length) return <Tumble dice={dice} onDone={done} />;
   }
 
@@ -512,12 +515,12 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
         {test && (
           <>
             <div className="roll-dice">
-              {(mode === 'normal' ? [0] : [0, 1]).map((i) => (
+              {diceUsed(round.d20, mode).map((_, i) => (
                 <Die key={i} sides={20} value={d20Shown[i]} spin={flickerMs > 0}
                   tone={mode !== 'normal' && i !== kept ? 'dim' : test.kept === 20 && i === kept ? 'gold' : test.kept === 1 && i === kept ? 'rose' : 'teal'} />
               ))}
             </div>
-            {mode !== 'normal' && <p className="muted small center-text">{MODE_NAME[mode]}: {round.d20.join(' and ')}, the {mode === 'adv' ? 'higher' : 'lower'} counts</p>}
+            {mode !== 'normal' && <p className="muted small center-text">{three && mode === 'adv' ? `Elven Accuracy: ${round.d20[0]}, ${round.d20[1]} and ${round.d20[2]}, the highest counts` : `${MODE_NAME[mode]}: ${diceUsed(round.d20, mode).join(' and ')}, the ${mode === 'adv' ? 'higher' : 'lower'} counts`}</p>}
             {test.kept === 20 && <p className="crit-text">Natural 20{req.kind === 'attack' ? ' · critical hit' : ''}</p>}
             {crit && test.kept < 20 && <p className="crit-text">{test.kept} is a critical hit too</p>}
             {test.kept === 1 && <p className="fumble-text">Natural 1{req.kind === 'attack' ? ' · miss' : ''}</p>}

@@ -4,7 +4,7 @@ import { isAway } from './containers';
 import { itemTitle } from './items';
 import type { D20Kind, RollEffects } from './dice';
 import { hasNoAmount, modText, onHitText } from './items';
-import { featSituations } from './featEffects';
+import { ELVEN, featNamed, featSituations } from './featEffects';
 import { holds, modifierSources, scaled, totalLevel, weaponFits, weaponKey } from './rules';
 import type { Ability, Character, Feature, Item, ItemModifier, OnHit } from './types';
 
@@ -112,7 +112,10 @@ export function rollSituations(c: Character, x: RollContext): { notes: RollEffec
       label: [side ? (side[1] === 'adv' ? 'Advantage' : 'Disadvantage') : m.dice ? `+${m.dice}` : `${amount < 0 ? '−' : '+'}${Math.abs(amount)}${damage ? ' damage' : ''}${m.damage ? ` to hit, +${m.damage} damage` : ''}`, m.when, pay && `(${pay.usesMax - pay.usesUsed} left)`].filter(Boolean).join(' '),
     });
   }));
+  // The roll card does Elven Accuracy itself, with a third d20.
+  const elven = featNamed(c, ELVEN);
   for (const f of c.features ?? []) for (const r of f.reminders ?? []) {
+    if (f === elven && (r.on === 'attack' || r.on === 'spell-attack')) continue;
     if ((r.only && !weaponFits(c, attack, r.only)) || (r.on === 'crit' ? x.kind !== 'attack' : !applies(r.on, x))) continue;
     notes.push({ text: `${f.name}: ${r.on === 'crit' ? 'on a critical hit, ' : ''}${r.text}`, effect: 'info' });
   }

@@ -56,9 +56,11 @@ export const critText = (expr: string, rule: CritRule = 'double'): string => {
 
 export interface D20Result { rolls: number[]; kept: number; bonus: number; total: number; mode: RollMode }
 
-/** A d20 test from existing dice: advantage keeps the higher of two, disadvantage the lower. */
+/** The dice that take part: one, two, or all of them with advantage. */
+export const diceUsed = (rolls: number[], mode: RollMode): number[] => (mode === 'normal' ? rolls.slice(0, 1) : mode === 'dis' ? rolls.slice(0, 2) : rolls);
+/** A d20 test from existing dice: advantage keeps the highest (of three with Elven Accuracy, else two), disadvantage the lower of the first two. */
 export function d20From(rolls: number[], bonus: number, mode: RollMode): D20Result {
-  const used = mode === 'normal' ? rolls.slice(0, 1) : rolls.slice(0, 2);
+  const used = diceUsed(rolls, mode);
   const kept = mode === 'adv' ? Math.max(...used) : mode === 'dis' ? Math.min(...used) : used[0];
   return { rolls, kept, bonus, total: kept + bonus, mode };
 }
@@ -134,7 +136,7 @@ export function addToLog(log: LogEntry[] | undefined, e: Omit<LogEntry, 'id' | '
 
 export function d20Detail(r: D20Result): string {
   const sign = r.bonus < 0 ? '−' : '+';
-  const die = r.mode === 'normal' ? `${r.kept}` : `${r.mode === 'adv' ? 'adv' : 'dis'} ${r.rolls.slice(0, 2).join('/')}`;
+  const die = r.mode === 'normal' ? `${r.kept}` : `${r.mode === 'adv' ? 'adv' : 'dis'} ${diceUsed(r.rolls, r.mode).join('/')}`;
   return `${die} ${sign} ${Math.abs(r.bonus)}${r.kept === 20 ? ' · nat 20' : r.kept === 1 ? ' · nat 1' : ''}`;
 }
 

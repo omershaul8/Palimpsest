@@ -33,6 +33,10 @@ describe('d20 tests', () => {
     expect(rollD20(2, 'dis', seq(0.5, 0.95)).total).toBe(13);
     expect(d20From([14, 6], 2, 'dis').total).toBe(8);
     expect(d20From([14, 6], 2, 'normal').total).toBe(16);
+    // Elven Accuracy's third die only counts with advantage.
+    expect((['normal', 'adv', 'dis'] as const).map((m) => d20From([14, 6, 18], 2, m).total)).toEqual([16, 20, 8]);
+    expect(d20Detail(d20From([14, 6, 18], 2, 'adv'))).toBe('adv 14/6/18 + 2');
+    expect(d20Detail(d20From([14, 6, 3], 2, 'dis'))).toBe('dis 14/6 + 2');
     expect(d20Detail(d20From([14, 6], 2, 'dis'))).toBe('dis 14/6 + 2');
   });
 });
