@@ -990,6 +990,10 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 :root[data-look='pages'] .turn-mark .orb::before { background: rgb(255 250 235 / .28); border-width: 1.8px; filter: url(#ink-rough); }
 :root[data-look='pages'] .turn-mark .strike { fill: var(--accent-line); }
 :root[data-look='pages'] .turn-name { font: 700 16px/1.2 var(--round); font-variant: small-caps; color: var(--ink); }
+/* The ring by the attacks and the long ring use the marks' ink; red once the action is used */
+:root[data-look='pages'] .new-turn.due { color: var(--accent); }
+:root[data-look='pages'] .new-turn.due .turn-name { color: inherit; }
+:root[data-look='pages'] .new-turn.due .orb::before { border-width: 2.2px; }
 @media (max-width: 340px) { :root[data-look='pages'] .turn-name { font-size: 14px; } }
 
 /* v1.201: What's new after an update */

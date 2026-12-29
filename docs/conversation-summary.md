@@ -607,6 +607,8 @@ artifact build, Pages workflow, version = commit count).
   so the phone scrolls it with the content and nothing is redrawn (measured: 38 redraws in one swipe before, 0 now). A window with a `<Curl>` ignores its own `background` and top/right border: change `--paper`. **Don't run scripts on scroll to move things that must stay in step with the content.**
 - v1.212: third humanizer pass (Omer: "check all possible screens and menus"): every text in the code, plus the texts as they appear, read by opening every page, window and menu in both looks, the creator and Level up (scripts in project files `ui-audit/humanizer-3/`). About 25 reworded.
   Sentences put together from parts were the worst ("Choose 1 choose one kind of gaming set"): `chooseText` and `equipText` in creation.ts, `fromWords` in Abilities.tsx. Say "page", not "tab", for the sheet's pages. Curly apostrophes in the app's own texts.
+- v1.213: New turn is drawn like the four marks (Omer picked G, the long ink ring, with the hourglass, from mockups in project files `new-turn/`): `NewTurn` in `tabs/TurnMarks.tsx`, `long` under the marks and `side` on the line by the attacks. Ink turns red (gold in Midnight) once the action or bonus action is used;
+  a tap turns the hourglass over. New turn on the roll card, the HP pad, Spells and in the small bubbles stays an ordinary word button.
 
 ## Backlog / ideas raised
 

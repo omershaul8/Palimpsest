@@ -8,8 +8,8 @@ import { Psionics } from './Psionics';
 import { AttackButton } from './AttackButton';
 import { Boons } from './Boons';
 import { Reactions } from './Reactions';
-import { TurnMarks } from './TurnMarks';
-import { attackCost, newTurn, turnLine } from '../../lib/turn';
+import { NewTurn, TurnMarks } from './TurnMarks';
+import { attackCost, turnLine } from '../../lib/turn';
 import { ABILITIES, attackDamage, attackToHit, MASTERIES_2024, signed } from '../../lib/rules';
 import type { Ability, Attack, Character, Feature, Item } from '../../lib/types';
 import { Check, NumInput, Section, TextInput } from '../fields';
@@ -41,8 +41,8 @@ export function CombatTab({ c, edit, replace }: TabProps) {
         {c.attacks.length === 0 && <p className="hint">No attacks yet.</p>}
         {c.attacks.length > 0 && (
           <div className="row turn-line">
-            <span className="grow" aria-live="polite">{turnLine(c)}</span>
-            <button type="button" className="ghost" disabled={!c.turn.action && !c.turn.bonus} onClick={() => edit((d) => { d.turn = newTurn(); })}>New turn</button>
+            <span className="grow" aria-live="polite">{turnLine(c).replace(' ·', '\u00a0·')}</span>
+            <NewTurn c={c} edit={edit} shape="side" />
           </div>
         )}
         {canPair(c) && <Hands c={c} replace={replace} />}

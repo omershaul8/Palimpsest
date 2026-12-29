@@ -3,6 +3,7 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.213', lines: ['New turn on the Combat page is drawn like Action, Bonus, Reaction and Movement. Its hourglass runs out once you’ve used your action or bonus action, and turns over when you tap it.'] },
   { version: '1.212', lines: ['Some hints and messages are worded more clearly, mostly in the character creator.'] },
   { version: '1.210', lines: ['The curled corner of a window scrolls away with the rest of the page.'] },
   { version: '1.209', lines: ['Items, spells and feats have small drawings for adding (a plus), editing (a quill) and removing (a bin).', 'Every window’s top right corner curls over like a page. Tap it to close the window.'] },
