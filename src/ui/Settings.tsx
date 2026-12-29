@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { parseSaveFile, toSaveFile } from '../lib/character';
 import { APP_LOOKS, useAppLook } from './appLook';
+import { downloadBackup } from './backupFile';
 import { Die, useCritRule, useDiceLook } from './dice/Dice';
 import { bookEntries, booksFromBackup, libraryBooks, saveLibrary } from '../lib/library';
-import { clipIds, clipsForBackup, clipsFromBackup } from '../lib/clips';
+import { clipIds, clipsFromBackup } from '../lib/clips';
 import { CloudCard } from './cloud/CloudBits';
 import type { Cloud } from './cloud/useCloud';
 import { useInstall } from './install';
@@ -50,15 +51,6 @@ export function Settings(props: {
     } catch (e) {
       setMessage(`Couldn’t read that backup: ${(e as Error).message}`);
     }
-  };
-
-  const download = async () => {
-    const blob = new Blob([toSaveFile(characters, libraryBooks(), await clipsForBackup(characters))], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `palimpsest-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
   };
 
   return (
@@ -122,7 +114,7 @@ export function Settings(props: {
         {!storageAvailable && <p className="warn">This page can’t save anything in your browser, so your changes will be lost when you close it. Export a backup to keep them.</p>}
         <p className="hint">Characters{books.length ? ' and your books' : ''} are saved in this browser. Export a backup to move them or keep them safe.</p>
         <div className="row wrap">
-          {!inFrame && <button type="button" onClick={download}>Download backup file</button>}
+          {!inFrame && <button type="button" onClick={() => void downloadBackup(characters)}>Download backup file</button>}
           <button type="button" className="ghost" onClick={() => setExportText(toSaveFile(characters, libraryBooks()))}>Show backup as text</button>
         </div>
         {exportText !== null && (

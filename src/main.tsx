@@ -10,6 +10,7 @@ import './pages.css';
 import { applyAppLook } from './ui/appLook';
 import { setUpFocus } from './ui/focus';
 import { setUpInstall } from './ui/install';
+import { goHome } from './ui/Moved';
 
 /* The visible screen height. On phones 100vh is the height with the address bar hidden, so a short page
    came out a little taller than the screen; every page now starts exactly one screen tall. */
@@ -22,11 +23,14 @@ setUpInstall();
 setUpFocus();
 
 // Imported books come first, so characters made with them open with their rules in place.
-void loadLibrary().then(() => createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-));
+void loadLibrary().then((read) => {
+  if (goHome(read)) return; // the old address, with nothing kept here
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+});
 
 // Clips of portraits that were removed or replaced. Skipped when nothing could be read, so a storage hiccup deletes nothing.
 const saved = savedText();

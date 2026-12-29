@@ -33,13 +33,14 @@ export function applyBooks(next: Book[]): void {
   }
 }
 
-/** Load the saved books before the app starts. Storage that is blocked just means an empty Library. */
-export async function loadLibrary(): Promise<void> {
+/** Load the saved books before the app starts. Storage that is blocked just means an empty Library; false = it couldn't be read. */
+export async function loadLibrary(): Promise<boolean> {
   try {
-    const slow = new Promise<undefined>((done) => { setTimeout(() => done(undefined), 3000); });
+    const slow = new Promise<'slow'>((done) => { setTimeout(() => done('slow'), 3000); });
     const saved = await Promise.race([get<Book[]>(KEY), slow]);
     if (Array.isArray(saved) && saved.length) applyBooks(saved);
-  } catch { /* previews may block storage */ }
+    return saved !== 'slow';
+  } catch { return false; /* previews may block storage */ }
 }
 
 let onRemoved: ((ids: string[]) => void) | null = null;

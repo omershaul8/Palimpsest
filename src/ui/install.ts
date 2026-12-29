@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { isOldAddress } from '../lib/moved';
 
 /** Chrome and Samsung Internet hand over their install question, so the Settings button can ask it. Safari has no such thing. */
 interface InstallEvent extends Event { prompt(): Promise<unknown> }
@@ -22,7 +23,7 @@ export function setUpInstall(): void {
 }
 
 export type InstallState = 'no' | 'ask' | 'by-hand' | 'done';
-const state = (): InstallState => (done ? 'done' : !canInstallHere() || runsAsApp() ? 'no' : question ? 'ask' : 'by-hand');
+const state = (): InstallState => (done ? 'done' : !canInstallHere() || isOldAddress(location.hostname) || runsAsApp() ? 'no' : question ? 'ask' : 'by-hand');
 
 /** The state, and a way to ask. The answer is false when the browser couldn't show its question; a "no" to the question itself is still true. */
 export function useInstall(): [InstallState, () => Promise<boolean>] {

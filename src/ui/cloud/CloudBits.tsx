@@ -17,7 +17,7 @@ function ago(at: number | null): string {
 }
 
 /** What to show for the state of things: a mark for the seal and a sentence. */
-function status(cloud: Cloud): { mark: '' | 'ok' | 'warn'; text: string } {
+export function status(cloud: Cloud): { mark: '' | 'ok' | 'warn'; text: string } {
   const { state, waiting: n, conflicts } = cloud;
   const left = n ? `${n} change${n === 1 ? ' waits' : 's wait'} on this ${here}.` : '';
   if (state === 'off') return { mark: '', text: '' };

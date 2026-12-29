@@ -13,6 +13,7 @@ import { Sheet } from './ui/Sheet';
 import { APP_VERSION } from './version';
 import { InkFilters } from './ui/Pages';
 import { Splash } from './ui/Splash';
+import { Moved, onOldAddress } from './ui/Moved';
 import { InstallNote } from './ui/InstallNote';
 import { UpdateButton } from './ui/update';
 import { WhatsNew } from './ui/WhatsNew';
@@ -54,6 +55,7 @@ export function App() {
   const [wizard, setWizard] = useState<SavedDraft | null>(readDraft);
 
   const [splashGone, setSplashGone] = useState(false);
+  const [moved, setMoved] = useState(onOldAddress);
   const opened = useCallback(() => setSplashGone(true), []);
 
   useEffect(() => {
@@ -143,7 +145,7 @@ export function App() {
         </header>
       )}
       <UpdateButton shown={shown === 'characters' || shown === 'settings'} />
-      <WhatsNew shown={splashGone && (shown === 'characters' || shown === 'settings')} />
+      <WhatsNew shown={splashGone && !moved && (shown === 'characters' || shown === 'settings')} />
       {!storageAvailable && shown === 'characters' && (
         <p className="warn banner">This preview can’t save, so changes are lost when the page closes. To keep them, export a backup under Settings › Backup.</p>
       )}
@@ -162,7 +164,8 @@ export function App() {
         />
       )}
       {shown === 'settings' && <Settings characters={characters} onSave={save} cloud={cloud} onLibrary={() => go('library')} />}
-      {(shown === 'characters' || shown === 'settings') && <CloudQuestions cloud={cloud} characters={characters} />}
+      {moved && splashGone && (shown === 'characters' || shown === 'settings') && <Moved cloud={cloud} characters={characters} draft={!!wizard} onClose={() => setMoved(false)} />}
+      {(shown === 'characters' || shown === 'settings') && <CloudQuestions cloud={moved ? { ...cloud, ask: [] } : cloud} characters={characters} />}
       {shown === 'library' && <Library onBack={() => go('settings')} />}
       {shown === 'sheet' && current && (
         <Sheet

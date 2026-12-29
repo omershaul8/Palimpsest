@@ -21,7 +21,7 @@ artifact build, Pages workflow, version = commit count).
 
 ## Current state
 
-- Repo public, Pages on: https://omershaul8.github.io/Palimpsest/. Artifact preview: https://claude.ai/artifact/CkJNKsEJnmFbkUQCBoNd6R
+- Live at https://palimpsest-tome.web.app (Firebase Hosting). Repo public; GitHub Pages (https://omershaul8.github.io/Palimpsest/) is the old address and points there. Artifact preview: https://claude.ai/artifact/CkJNKsEJnmFbkUQCBoNd6R
 - Layout: Characters list / Character sheet / Settings. Sheet = tabs (Abilities, Combat, Spells, Inventory, Features,
   Notes) under a pinned header. Player-only. Both 5e 2014 and 2024 rules, chosen per character. Data in localStorage
   with backup/restore in Settings.
@@ -615,6 +615,8 @@ artifact build, Pages workflow, version = commit count).
 - v1.215: feats are a group of their own at the top of Features and traits, with the add button on its heading (Omer picked B, "but put it inside features and traits", from mockups in project files `feats-section/`). `src/lib/featLine.ts`: `isFeat` goes by the source ("… (feat)", "(origin feat)",
   "(epic boon)", Lessons, added), `featFrom` says where it came from, `featLine` what it does: scores raised, picks (Magic Initiate, Skilled), own words for the free rules' feats, and for books `benefits` (first sentences that fit, then "Also <names>"; checked on 332 feats of Omer's books). Fighting styles from a class stay
   with the class. On blank sheets only feats added from the list are in the group.
+- v1.216: the old address (omershaul8.github.io) sends people to palimpsest-tome.web.app (Omer picked B from mockups in project files `old-site/`). `src/lib/moved.ts`, `src/ui/Moved.tsx`: with nothing kept in that browser (characters, books, creator draft, all read without
+  trouble) it goes straight on; otherwise a pop-up offers Save to Google Drive (also answers the first-upload question), a backup file, and the new address. The old site no longer offers to install. Both sites still get the same build. To try it, route that host to `dist` in Playwright.
 
 ## Backlog / ideas raised
 

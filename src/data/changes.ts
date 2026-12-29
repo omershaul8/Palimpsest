@@ -3,6 +3,7 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.216', lines: ['Palimpsest’s address is palimpsest-tome.web.app. If you open the old one, it helps you bring your characters over.'] },
   { version: '1.215', lines: ['Feats have their own group at the top of Features and traits, with the plus next to its heading. Each one shows where it came from and what it does.'] },
   { version: '1.214', lines: ['Edit the Abilities page by hand: tap the quill next to Ability scores, then change any score, saving throw, skill or other proficiency. Everything you change can be put back.', 'When a feat raises a score that’s already as high as it can go, the score is crossed out and the reason is under it.'] },
   { version: '1.213', lines: ['New turn on the Combat page is drawn like Action, Bonus, Reaction and Movement. Its hourglass runs out once you’ve used your action or bonus action, and turns over when you tap it.'] },
