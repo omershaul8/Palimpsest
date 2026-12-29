@@ -445,6 +445,7 @@ button.accent { color: var(--accent); }
 button.tag.conc-tag { background: transparent; cursor: pointer; }
 button.tag.conc-tag.on { color: #e9d5ff; border-color: rgb(var(--cha-rgb) / .6); background: rgb(var(--cha-rgb) / .14); }
 .conc-check { margin-top: 4px; }
+.pad-go .conc-roll { grid-column: 1 / -1; }
 .conc-check p { font-size: 13px; border-radius: 14px; padding: 10px 12px; background: rgb(var(--cha-rgb) / .12); border: 1px solid rgb(var(--cha-rgb) / .5); margin: 0 0 8px; }
 .atk-name { font: 600 16px var(--round); }
 .atk-line { margin: -2px 0 0; }

@@ -234,6 +234,7 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
   const ready = amount !== '' && n > 0;
   /** A reaction that rolled to lower the damage: what it did, while the rest waits for the Damage button. */
   const [rolled, setRolled] = useState<string | null>(null);
+  const { roll } = useDice();
   const cuts = damageCuts(c);
   const apply = (next: typeof c) => { replace(next); setAmount(''); };
   const hurt = (from: typeof c, damage: number) => {
@@ -303,6 +304,7 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
           ) : <div className="conc-check" role="alert">
             <p><b>Concentration check:</b> you took {check.damage} damage. Make a CON save, DC {check.dc}, to keep {check.spell}. Your CON save: {signed(saveBonus(c, 'con'))}{saveNotes(c, 'concentration').map((x) => `, ${x.replace(/^(.*?): (.*)$/, '$2 ($1)')}`)}.</p>
             <div className="pad-go">
+              <button type="button" className="temp conc-roll" onClick={() => { onClose(); roll({ kind: 'save', label: 'Concentration save', ability: 'con', bonus: saveBonus(c, 'con'), keep: { spell: check.spell, dc: check.dc } }); }}>Roll the save</button>
               <button type="button" onClick={() => { setCheck(null); onClose(); }}>Kept it</button>
               <button type="button" className="hurt" onClick={() => { edit((d) => { d.spellcasting.concentration = ''; }); setCheck(null); onClose(); }}>Lost it (stop)</button>
             </div>

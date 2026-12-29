@@ -9,7 +9,7 @@ import { holds, modifierSources, scaled, totalLevel, weaponFits, weaponKey } fro
 import type { Ability, Character, Feature, Item, ItemModifier, OnHit } from './types';
 
 /** What is being rolled, for finding what applies to it. */
-export interface RollContext { kind: D20Kind | 'damage'; ability?: Ability; skill?: string; attackId?: string; spell?: boolean; damageType?: string; label?: string; reaction?: boolean; death?: boolean }
+export interface RollContext { kind: D20Kind | 'damage'; ability?: Ability; skill?: string; attackId?: string; spell?: boolean; damageType?: string; label?: string; reaction?: boolean; death?: boolean; keep?: { spell: string; dc: number } }
 
 /** Something the player can tick on the roll card. */
 export interface RollOption {
@@ -73,6 +73,12 @@ export const diceNow = (grows: Record<string, string> | undefined, level: number
 const payer = (c: Character, f: Feature): Feature | undefined => [f, c.features.find((x) => x.id === f.from)].find((x) => x?.usesMax);
 const attunedIfNeeded = (i: Item) => !i.requiresAttunement || i.attuned;
 
+const aboutConcentration = (when?: string) => /concentrat/i.test(when ?? '');
+/** Features that only say it in their text, such as the Eldritch Mind invocation: advantage on the save to keep concentrating. */
+const mindful = (c: Character): string[] => (c.features ?? []).filter((f) => !f.modifiers?.some((m) => aboutConcentration(m.when))
+  && /advantage on constitution saving throws (that )?you make to (maintain|keep) (your )?concentration/i.test(f.description ?? ''))
+  .map((f) => `${f.name.replace(/^Eldritch Invocation: /, '')}: advantage`);
+
 /** Everything items and feats do to this roll: `notes` count by themselves, `options` are for the player to tick. */
 export function rollSituations(c: Character, x: RollContext): { notes: RollEffects['notes']; options: RollOption[] } {
   const notes: RollEffects['notes'] = [];
@@ -91,14 +97,16 @@ export function rollSituations(c: Character, x: RollContext): { notes: RollEffec
     if (m.with === 'this' && src !== weapon) return;
     if (m.with === 'other' && (!attack || src === weapon)) return;
     if (!applies(side ? side[2] : m.target, x)) return;
-    if (side && !m.when && !m.uses) { notes.push({ text: `${src.name}: ${side[1] === 'adv' ? 'advantage' : 'disadvantage'}`, effect: side[1] as 'adv' | 'dis' }); return; }
+    // The save to keep concentrating: what is said to be for that counts by itself.
+    const fits = !m.when || (!!x.keep && aboutConcentration(m.when));
+    if (side && fits && !m.uses) { notes.push({ text: `${src.name}: ${side[1] === 'adv' ? 'advantage' : 'disadvantage'}`, effect: side[1] as 'adv' | 'dis' }); return; }
     const damage = m.target === 'damage' || m.target === 'spell-damage';
     const amount = scaled(c, m.by, m.amount);
     const pay = m.uses && 'usesMax' in src ? payer(c, src as Feature) : undefined;
     if (m.uses && 'usesMax' in src && !pay) return;
     const spend = pay && { featureId: pay.id, uses: m.uses };
     options.push({
-      id: `m${i}.${j}`, source: src.name, on: !!m.dice && !m.when && !m.uses,
+      id: `m${i}.${j}`, source: src.name, on: (!!m.dice || !!m.when) && fits && !m.uses,
       ...(side ? { effect: side[1] as 'adv' | 'dis' } : m.dice ? (damage ? { dice: m.dice, type: x.damageType || 'damage' } : { plus: m.dice }) : damage ? { damageBonus: amount } : { bonus: amount, ...(m.damage ? { damageBonus: m.damage } : {}) }),
       ...(spend ? { cost: spend } : {}),
       label: [side ? (side[1] === 'adv' ? 'Advantage' : 'Disadvantage') : m.dice ? `+${m.dice}` : `${amount < 0 ? '−' : '+'}${Math.abs(amount)}${damage ? ' damage' : ''}${m.damage ? ` to hit, +${m.damage} damage` : ''}`, m.when, pay && `(${pay.usesMax - pay.usesUsed} left)`].filter(Boolean).join(' '),
@@ -142,6 +150,7 @@ export function rollSituations(c: Character, x: RollContext): { notes: RollEffec
     // Every pick of magic ammunition is one piece shot, whatever item it comes from.
     for (const o of options) if (o.group?.endsWith('.ammo')) o.group = 'ammo';
   }
+  if (x.keep) for (const text of mindful(c)) notes.push({ text, effect: 'adv' });
   const feats = featSituations(c, x);
   return { notes: [...notes, ...feats.notes], options: [...options, ...feats.options] };
 }
@@ -172,8 +181,8 @@ export function steadyExtra(c: Character, attackId: string): string {
 
 /** What feats and items do to one kind of roll the app doesn't make itself, in words: death saves, or keeping concentration. */
 export const saveNotes = (c: Character, what: 'death' | 'concentration'): string[] =>
-  modifierSources(c).flatMap((s) => s.modifiers!.filter((m) => holds(c, m) && (what === 'death' ? /^((adv|dis):)?death$/.test(m.target) : /(^|:)(saves|save:con)$/.test(m.target) && (hasNoAmount(m.target) || m.when || m.dice) && (!m.when || /concentrat/i.test(m.when))))
-    .map((m) => `${s.name}: ${what === 'death' && m.target !== 'death' ? (m.target[0] === 'a' ? 'advantage' : 'disadvantage') : m.by ? `+${scaled(c, m.by, m.amount)}` : modText({ ...m, when: undefined }).replace(/ on .*$/, '').toLowerCase()}`));
+  [...modifierSources(c).flatMap((s) => s.modifiers!.filter((m) => holds(c, m) && (what === 'death' ? /^((adv|dis):)?death$/.test(m.target) : /(^|:)(saves|save:con)$/.test(m.target) && (hasNoAmount(m.target) || m.when || m.dice) && (!m.when || /concentrat/i.test(m.when))))
+    .map((m) => `${s.name}: ${what === 'death' && m.target !== 'death' ? (m.target[0] === 'a' ? 'advantage' : 'disadvantage') : m.by ? `+${scaled(c, m.by, m.amount)}` : modText({ ...m, when: undefined }).replace(/ on .*$/, '').toLowerCase()}`)), ...(what === 'concentration' ? mindful(c) : [])];
 
 /** What changes your Armor Class or attacks against you in some situations, for the AC breakdown. */
 export const acSituations = (c: Character): string[] =>

@@ -453,3 +453,7 @@ export function concentrationDC(edition: Edition, damage: number): number {
   const dc = Math.max(10, Math.floor(Math.max(0, damage) / 2));
   return edition === '2024' ? Math.min(30, dc) : dc;
 }
+
+/** What the save to keep concentrating says. No natural 1 or 20 here: only the total counts. */
+export const concentrationSave = (keep: { spell: string; dc: number }, total: number): { good: boolean; text: string } =>
+  (total >= keep.dc ? { good: true, text: `DC ${keep.dc}: you keep ${keep.spell}.` } : { good: false, text: `DC ${keep.dc}: you lose ${keep.spell}.` });
