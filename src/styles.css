@@ -1571,16 +1571,17 @@ button.act-remove { color: var(--muted); }
 .card-head .act { margin: -8px -4px -8px 0; }
 @media (hover: hover) { button.act:hover:not(:disabled) { background: none; color: var(--accent); } }
 
-/* v1.209: windows close with their curled top right corner (Curl.tsx). The window is cut along the curl, so the page behind it shows; its shadow
-   would be cut too, so it has none. Fixed things inside a cut window are cut as well: put those in the body.
-   The corner scrolls away with the content (v1.210, Omer): --cy is how far, set by Curl.tsx. */
-@property --cy { syntax: '<length>'; inherits: false; initial-value: 0px; }
-:root { --curl-lo: #1a2442; --curl-mid: #2b3a68; --curl-hi: #4a5f9c; --curl-edge: #6478b8; --curl-x: #5eead4; --curl-shadow: rgb(0 0 0 / .75); }
-:root[data-look='pages'] { --curl-lo: #b8955a; --curl-mid: #e6cd99; --curl-hi: #fff4d8; --curl-edge: #7a5a2e; --curl-x: var(--accent); --curl-shadow: rgb(42 22 5 / .5); }
+/* v1.209: windows close with their curled top right corner (Curl.tsx). v1.210, v1.211 (Omer): the corner scrolls away with what is in the window.
+   The hole behind it is left out of the window's paper, a drawing with `background-attachment: local`, so the phone scrolls it together with the
+   content and nothing is worked out while scrolling (a clip-path moved by a script lagged behind). The lines along the top and right edge are in the
+   drawing too, since a real border would cross the hole; so would a shadow. A window's own `background` is not used: change --paper. */
+:root { --paper: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100%' height='100%'><defs><clipPath id='c'><path d='M62 -1C36 13.9 14.9 35 0 61V99999H9999V-1z'/></clipPath></defs><svg x='100%' width='100%' height='100%' overflow='visible'><g transform='scale(-1 1)'><rect width='100%' height='100%' fill='%23131b2d' clip-path='url(%23c)'/><path d='M9999 .5H60M.5 61V99999' fill='none' stroke='%238caaff' stroke-opacity='.22'/></g></svg></svg>") 0 0 / 100% 100% no-repeat; --curl-lo: #1a2442; --curl-mid: #2b3a68; --curl-hi: #4a5f9c; --curl-edge: #6478b8; --curl-x: #5eead4; --curl-shadow: rgb(0 0 0 / .75); }
+:root[data-look='pages'] { --paper: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3'/><feColorMatrix values='0 0 0 0 .4 0 0 0 0 .26 0 0 0 0 .1 0 0 0 .18 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"), url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100%' height='100%'><defs><radialGradient id='g' cx='0' cy='0' r='1' gradientTransform='translate(.45 .3) scale(.778 .99)'><stop stop-color='%23f3e5c2'/><stop offset='.65' stop-color='%23e6d0a0'/><stop offset='1' stop-color='%23d2b378'/></radialGradient><clipPath id='c'><path d='M62 -1C36 13.9 14.9 35 0 61V99999H9999V-1z'/></clipPath></defs><svg x='100%' width='100%' height='100%' overflow='visible'><g transform='scale(-1 1)'><rect width='100%' height='100%' fill='url(%23g)' clip-path='url(%23c)'/><path d='M9999 .5H60M.5 61V99999' fill='none' stroke='%232b1a0c' stroke-opacity='.35'/></g></svg></svg>") 0 0 / 100% 100% no-repeat; --curl-lo: #b8955a; --curl-mid: #e6cd99; --curl-hi: #fff4d8; --curl-edge: #7a5a2e; --curl-x: var(--accent); --curl-shadow: rgb(42 22 5 / .5); }
 :is(.pad, .item-card, .info-pop, .roll-card):has(> .curl) {
   --px: 18px; --pt: 12px; --gp: 0px; box-shadow: none !important;
-  clip-path: polygon(-60px -130px, calc(100% - 63px) -130px, calc(100% - 63.0px) calc(0.0px - var(--cy)), calc(100% - 58.2px) calc(2.9px - var(--cy)), calc(100% - 53.5px) calc(5.9px - var(--cy)), calc(100% - 48.9px) calc(9.0px - var(--cy)), calc(100% - 44.4px) calc(12.3px - var(--cy)), calc(100% - 40.1px) calc(15.7px - var(--cy)), calc(100% - 35.9px) calc(19.3px - var(--cy)), calc(100% - 31.8px) calc(23.0px - var(--cy)), calc(100% - 27.8px) calc(26.8px - var(--cy)), calc(100% - 24.0px) calc(30.8px - var(--cy)), calc(100% - 20.3px) calc(34.9px - var(--cy)), calc(100% - 16.7px) calc(39.1px - var(--cy)), calc(100% - 13.3px) calc(43.4px - var(--cy)), calc(100% - 10.0px) calc(47.9px - var(--cy)), calc(100% - 6.9px) calc(52.5px - var(--cy)), calc(100% - 3.9px) calc(57.2px - var(--cy)), calc(100% - 1.0px) calc(62.0px - var(--cy)), calc(100% + 60px) calc(62px - var(--cy)), calc(100% + 60px) calc(100% + 60px), -60px calc(100% + 60px));
+  background: var(--paper) !important; background-attachment: local !important; border-top-color: transparent !important; border-right-color: transparent !important;
 }
+:root[data-look='pages'] .roll-card:has(> .curl) { --paper: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100%' height='100%'><defs><clipPath id='c'><path d='M62 -1C36 13.9 14.9 35 0 61V99999H9999V-1z'/></clipPath></defs><svg x='100%' width='100%' height='100%' overflow='visible'><g transform='scale(-1 1)'><rect width='100%' height='100%' fill='%23ecdab0' clip-path='url(%23c)'/><path d='M9999 .5H60M.5 61V99999' fill='none' stroke='%232b1a0c' stroke-opacity='.4'/></g></svg></svg>") 0 0 / 100% 100% no-repeat; }
 .item-card:has(> .curl) { --px: 14px; --pt: 14px; --gp: 8px; }
 :is(.add-sheet, .money-sheet, .roll-card):has(> .curl) { --gp: 10px; }
 .portrait-sheet:has(> .curl) { --gp: 12px; }
@@ -1597,3 +1598,7 @@ button.act-remove { color: var(--muted); }
 .curl > button:active .c-cross, .curl > button:focus-visible .c-cross { stroke-width: 4; }
 .curl > button:focus-visible { outline: none !important; }
 .curl-head { min-height: 44px; padding-right: 48px; }
+/* The foot that stays at the bottom of a window covers the drawn right edge, so it brings its own */
+:is(.item-card, .pad):has(> .curl) .item-add { box-shadow: inset -1px 0 var(--foot-edge); }
+:root { --foot-edge: rgb(140 170 255 / .22); }
+:root[data-look='pages'] { --foot-edge: rgb(43 26 12 / .35); }
