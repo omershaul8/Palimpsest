@@ -16,7 +16,7 @@ export function AttackButton(props: { c: Character; a: Attack; cost: AttackCost;
   return (
     <>
       {why
-        ? <button type="button" className={`rollable ${className} spent`} aria-expanded={!!el} title={why} onClick={press}><span className="sr-only">{props.label}, {why} </span>{props.children}</button>
+        ? <button type="button" className={`rollable ${className} spent`} aria-expanded={!!el} title={why} onClick={press}><span className="sr-only">{props.label}. {why} </span>{props.children}</button>
         : <RollButton className={className} label={props.label} onTap={() => props.onRoll(cost)}>{props.children}</RollButton>}
       {el && why && (
         <Popover anchor={el} onClose={() => setEl(null)}>

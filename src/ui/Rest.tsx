@@ -100,7 +100,7 @@ export function RestSheet({ c, replace, onClose }: { c: Character; replace: (nex
               })}
             </ul>
             {rolls[0] && <p className="muted small">Rolled {rolls[0].face} {signed(con)} = {rolls[0].heal} HP{rolls[0].gained < rolls[0].heal ? ` (${rolls[0].gained} fit under your max)` : ''} · <button type="button" className="link" onClick={undo}>Undo</button></p>}
-            {c.hp.current >= maxHp(c) && rolls.length === 0 && <p className="hint">You're at full HP, so there's no need to spend hit dice.</p>}
+            {c.hp.current >= maxHp(c) && rolls.length === 0 && <p className="hint">You’re at full HP, so there’s no need to spend hit dice.</p>}
             {restoreN > 0 && (
               <div className="row rest-restore">
                 <div className="grow"><b>Sorcerous Restoration</b><div className="muted small">Regain {restoreN} sorcery point{restoreN > 1 ? 's' : ''}. Once per long rest.</div></div>
@@ -117,7 +117,7 @@ export function RestSheet({ c, replace, onClose }: { c: Character; replace: (nex
           <>
             <p className="label-caps">After 8 hours ({c.edition} rules)</p>
             {long.length ? <ul className="rest-lines">{long.map((l, i) => <li key={i}><b>{l.label}</b><span>{l.detail}</span></li>)}</ul>
-              : <p className="hint">Nothing to recover: you're already fully rested.</p>}
+              : <p className="hint">Nothing to recover: you’re already fully rested.</p>}
           </>
         )}
 

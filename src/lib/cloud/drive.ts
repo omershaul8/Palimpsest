@@ -140,7 +140,7 @@ export class Drive {
       body: JSON.stringify(meta),
     });
     const session = start.headers.get('Location');
-    if (!session) throw new DriveError(0, 'Google Drive did not start the upload.');
+    if (!session) throw new DriveError(0, 'Google Drive didn’t start the upload.');
     return (await this.call(session, { method: 'PUT', body })).json();
   }
 

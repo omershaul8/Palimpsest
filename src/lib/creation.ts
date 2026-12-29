@@ -479,10 +479,20 @@ export function spellGroupOptions(d: Draft, g: SpellGroup): string[] {
 
 // ---------- validation ----------
 
+/** The books start some lists with "Choose A or B:", which the app's own words already say. */
+export const equipText = (desc: string) => desc.replace(/^Choose [A-Z](, [A-Z])*,? or [A-Z]: ?/, '');
+
+/** "Choose 1 holy symbol": the group's label as part of a sentence. Some labels bring their own count or verb ("any simple weapon", "two martial weapons"). */
+export function chooseText(n: number, what: string): string {
+  if (/^choose /i.test(what)) return what[0].toUpperCase() + what.slice(1);
+  if (/^(an?|any|one|two|three) /.test(what)) return `Choose ${what}`;
+  return `Choose ${n} ${n === 1 ? what.replace(/\b(skill|language|spell|cantrip|symbol|set|weapon|tool|instrument)s$/i, '$1').replace(/\bfoci$/i, 'focus') : what}`;
+}
+
 /** What still needs doing on a step; an empty list means the step is complete. */
 export function stepIssues(d: Draft, step: StepId): string[] {
   const issues: string[] = [];
-  const need = (n: number, have: number | undefined, what: string) => { if ((have ?? 0) !== n) issues.push(`Choose ${n} ${what} (${have ?? 0} chosen).`); };
+  const need = (n: number, have: number | undefined, what: string) => { if ((have ?? 0) !== n) issues.push(`${chooseText(n, what)} (${have ?? 0} chosen).`); };
   const askRaise = () => askers(d).filter((x) => x.step === step).flatMap((x) => raiseIssues(draftSheet(d), x.ask, d.asked?.[x.key]));
   switch (step) {
     case 'basics':
@@ -548,7 +558,7 @@ export function stepIssues(d: Draft, step: StepId): string[] {
       for (const { key, group, source } of equipmentGroups(d)) {
         const sel = d.equipment[key];
         const opt = group.options.length === 1 ? 0 : sel?.option ?? -1;
-        if (opt < 0) { issues.push(`Choose ${source} equipment: ${group.desc}`); continue; }
+        if (opt < 0) { issues.push(`Choose ${source} equipment: ${equipText(group.desc)}`); continue; }
         group.options[opt].picks.forEach((p, i) => need(p.count, sel?.picks[i]?.length, p.label.toLowerCase()));
       }
       break;

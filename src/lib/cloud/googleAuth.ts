@@ -68,7 +68,7 @@ function loadGis(): Promise<Gis> {
     const s = document.createElement('script');
     s.src = 'https://accounts.google.com/gsi/client';
     s.async = true;
-    s.onload = () => (w.google?.accounts?.oauth2 ? done(w.google) : fail(new Error('Google sign-in did not load.')));
+    s.onload = () => (w.google?.accounts?.oauth2 ? done(w.google) : fail(new Error('Google sign-in didn’t load.')));
     s.onerror = () => { gis = null; s.remove(); fail(new Error('Couldn’t reach Google. Check the internet connection.')); };
     document.head.appendChild(s);
   });

@@ -93,7 +93,7 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
             {canEquip(it) ? <Check label="Equipped" hideLabel checked={it.equipped} onChange={(v) => edit((d) => setEquipped(d, d.items.findIndex((x) => x.id === it.id), v))} /> : <span className="equip-gap" aria-hidden />}
           </div>
         )} />
-        <p className="hint">The box marks a weapon, armor or worn item as equipped.</p>
+        <p className="hint">Tick the box of a weapon, armor or worn item to equip it.</p>
       </Section>
       {openIndex >= 0 && (
         <ItemCard

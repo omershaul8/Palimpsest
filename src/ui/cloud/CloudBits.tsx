@@ -21,7 +21,7 @@ function status(cloud: Cloud): { mark: '' | 'ok' | 'warn'; text: string } {
   const { state, waiting: n, conflicts } = cloud;
   const left = n ? `${n} change${n === 1 ? ' waits' : 's wait'} on this ${here}.` : '';
   if (state === 'off') return { mark: '', text: '' };
-  if (state === 'reconnect') return { mark: 'warn', text: `${left ? `${left} ` : ''}Google needs a tap to go on.` };
+  if (state === 'reconnect') return { mark: 'warn', text: `${left ? `${left} ` : ''}Tap Reconnect to go on saving to your Drive.` };
   if (state === 'error') return { mark: 'warn', text: `${cloud.message} ${left}`.trim() };
   if (conflicts.length) return { mark: 'warn', text: `Changed on two devices: ${and(conflicts.map((c) => c.here.name))}.` };
   if (cloud.ask.length) return { mark: 'warn', text: `${cloud.ask.length} only on this ${here}. Copy to your Drive?` };

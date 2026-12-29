@@ -3,8 +3,9 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
-  { version: '1.210', lines: ['The curled corner that closes a window scrolls away with what’s in the window.'] },
-  { version: '1.209', lines: ['Adding, editing and removing items, spells and feats have drawings instead of words: a plus, a quill and a bin.', 'Windows close with their top right corner, which curls over like a page.'] },
+  { version: '1.212', lines: ['Some hints and messages are worded more clearly, mostly in the character creator.'] },
+  { version: '1.210', lines: ['The curled corner of a window scrolls away with the rest of the page.'] },
+  { version: '1.209', lines: ['Items, spells and feats have small drawings for adding (a plus), editing (a quill) and removing (a bin).', 'Every window’s top right corner curls over like a page. Tap it to close the window.'] },
   { version: '1.208', lines: ['In the lists for adding spells, feats, items and followers, the book’s name is part of the small text, so names have room again.'] },
   { version: '1.207', lines: ['A character can use both rule sets: on the Features page, turn on “Also use the 2014 rules” (or 2024). Spells, feats, items and followers from the other rules then join the lists.', 'When both have a version, you can read each one and pick the one you want.'] },
   { version: '1.206', lines: ['What’s in a container is shown as drawings on its card. Tap a thing to open it, or hold it to take out as many as you want.', 'You can pick another drawing for an item in Edit item.'] },

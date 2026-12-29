@@ -605,6 +605,8 @@ artifact build, Pages workflow, version = commit count).
   Windows close with their curled top right corner (Omer picked B, page curl, from `action-icons/close/corner/`): `<Curl onClose>` in `src/ui/Curl.tsx` is the window's first child, its heading row has the class `curl-head`, and `styles.css` cuts the window along the curl (since v1.211 in its background). **A new window needs both.** Panels that are part of the page (AC breakdown, follower card) have a pen cross (`ActButton act="close"`).
 - v1.210–1.211: the curled corner scrolls away with the window's content (Omer; before, it stayed in view). v1.210 moved a `clip-path` along by script, which lagged on Omer's phone ("a bit glitchy"). Now the hole is left out of the window's paper: `--paper` in `styles.css` is a drawing with `background-attachment: local`,
   so the phone scrolls it with the content and nothing is redrawn (measured: 38 redraws in one swipe before, 0 now). A window with a `<Curl>` ignores its own `background` and top/right border: change `--paper`. **Don't run scripts on scroll to move things that must stay in step with the content.**
+- v1.212: third humanizer pass (Omer: "check all possible screens and menus"): every text in the code, plus the texts as they appear, read by opening every page, window and menu in both looks, the creator and Level up (scripts in project files `ui-audit/humanizer-3/`). About 25 reworded.
+  Sentences put together from parts were the worst ("Choose 1 choose one kind of gaming set"): `chooseText` and `equipText` in creation.ts, `fromWords` in Abilities.tsx. Say "page", not "tab", for the sheet's pages. Curly apostrophes in the app's own texts.
 
 ## Backlog / ideas raised
 

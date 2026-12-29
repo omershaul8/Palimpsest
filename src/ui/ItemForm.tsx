@@ -76,7 +76,7 @@ function IconPick({ it, onPick }: { it: Item; onPick: (icon: ContainerIcon | und
           <button key={i.id} type="button" className={now === i.id ? 'on' : ''} aria-pressed={now === i.id} onClick={() => onPick(i.id)}><ContainerArt icon={i.id} /><span>{i.name}</span></button>
         ))}
       </div>
-      <p className="hint">{own ? <>You picked this drawing. <button type="button" className="link" onClick={() => onPick(undefined)}>Choose from the name again</button></> : 'Chosen from the name. Tap another drawing to change it.'}</p>
+      <p className="hint">{own ? <>You picked this drawing. <button type="button" className="link" onClick={() => onPick(undefined)}>Let the name decide</button></> : 'The item’s name decides the drawing. Tap another one to change it.'}</p>
     </div>
   );
 }
@@ -97,7 +97,7 @@ function ItemIconPick({ it, onPick }: { it: Item; onPick: (icon: ItemIcon | unde
           ))}
         </div>
       )}
-      <p className="hint">{it.icon ? <><button type="button" className="link" onClick={() => onPick(undefined)}>Choose from the name again</button></> : 'Chosen from the name. You see it on the card of the container the item is in.'}</p>
+      <p className="hint">{it.icon ? <><button type="button" className="link" onClick={() => onPick(undefined)}>Let the name decide</button></> : 'The item’s name decides the drawing. It shows on the card of the container you keep the item in.'}</p>
     </div>
   );
 }
@@ -353,7 +353,7 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
 
       {preview && (
         <div className="attack-preview">
-          <small>{props.isNew ? 'Adds to Combat' : 'On the Combat tab'}</small>
+          <small>{props.isNew ? 'Adds to Combat' : 'On the Combat page'}</small>
           <div className="row"><span className="grow">{preview.name}</span><b>{preview.toHit}</b><span className="muted">{preview.dmg}</span></div>
         </div>
       )}

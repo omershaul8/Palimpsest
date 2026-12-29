@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fillOf } from './containers';
-import {
+import { chooseText, equipText,
   abilityBonuses, askers, askTaken, buildCharacter, draftSheet, lineageCasting, chosenEquipment, cleanDraft, equipmentGroups, finalScores, groupOptions, isWeaponProficient,
   masteryWeapons, newDraft, spellGroupOptions, pointBuySpent, proficiencyGroups, setMethod, spellGroups, srdFor, stepIssues, steps, weaponKey,
   type Draft,
@@ -310,4 +310,16 @@ it('the 2024 Soldier picks a gaming set', () => {
   const d = autofill(draft('2024', { classId: 'fighter', speciesId: 'orc', backgroundId: 'soldier' }));
   expect(proficiencyGroups(d).find((g) => g.key === 'bg-tools')!.options).toEqual(['Dice', 'Dragonchess', 'Playing Cards', 'Three-Dragon Ante']);
   expect(buildCharacter(d).profSources!['tool:Dice']).toEqual(['Soldier (background)']);
+});
+
+describe('what still needs choosing, in words', () => {
+  it('reads as a sentence whatever the group is called', () => {
+    expect(chooseText(1, 'choose one kind of gaming set')).toBe('Choose one kind of gaming set');
+    expect(chooseText(1, 'any simple weapon')).toBe('Choose any simple weapon');
+    expect(chooseText(2, 'two martial weapons')).toBe('Choose two martial weapons');
+    expect(chooseText(1, 'holy symbols')).toBe('Choose 1 holy symbol');
+    expect(chooseText(1, 'cleric level 1 spells')).toBe('Choose 1 cleric level 1 spell');
+    expect(chooseText(3, 'languages')).toBe('Choose 3 languages');
+    expect(equipText('Choose A or B: (A) Spear; or (B) 50 GP')).toBe('(A) Spear; or (B) 50 GP');
+  });
 });

@@ -80,7 +80,7 @@ interface Power {
 
 const POWERS: Power[] = [
   { id: 'knack', kind: 'soulknife', level: 3, name: 'Psi-Bolstered Knack', type: 'bonus', hint: 'add a die to a failed skill or tool check' },
-  { id: 'whispers', kind: 'soulknife', level: 3, name: 'Psychic Whispers', type: 'roll', hint: 'the roll is the hours it lasts' },
+  { id: 'whispers', kind: 'soulknife', level: 3, name: 'Psychic Whispers', type: 'roll', hint: 'lasts as many hours as you roll' },
   { id: 'homing', kind: 'soulknife', level: 9, name: 'Homing Strikes', type: 'bonus', hint: 'add a die to a missed Psychic Blade attack' },
   { id: 'teleport', kind: 'soulknife', level: 9, name: 'Psychic Teleportation', type: 'roll', hint: 'bonus action, up to 10 ft times the roll' },
   { id: 'veil', kind: 'soulknife', level: 13, name: 'Psychic Veil', type: 'uses', hint: 'action, invisible for up to 1 hour', again: 1, feature: 'Psychic Veil' },

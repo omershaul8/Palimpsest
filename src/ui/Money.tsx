@@ -67,14 +67,14 @@ export function ExchangeSheet(props: { purse: Coins; onDone: (purse: Coins) => v
   const r = exchange(purse, n, from, to);
   const tidied = tidy(purse);
   const canTidy = valueCp(tidied) === valueCp(purse) && (tidied.cp !== purse.cp || tidied.sp !== purse.sp);
-  const reason = from === to ? 'Pick two different coins.' : n > purse[from] ? `You have ${purse[from]} ${from}.`
-    : n * CP_VALUE[from] < CP_VALUE[to] ? `${n} ${from} is less than 1 ${to}.` : '';
+  const reason = from === to ? 'Pick two different coins.' : n > purse[from] ? `You have ${coinsText({ [from]: purse[from] })}.`
+    : n * CP_VALUE[from] < CP_VALUE[to] ? `${n.toLocaleString('en-US')} ${from} is less than 1 ${to}.` : '';
   return (
     <Sheet title="Exchange coins" label="Exchange coins" onClose={props.onClose}>
       <div className="exchange-row">
         <NumInput value={n} min={0} label="How many" onChange={setN} />
         <select aria-label="From coin" value={from} onChange={(e) => setFrom(e.target.value as CoinUnit)}>
-          {COIN_ORDER.map((k) => <option key={k} value={k}>{k} (have {purse[k]})</option>)}
+          {COIN_ORDER.map((k) => <option key={k} value={k}>{k} (have {purse[k].toLocaleString('en-US')})</option>)}
         </select>
         <span className="muted" aria-hidden>→</span>
         <select aria-label="To coin" value={to} onChange={(e) => setTo(e.target.value as CoinUnit)}>
@@ -82,13 +82,13 @@ export function ExchangeSheet(props: { purse: Coins; onDone: (purse: Coins) => v
         </select>
       </div>
       <div className="row wrap filter-chips">
-        <button type="button" className="chip" disabled={!purse[from]} onClick={() => setN(purse[from])}>Max ({purse[from]})</button>
+        <button type="button" className="chip" disabled={!purse[from]} onClick={() => setN(purse[from])}>Max ({purse[from].toLocaleString('en-US')})</button>
         <button type="button" className="chip" disabled={!canTidy} onClick={() => props.onDone(tidied)} title="10 cp → 1 sp, 10 sp → 1 gp">
           Tidy up small coins{canTidy ? ` (→ ${coinsText({ cp: tidied.cp, sp: tidied.sp, gp: tidied.gp - purse.gp })})` : ''}
         </button>
       </div>
       <div className={r ? 'money-result' : 'money-result bad'} role="status">
-        {r ? <>{n} {from} becomes <b>{r.got} {to}</b>. Purse after: {coinsText(r.purse)}.</> : reason || 'Nothing to exchange.'}
+        {r ? <>{coinsText({ [from]: n })} becomes <b>{coinsText({ [to]: r.got })}</b>. Purse after: {coinsText(r.purse)}.</> : reason || 'Nothing to exchange.'}
       </div>
       <button type="button" className="primary big-cta wide" disabled={!r} onClick={() => r && props.onDone(r.purse)}>Exchange</button>
     </Sheet>

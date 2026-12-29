@@ -41,11 +41,14 @@ function SourceText({ c, k }: { c: Character; k: string }) {
   if (!from.length) return <p>Not proficient.</p>;
   return (
     <>
-      <p><b>Proficient</b> from {from.join(', ')}.</p>
-      {expertise.length > 0 && <p><b>Expertise</b> from {expertise.join(', ')}.</p>}
+      <p><b>Proficient</b> from {fromWords(from)}.</p>
+      {expertise.length > 0 && <p><b>Expertise</b> from {fromWords(expertise)}.</p>}
     </>
   );
 }
+
+/** Where a proficiency comes from, to follow "from": picks made in the creator are stored as "Chosen …". */
+const fromWords = (src: string[]) => src.map((s) => s.replace(/^Chosen\b/, 'your choice').replace(/^Replacement: (.*)$/, 'your replacement pick ($1)')).join(', ');
 
 const PROF_MARK = ['○', '●', '◉'];
 const PROF_NAME = ['Not proficient', 'Proficient', 'Expertise'];

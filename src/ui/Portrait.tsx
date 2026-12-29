@@ -198,7 +198,7 @@ async function openMedia(file: File, url: string, clips: boolean): Promise<Media
 /**
  * Square-crop a picked file: drag to move, slider to zoom. `arch` also marks what the framed picture on the first page
  * shows. Returns a small JPEG data URL and, with `clips`, the moving version of a GIF or video (`kept` is false when this
- * browser couldn't store it).
+ * browser couldn’t store it).
  */
 export function Cropper({ file, onDone, onCancel, arch = false, clips = false }: { file: File; onDone: (dataUrl: string, clip?: Clip, kept?: boolean) => void; onCancel: () => void; arch?: boolean; clips?: boolean }) {
   const [media, setMedia] = useState<Media | null>(null);
@@ -217,7 +217,7 @@ export function Cropper({ file, onDone, onCancel, arch = false, clips = false }:
       if (m.moving && file.size > CLIP_MAX) setFailed(`This animation is ${(file.size / 1024 / 1024).toFixed(1)} MB, and the most that fits is ${CLIP_MAX / 1024 / 1024} MB. Make it shorter or smaller (512 × 512 is enough); a GIF gets much smaller as an MP4.`);
       else setMedia(m);
     }, () => {
-      if (live) setFailed(file.type.startsWith('video/') ? (clips ? "This browser can't open that video. Try an MP4 or WebM." : 'Only a still picture fits here. Try a JPG or PNG.') : "That file isn't a picture this browser can open. Try a JPG or PNG.");
+      if (live) setFailed(file.type.startsWith('video/') ? (clips ? 'This browser can’t open that video. Try an MP4 or WebM.' : 'Only a still picture fits here. Try a JPG or PNG.') : 'That file isn’t a picture this browser can open. Try a JPG or PNG.');
     });
     return () => { live = false; URL.revokeObjectURL(url); };
   }, [file, clips]);
@@ -268,7 +268,7 @@ export function Cropper({ file, onDone, onCancel, arch = false, clips = false }:
       <input type="range" className="crop-zoom" min={1} max={4} step={0.01} value={zoom} aria-label="Zoom" onChange={(e) => setZoom(Number(e.target.value))} />
       <div className="row">
         <button type="button" className="grow" onClick={onCancel}>Cancel</button>
-        <button type="button" className="primary grow2" disabled={saving} onClick={() => void save().catch(() => { setSaving(false); setFailed('That file could not be read. Pick it again.'); })}>{saving ? 'Saving…' : 'Use this'}</button>
+        <button type="button" className="primary grow2" disabled={saving} onClick={() => void save().catch(() => { setSaving(false); setFailed('That file couldn’t be read. Pick it again.'); })}>{saving ? 'Saving…' : 'Use this'}</button>
       </div>
     </div>
   );
@@ -336,7 +336,7 @@ export function PortraitSheet({ c, edit, onClose }: { c: Character; edit: Edit; 
                   : <button type="button" className="ghost danger-text" onClick={() => setConfirm(true)}>Remove portrait</button>)}
               </div>
             </div>
-            {lost && <p className="warn">This browser couldn't store the animation, so it only plays until the page closes. The still frame is saved.</p>}
+            {lost && <p className="warn">This browser couldn’t store the animation, so it only plays until the page closes. The still frame is saved.</p>}
             {!p && <p className="hint">This is the drawn portrait for {c.species.trim() ? 'your race' : 'a character without a race'}. To use your own, pick a picture, a GIF or a short video (up to 10 MB) from your device, then drag and zoom it into place.</p>}
             {!p && <div className="row">{helpButton}</div>}
             {p && (

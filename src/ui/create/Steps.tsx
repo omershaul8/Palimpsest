@@ -1,6 +1,6 @@
 import { Icon } from '../icons';
 import { useState } from 'react';
-import {
+import { equipText,
   abilityBonuses, abilityName, askers, featNeed, speciesFeats, stepOptions, askTaken, draftSheet, magicInitiates, backgroundOf, chosenEquipment, classOf, classStepChoices, equipmentGroups, finalScores,
   fixedSkills, grantedSpells, groupOptions, itemName, newDraft, POINT_BUY_BUDGET, POINT_BUY_COST, pointBuySpent,
   castsAtFirst, proficiencyGroups, setMethod, skillName, speciesOf, speciesTraitChoices, lineageCasting, lineageAbilities, spellGroupOptions, spellGroups, srdFor, STANDARD_ARRAY,
@@ -278,7 +278,7 @@ export function AbilitiesStep({ d, set }: StepProps) {
           })}
         </tbody>
       </table>
-      <p className="hint">Bonuses come from your {d.edition === '2014' ? 'race' : 'background'}. Scores can't go above 20.</p>
+      <p className="hint">Bonuses come from your {d.edition === '2014' ? 'race' : 'background'}. Scores can’t go above 20.</p>
     </div>
   );
 }
@@ -315,7 +315,7 @@ export function EquipmentStep({ d, set }: StepProps) {
         const update = (next: { option: number; picks: string[][] }) => set({ ...d, equipment: { ...d.equipment, [key]: next } });
         return (
           <section key={key} className="card">
-            <h3>{source}{group.desc && group.desc !== 'You also get' ? `: ${group.desc}` : ''}</h3>
+            <h3>{source}{group.desc && group.desc !== 'You also get' ? `: ${equipText(group.desc)}` : ''}</h3>
             {group.options.length > 1 ? (
               <div className="options">
                 {group.options.map((o, i) => (
@@ -347,7 +347,7 @@ export function EquipmentStep({ d, set }: StepProps) {
           </section>
         );
       })}
-      <p className="hint">You'll start with {eq.items.length} kinds of items and {eq.gold} GP. Packs come with everything already inside.</p>
+      <p className="hint">You’ll start with {eq.items.length} kinds of items and {eq.gold} GP. Packs come with everything already inside.</p>
     </div>
   );
 }
@@ -376,7 +376,7 @@ export function SpellsStep({ d, set }: StepProps) {
         <ChipPick key={src} label="Magic Initiate spellcasting ability" count={1} options={['int', 'wis', 'cha']} name={(a) => abilityName(a as Ability)}
           selected={d.featAbility[src] ? [d.featAbility[src]!] : []} onChange={(v) => set({ ...d, featAbility: { ...d.featAbility, [src]: (v[0] as Ability) ?? null } })} />
       ))}
-      <p className="hint">© concentration · ® ritual. Tap “i” for a spell's details.</p>
+      <p className="hint">© concentration · ® ritual. Tap “i” for a spell’s details.</p>
     </div>
   );
 }

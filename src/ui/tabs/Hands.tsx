@@ -49,7 +49,7 @@ export function Hands({ c, replace }: { c: Character; replace: Replace }) {
           </div>
           <p>
             {x.nick ? `Part of the same Attack action (${x.nickBy}).` : 'Costs your bonus action.'}
-            {x.mod > 0 && (x.style ? ` Your fighting style keeps the +${x.mod} damage.` : ` No +${x.mod} to the damage.`)}
+            {x.mod > 0 && (x.style ? ` Your fighting style keeps the +${x.mod} damage.` : ` The +${x.mod} isn’t added to the damage.`)}
             {x.swap && ' Change hands to use Nick and save the bonus action.'}
           </p>
         </div>

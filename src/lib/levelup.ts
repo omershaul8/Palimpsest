@@ -531,7 +531,7 @@ export function levelSpellGroups(c: Character, d: LevelDraft): LevelSpellGroup[]
   if (max === 0 || !cls.spellcasting) return groups;
   if (cls.spellcasting.spellbook > 0) {
     groups.push({ key: 'spellbook', label: 'Spellbook', count: level === 1 ? cls.spellcasting.spellbook : cls.bookPerLevel ?? 2, options: list(1, max), prepared: false,
-      hint: `Spells of level ${max === 1 ? '1' : `1 to ${max}`} for your spellbook. Mark the ones you prepare on the Spells tab.` });
+      hint: `Spells of level ${max === 1 ? '1' : `1 to ${max}`} for your spellbook. Mark the ones you prepare on the Spells page.` });
     return groups;
   }
   const known2014 = c.edition === '2014' && row.prepared !== null;

@@ -81,7 +81,7 @@ export function Places(props: { c: Character; row: (it: Item) => ReactNode; onFo
   return (
     <>
       <div className="box-head on-me"><span className="box-name">On me</span><span className="box-fill">{Math.round(loose.reduce((n, i) => n + i.qty * i.weight, 0) * 100) / 100} lb</span></div>
-      {loose.length ? loose.map(row) : <p className="hint">Nothing outside a container.</p>}
+      {loose.length ? loose.map(row) : <p className="hint">Everything is packed in a container.</p>}
       {boxes(itemsIn(c, null))}
     </>
   );

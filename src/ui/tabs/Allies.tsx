@@ -379,7 +379,7 @@ function FromSpell({ c, spells, onAdd }: { c: Character; spells: SummonSpell[]; 
               {Array.from({ length: 10 - s.level }, (_, i) => s.level + i).map((l) => <option key={l} value={l}>{ordinal(l)}</option>)}
             </select>
           </label>
-          <p className="muted small">{s.scaling === 'steed' ? 'Choose the steed\'s creature type:' : 'Choose the Breath Weapon damage type:'}</p>
+          <p className="muted small">{s.scaling === 'steed' ? 'Choose the steed’s creature type:' : 'Choose the Breath Weapon damage type:'}</p>
           <div className="row wrap">
             {s.variants!.map((v) => <button key={v} type="button" className="primary" onClick={() => onAdd(summon(c, s, level, v)!)}>{v}</button>)}
           </div>
@@ -452,7 +452,7 @@ function FromCreature({ c, onAdd }: { c: Character; onAdd: (f: Follower) => void
           </li>
         ))}
       </ul>
-      <p className="hint">{shown.length} {shown.length === 1 ? 'creature' : 'creatures'} ({listNote(c.edition, both)}){shown.length > 200 ? ' (first 200 shown, search to narrow)' : ''}. Tap one to add it.</p>
+      <p className="hint">{shown.length} {shown.length === 1 ? 'creature' : 'creatures'} ({listNote(c.edition, both)}){shown.length > 200 ? '. The first 200 are shown, so search to find the rest' : ''}. Tap one to add it.</p>
       {viewing && <CreaturePage own={c.edition} versions={versionsOf(viewing, all)} start={viewing} onClose={() => setViewing(null)} onAdd={(m) => onAdd(fromMonster(m, kind))} />}
     </>
   );
