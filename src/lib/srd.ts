@@ -11,6 +11,8 @@ import type { Ability, AttackWith, Edition, FeatAttack, FeatSpell, Item, ItemMod
 
 /** What a feature from a Library book changes on the sheet, besides its text. */
 export interface FeatureFx {
+  /** A feat of the other edition than the character's. */
+  edition?: Edition;
   uses?: UsesRule;
   modifiers?: ItemModifier[];
   when?: string;
@@ -32,7 +34,7 @@ export interface FeatureFx {
 }
 export interface Named { name: string; desc: string; fx?: FeatureFx }
 /** Which Library book an element comes from; none for the free rules. */
-export interface FromBook { book?: string; page?: number }
+export interface FromBook { book?: string; page?: number; /** Of the other edition than the character's (editions.ts). */ edition?: Edition }
 /** Spells picked from a class list when a feature arrives. `level` 0 = cantrips, else up to the highest castable level. */
 export interface SpellPick { key: string; label: string; count: number; list: string; cantrips: boolean;
   /** Highest spell level to pick from, when the book says so. */
@@ -193,6 +195,8 @@ export interface SrdBackground extends FromBook {
 export interface SrdSpell extends FromBook {
   id: string; name: string; level: number; school: string; classes: string[];
   concentration: boolean; ritual: boolean; castingTime: string; range: string; duration: string; components: string; desc: string; higher: string; material: string;
+  /** On a spell of the other edition: this edition's version. */
+  ownId?: string;
 }
 export interface SrdWeapon extends FromBook { id: string; name: string; category: 'Simple' | 'Martial'; ranged: boolean; damage: string; damageType: string; versatile: string; properties: string[]; range: string; weight: number; mastery: string;
   /** Magic weapons from books: the ordinary weapon it is (a Dagger +1 is a dagger). */

@@ -1,5 +1,6 @@
 // What feats and species traits from Library books ask for: scores to raise, skills, tools, languages, options,
 // expertise and spells from a list. The creator, Level up and Lessons of the First Ones all ask through this. Pure logic, no React.
+import { idRules, listRules, spellIds, spellIs } from './editions';
 import { newId } from './character';
 import { applyFx, featureFields, grantSave, grantSkill, type Grant } from './effects';
 import { syncItemAttack } from './items';
@@ -149,8 +150,8 @@ export const fitsPick = (p: SpellPick, s: SrdSpell): boolean => (p.lists ? p.lis
   && (p.cantrips ? s.level === 0 : s.level > 0 && (p.exact ? s.level === p.maxLevel : s.level <= (p.maxLevel ?? 1))) && (!p.schools || p.schools.includes(s.school.toLowerCase()))
   && (!p.ritual || s.ritual) && (!p.ids || p.ids.includes(s.id)) && (!p.attack || /spell attack/i.test(s.desc));
 export function askedSpellOptions(c: Character, f: Asking, a: FeatAnswers, p: SpellPick, taken: Taken = NONE): string[] {
-  const gone = new Set([...taken.spells, ...Object.entries(a.spells).filter(([k]) => k !== p.key).flatMap(([, v]) => v), ...[f.fx, ...openOptions(f, a).map((o) => o.fx)].flatMap((fx) => fx?.spells ?? []).map((s) => s.id), ...c.spells.map((s) => s.srdId ?? '')]);
-  return SRD[c.edition].spells.filter((s) => !gone.has(s.id) && fitsPick(p, s))
+  const gone = new Set([...taken.spells, ...Object.entries(a.spells).filter(([k]) => k !== p.key).flatMap(([, v]) => v), ...[f.fx, ...openOptions(f, a).map((o) => o.fx)].flatMap((fx) => fx?.spells ?? []).map((s) => s.id), ...spellIds(c)]);
+  return listRules(c).spells.filter((s) => !gone.has(s.id) && fitsPick(p, s))
     .sort((x, y) => x.level - y.level || x.name.localeCompare(y.name)).map((s) => s.id);
 }
 
@@ -286,8 +287,8 @@ export function applyAnswers(n: Character, f: Asking, a: FeatAnswers, feature: F
   }
   for (const s of a.expertise) { grant(`expertise:${s}`, tag); n.skills[s] = 2; }
   for (const id of askedSpells(a)) {
-    const s = SRD[n.edition].spells.find((x) => x.id === id);
-    if (s && !n.spells.some((x) => x.srdId === id)) n.spells.push({ ...srdSpell(s), id: newId(), prepared: true, source: f.name, ...(ability ? { ability } : {}) });
+    const s = idRules(n).spells.find((x) => x.id === id);
+    if (s && !n.spells.some((x) => spellIs(x, id))) n.spells.push({ ...srdSpell(s), id: newId(), prepared: true, source: f.name, ...(ability ? { ability } : {}) });
   }
   if (feature && ability && f.fx?.spells?.length) feature.spellAbility = ability;
 }

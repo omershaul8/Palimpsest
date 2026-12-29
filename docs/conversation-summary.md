@@ -595,8 +595,13 @@ artifact build, Pages workflow, version = commit count).
 - v1.206: a container's card shows what is in it as drawings, four to a row (Omer picked A of six mockups in project files `containers/card-options/`, with an amount of his own). A short tap opens the thing's own card (closing it leads back to the container, `opened` in Inventory.tsx);
   holding it opens a slip under the drawings with − number + / All / Take out N (`TakeOut` in Containers.tsx), then "You took out …" with Undo. The Bag page's long press has the same amount. 108 drawings in `src/ui/ItemArt.tsx`; `src/lib/itemIcons.ts` `itemIconOf` picks one: `Item.icon`
   (chosen under Look in Edit item, or `icon` in a book's item), else a word in the name, else the kind. Books work unchanged (Omer). Containers keep their own drawings.
+- v1.207: both editions on one character, step 1 (Omer picked A, one line per name, from mockups in project files `both-editions/`; **only spells, feats, items and followers**: subclasses, species, backgrounds and whole classes were left for later). Switch "Also use the 2014 rules" in the Character section on Features
+  (`Character.bothEditions`). `src/lib/editions.ts` joins the two sets lazily and again when the Library changes: things of the other edition have ids like `2014:sleep` and `edition` set, also on the sheet. `listRules` (Level up and feat picks: only names this edition lacks), `everyVersion` (Add lists), `idRules` (**look things on a sheet up by id with this**, not `SRD[c.edition]`).
+  `rowsOf`/`versionsOf` make one row per name and the version tabs (`src/ui/Editions.tsx`: `EdTag`, `VersionTabs`); renamed items are paired in `SAME`, plain things that are equal in both have no second version. A sheet has one version of a spell: `Spell.ownId` is this edition's id for it, so **compare spells with `spellIs`**, and adding the other version switches it.
+  Feats from the other edition work by their own edition's rules (`Feature.edition`). Creatures with two versions open a page to pick; `Follower.edition` keeps the raw `srdId`. Turning the switch off keeps what is on the sheet.
 
 ## Backlog / ideas raised
 
+- Both editions, later steps if Omer asks: subclasses, species and backgrounds of the other edition; then whole classes.
 - Magic items: effects that last a while (Potion of Climbing) and once-a-day powers without charges are only in the item's text.
 - Followers: no summon spells beyond the SRD's.

@@ -141,7 +141,7 @@ function itemEntries(srd: Srd): RuleEntry[] {
   }).sort((x, y) => order.indexOf(x.group!) - order.indexOf(y.group!));
 }
 
-const creature = (m: Monster): RuleEntry => ({
+export const creature = (m: Monster): RuleEntry => ({
   id: m.id, name: m.name, group: `Challenge ${m.cr}`, line: `${m.size} ${m.type} · CR ${m.cr}`,
   facts: facts(['Kind', [`${m.size} ${m.type}`, m.align].filter(Boolean).join(', ')], ['AC', `${m.ac}${m.acNote ? ` (${m.acNote})` : ''}`], ['HP', `${m.hp} (${m.hd})`], ['Speed', m.speed],
     ['Scores', ABILITIES.map((a, i) => `${a.id.toUpperCase()} ${m.scores[i]} (${signed(modifier(m.scores[i]))})`).join(', ')],

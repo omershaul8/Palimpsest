@@ -11,8 +11,9 @@ import { addInitiateSpells, featLists, initiateIssues, initiateText, isMagicInit
 import { facts, featLacks } from './prereq';
 import { ABILITIES, fitHp, itemBonus, modifier, proficiencyBonus, totalLevel } from './rules';
 import { matches } from './search';
-import { keyOf, SRD, takenAt, type SrdLevelFeat } from './srd';
-import type { Ability, Character, Feature, ItemModifier, ProfLevel, UsesRule } from './types';
+import { guestRules, otherEdition } from './editions';
+import { keyOf, SRD, takenAt, type Srd, type SrdLevelFeat } from './srd';
+import type { Ability, Character, Edition, Feature, ItemModifier, ProfLevel, UsesRule } from './types';
 
 export const ADDED = 'Added feats';
 
@@ -21,24 +22,25 @@ export const FEAT_KINDS: Record<string, string> = { origin: 'Origin', general: '
 const STYLE = 'Fighting Style';
 
 /** Every feat of this edition, switched-on books included, by name. */
-export function allFeats(c: Character): SrdLevelFeat[] {
-  const srd = SRD[c.edition];
+export const allFeats = (c: Character): SrdLevelFeat[] =>
+  [...featsOf(SRD[c.edition], c), ...(c.bothEditions ? featsOf(guestRules(c), c, otherEdition(c.edition)) : [])].sort((a, b) => a.name.localeCompare(b.name));
+function featsOf(srd: Srd, c: Character, guest?: Edition): SrdLevelFeat[] {
   const plain = { minLevel: 1, scoreAny: [], increase: [] as Ability[], maxScore: 20 };
   const have = new Set(srd.levelFeats.map((f) => f.id));
   // In the 2024 rules fighting styles are feats too; the data has them as the fighter's options.
-  const styles = c.edition === '2024' ? srd.classes.find((k) => keyOf(k) === 'fighter' && !k.book)?.choices.find((ch) => ch.label === STYLE)?.options ?? [] : [];
+  const styles = (guest ?? c.edition) === '2024' ? srd.classes.find((k) => keyOf(k) === 'fighter' && !k.book)?.choices.find((ch) => ch.label === STYLE)?.options ?? [] : [];
   return [
     ...srd.levelFeats.map((f) => takenAt(f, totalLevel(c))),
     ...srd.feats.filter((f) => !have.has(f.id)).map((f): SrdLevelFeat => ({ ...plain, ...f })),
-    ...styles.map((o): SrdLevelFeat => ({ ...plain, ...o.raise, id: `style:${o.book ?? ''}:${o.name}`, ...(o.book ? { book: o.book } : {}), name: o.name, type: 'fighting-style', desc: o.desc, ...(o.fx ? { fx: o.fx } : {}), ...(o.picks ? { picks: o.picks } : {}), ...(o.needs ? { needs: o.needs } : {}) })),
-  ].sort((a, b) => a.name.localeCompare(b.name));
+    ...styles.map((o): SrdLevelFeat => ({ ...plain, ...o.raise, ...(guest ? { edition: guest } : {}), id: `${guest ? `${guest}:` : ''}style:${o.book ?? ''}:${o.name}`, ...(o.book ? { book: o.book } : {}), name: o.name, type: 'fighting-style', desc: o.desc, ...(o.fx ? { fx: o.fx } : {}), ...(o.picks ? { picks: o.picks } : {}), ...(o.needs ? { needs: o.needs } : {}) })),
+  ];
 }
 
 const featureName = (f: SrdLevelFeat) => (f.type === 'fighting-style' ? `${STYLE}: ${f.name}` : f.name);
 const copies = (c: Character, f: SrdLevelFeat) => { const n = featureName(f); return c.features.filter((x) => x.name === n || x.name.startsWith(`${n} (`)).length; };
 export const ownsFeat = (c: Character, f: SrdLevelFeat): boolean => copies(c, f) > 0;
 /** Magic Initiate asks for its list and spells on its own terms. */
-export const isInitiate = (c: Character, f: SrdLevelFeat): boolean => c.edition === '2024' && isMagicInitiate(f.id);
+export const isInitiate = (c: Character, f: SrdLevelFeat): boolean => (f.edition ?? c.edition) === '2024' && isMagicInitiate(f.id);
 /** Not on the sheet yet, or a feat that can be taken more than once. */
 export const canAddFeat = (c: Character, f: SrdLevelFeat): boolean =>
   (isInitiate(c, f) ? featLists(c).length > 0 : !ownsFeat(c, f) || /\brepeatable\b|more than once|multiple times/i.test(f.desc));
@@ -113,7 +115,7 @@ export function addFeat(c: Character, feat: SrdLevelFeat, picked: Picked, id = n
       if (up.length) feature.raised = Object.fromEntries(up);
       applyAnswers(n, { ...ask, name }, picked.answers, feature, grant, tag, castAbility(ask, picked.answers, was.abilities), was.abilities);
     }
-    if (!n.locked && c.edition === '2024' && feat.name === 'Alert') { added.initiative = proficiencyBonus(totalLevel(was)); n.initiativeBonus += added.initiative; }
+    if (!n.locked && (feat.edition ?? c.edition) === '2024' && feat.name === 'Alert') { added.initiative = proficiencyBonus(totalLevel(was)); n.initiativeBonus += added.initiative; }
     noteAdded(feature, n, was);
     if (written.length) { added.profs = `${name}: ${written.join(', ')}`; n.otherProfs = [n.otherProfs.trimEnd(), added.profs].filter(Boolean).join('\n'); }
     const full = addFeatureExtras(n);
@@ -134,7 +136,7 @@ export function removeFeat(c: Character, id: string): Character {
     n.features = n.features.filter((f) => !gone.some((g) => g.id === f.id));
     // Spells that came later with a level carry the feat's name.
     const later = new Set(gone.flatMap((f) => (f.spells ?? []).map((s) => s.id)));
-    n.spells = n.spells.filter((s) => !added.spells?.includes(s.id) && !(later.has(s.srdId ?? '') && gone.some((f) => f.name === s.source)));
+    n.spells = n.spells.filter((s) => !added.spells?.includes(s.id) && !((later.has(s.srdId ?? '') || later.has(s.ownId ?? '')) && gone.some((f) => f.name === s.source)));
     const held = n.spellcasting.concentration;
     if (held && was.spells.some((s) => s.name === held) && !n.spells.some((s) => s.name === held)) n.spellcasting.concentration = '';
     const tag = `${feat.name} (added)`;

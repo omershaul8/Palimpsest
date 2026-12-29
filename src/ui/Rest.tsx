@@ -4,7 +4,7 @@ import { restCantripSwap, swapCantrip } from '../lib/levelup';
 import { restoreAmount } from '../lib/metamagic';
 import { canRest, shortRestAll, diceChargeItems, hitDiceLeft, longRestLines, regainItem, shortRestLines, spendHitDie, type RestKind } from '../lib/rest';
 import { abilityMod, longRest, maxHp, signed } from '../lib/rules';
-import { SRD } from '../lib/srd';
+import { idRules, nameHere } from '../lib/editions';
 import type { Character } from '../lib/types';
 import { Swap } from './levelup/Swap';
 import { scrimClose } from './outside';
@@ -22,7 +22,7 @@ export function RestSheet({ c, replace, onClose }: { c: Character; replace: (nex
   /** 2024 wizard: one cantrip replaced by this long rest. */
   const [cantrip, setCantrip] = useState<{ from: string; to: string } | null>(null);
   const cantrips = kind === 'long' ? restCantripSwap(c) : null;
-  const spell = (id: string) => SRD[c.edition].spells.find((s) => s.id === id);
+  const spell = (id: string) => idRules(c).spells.find((s) => s.id === id);
   const restoreN = restoreAmount(c);
   const con = abilityMod(c, 'con');
   const can = canRest(c, kind);
@@ -122,7 +122,7 @@ export function RestSheet({ c, replace, onClose }: { c: Character; replace: (nex
         )}
 
         {cantrips && can.ok && (
-          <Swap title="Swap a wizard cantrip (optional)" from={cantrips.from.map((s) => [s.id, s.name])} to={cantrips.to.map((id) => [id, spell(id)!.name])} value={cantrip}
+          <Swap title="Swap a wizard cantrip (optional)" from={cantrips.from.map((s) => [s.id, s.name])} to={cantrips.to.map((id) => [id, nameHere(spell(id)!)])} value={cantrip}
             onChange={setCantrip} about={(id) => spell(id)?.desc ?? ''} hint="After a long rest a wizard can replace one cantrip." />
         )}
 

@@ -46,6 +46,9 @@ export interface Spell {
   prepared: boolean;
   /** The rules spell it came from; its stats are read-only. */
   srdId?: string;
+  /** From the other edition than the character's (editions.ts); `ownId` = this edition's version of it. */
+  edition?: Edition;
+  ownId?: string;
   school?: string;
   castingTime?: string;
   range?: string;
@@ -205,6 +208,8 @@ export interface Item {
   armor?: ArmorInfo;
   /** The rules item it came from, for the item card (looked up in the character's edition). */
   srdId?: string;
+  /** From the other edition than the character's. */
+  edition?: Edition;
   /** Magic items that can be one of several weapons or armors: the ordinary item it is. */
   baseId?: string;
   /** Player's own notes on the item. */
@@ -275,6 +280,8 @@ export interface Feature {
   usesMax: number; // 0 = not limited
   usesUsed: number;
   recharge: Recharge;
+  /** A feat of the other edition than the character's: it works by that edition's rules. */
+  edition?: Edition;
   /** Uses regained on a short rest when only a long rest gives all of them back (2024 Rage, Channel Divinity…). */
   shortRegain?: number;
   /** No limit any more (2014 Rage at level 20). */
@@ -356,6 +363,8 @@ export interface Slot {
 export interface Character {
   id: string;
   edition: Edition;
+  /** Spells, feats, items and followers of the other edition are in the lists too. */
+  bothEditions?: boolean;
   name: string;
   species: string;
   background: string;
@@ -494,6 +503,8 @@ export interface Follower {
   kind: FollowerKind;
   /** The SRD creature it came from, if any. */
   srdId?: string;
+  /** From the other edition than the character's. */
+  edition?: Edition;
   /** Hirelings may have no stat block. */
   block: StatBlock | null;
   hp: { max: number; current: number; temp: number };

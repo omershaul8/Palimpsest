@@ -94,7 +94,7 @@ export function holds(c: Character, m: Pick<ItemModifier, 'if'>): boolean {
   if (!m.if) return true;
   if (m.if === 'unarmored') return !c.items.some((i) => i.equipped && i.armor);
   if (m.if === 'giant-strength') {
-    const worn = (id: string) => activeItems(c).some((i) => i.srdId?.startsWith(id));
+    const worn = (id: string) => activeItems(c).some((i) => i.srdId?.replace(/^20\d\d:/, '').startsWith(id));
     const belt = worn('belt-of-giant-strength'), gloves = worn('gauntlets-of-ogre-power');
     return c.edition === '2014' ? belt && gloves : belt || gloves;
   }
@@ -198,7 +198,7 @@ export function passive(c: Character, skillId: string): number {
 
 /** Initiative; the Alert feat (2024) keeps its share in `initiativeBonus`. */
 export function initiativeParts(c: Character): Part[] {
-  const feat = c.edition === '2024' ? c.features?.find((f) => f.name === 'Alert') : undefined;
+  const feat = c.features?.find((f) => f.name === 'Alert' && (f.edition ?? c.edition) === '2024');
   const alert = feat ? feat.added?.initiative ?? (c.locked ? c.initiativeBonus : 0) : 0;
   return [...checkParts(c, 'dex', 0), { label: 'Alert', value: alert }, { label: 'Bonus', value: c.initiativeBonus - alert }, ...several(c, 'initiative')].filter((p, i) => i === 0 || p.value);
 }

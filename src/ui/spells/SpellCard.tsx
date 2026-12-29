@@ -5,7 +5,8 @@ import { spellLine } from '../../lib/spells';
 import type { Character, Spell } from '../../lib/types';
 import { Toggle } from '../ItemForm';
 import { SpellSourceFields } from './SpellForm';
-import { SRD } from '../../lib/srd';
+import { idRules } from '../../lib/editions';
+import { EdTag } from '../Editions';
 import { bookLine } from '../library/BookTag';
 import { scrimClose } from '../outside';
 import { CastBlock } from './Sorcery';
@@ -33,6 +34,7 @@ export function SpellCard(props: {
       <div className="item-card" role="dialog" aria-modal="true" aria-label={s.name}>
         <header className="row">
           <h3 className="grow item-title">{s.name}</h3>
+          <EdTag edition={s.edition} />
           <button type="button" className="mini" onClick={onClose} aria-label="Close">×</button>
         </header>
         <SpellFacts c={c} spell={s} />
@@ -61,7 +63,7 @@ export function SpellCard(props: {
 
 /** What a spell says: its line, casting facts and text. Used on the spell's card and before adding it. */
 export function SpellFacts({ c, spell: s }: { c: Character; spell: Spell }) {
-  const rules = s.srdId ? SRD[c.edition].spells.find((x) => x.id === s.srdId) : undefined;
+  const rules = s.srdId ? idRules(c).spells.find((x) => x.id === s.srdId) : undefined;
   return (
     <>
       <p className="item-meta">{[spellLine(s, c.edition) || (s.level === 0 ? 'Cantrip' : `Level ${s.level}`), s.srdId ? '' : 'custom', s.ritual ? 'ritual' : ''].filter(Boolean).join(' · ')}</p>
@@ -74,7 +76,7 @@ export function SpellFacts({ c, spell: s }: { c: Character; spell: Spell }) {
         {(s.duration || s.concentration) && <><dt>Duration</dt><dd>{s.concentration ? `Concentration${s.duration ? `, ${s.duration.replace(/^Concentration,?\s*/i, '')}` : ''}` : s.duration}</dd></>}
       </dl>
       {s.description && <p className="rule-text">{s.description}</p>}
-      {s.higher && <p className="rule-text"><b>{s.level === 0 ? 'Cantrip upgrade.' : c.edition === '2024' ? 'Using a higher-level spell slot.' : 'At higher levels.'}</b> {s.higher}</p>}
+      {s.higher && <p className="rule-text"><b>{s.level === 0 ? 'Cantrip upgrade.' : (s.edition ?? c.edition) === '2024' ? 'Using a higher-level spell slot.' : 'At higher levels.'}</b> {s.higher}</p>}
       {!s.description && !s.srdId && <p className="hint">No description yet. Tap Edit spell to add one.</p>}
       {rules?.book && <p className="hint">From {bookLine(rules)}</p>}
     </>

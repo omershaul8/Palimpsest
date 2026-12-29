@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
-  asSpirit, avatarFor, blockInit, blockMod, blockSave, blockSkill, damageFollower, emptyBlock, endedSummons, findMonsters,
+  asSpirit, avatarFor, blockInit, creatures, blockMod, blockSave, blockSkill, damageFollower, emptyBlock, endedSummons, findMonsters,
   fromMonster, healFollower, KIND_NAMES, monsterTypes, newFollower, newHireling, setFollowerTemp, setSteedLanguage, SPIRITS, spiritTypes, spokenLanguages, steedLanguage, srdMonster, summon,
   summonSpells, type Monster, type SummonSpell,
 } from '../../lib/followers';
@@ -12,6 +13,9 @@ import { Area, NumInput, TextInput } from '../fields';
 import { Icon } from '../icons';
 import { Cropper, PickFromFiles, PickImage } from '../Portrait';
 import type { Edit, TabProps } from '../types';
+import { creature } from '../../lib/freeRules';
+import { EdTag, listNote, rowsOf, VersionTabs, versionsOf } from '../Editions';
+import { EntryText } from '../library/FreeRules';
 import { BookTag, SourceFilter } from '../library/BookTag';
 import { scrimClose } from '../outside';
 import { useBack } from '../back';
@@ -63,14 +67,14 @@ export function AlliesTab({ c, edit }: TabProps) {
         {list.length === 0 && <EmptyAllies onAdd={() => setAdding(true)} />}
         <ul className="plain allies">
           {list.map((f) => openId === f.id
-            ? <li key={f.id}><FollowerCard f={f} edition={c.edition} languages={spokenLanguages(c)} editF={editF(f.id)} onClose={() => setOpenId(null)} onHp={() => setHpFor(f.id)}
+            ? <li key={f.id}><FollowerCard f={f} edition={f.edition ?? c.edition} languages={spokenLanguages(c)} editF={editF(f.id)} onClose={() => setOpenId(null)} onHp={() => setHpFor(f.id)}
                 onRemove={() => { edit((d) => { d.followers = (d.followers ?? []).filter((x) => x.id !== f.id); }); setOpenId(null); }} /></li>
             : (
               <li key={f.id}>
                 <button type="button" className="ally-row" onClick={() => setOpenId(f.id)}>
                   <Avatar f={f} />
                   <span className="grow ally-info">
-                    <span className="row"><b className="grow ally-name">{f.name}</b>{f.spell?.concentration && <span className="tag purple">concentration</span>}</span>
+                    <span className="row"><b className="grow ally-name">{f.name}</b><EdTag edition={f.edition} />{f.spell?.concentration && <span className="tag purple">concentration</span>}</span>
                     <small>{subline(f)}</small>
                     {f.block && <span className={hpFrac(f) <= 0.25 ? 'char-hp low' : 'char-hp'}><i style={{ width: `${hpFrac(f) * 100}%` }} /></span>}
                   </span>
@@ -113,6 +117,7 @@ function FollowerCard({ f, edition, languages, editF, onClose, onHp, onRemove }:
           <b className="ally-name">{f.name}</b>
           <small>{b ? [b.name !== f.name ? b.name : '', `${b.size} ${b.type}`, KIND_NAMES[f.kind].toLowerCase() + (f.spell ? ` (${f.spell.name}${f.spell.level ? `, ${ordinal(f.spell.level)}` : ''})` : '')].filter(Boolean).join(' · ') : subline(f)}</small>
         </div>
+        <EdTag edition={f.edition} />
         <button type="button" className="mini" onClick={onClose} aria-label="Close">×</button>
       </div>
       <PickFromFiles text="Picture from Drive or files…" what={`Choose ${f.name}'s picture`} onPick={setPhotoFile} />
@@ -312,7 +317,8 @@ const CR_STEPS = [0, 0.125, 0.25, 0.5, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30];
 const crLabel = (n: number) => (n === 0.125 ? '1/8' : n === 0.25 ? '1/4' : n === 0.5 ? '1/2' : String(n));
 
 function AddFollowerSheet({ c, edit, onClose, onAdded }: { c: Character; edit: Edit; onClose: () => void; onAdded: (id: string) => void }) {
-  const spells = summonSpells(c.edition);
+  const other: Edition = c.edition === '2024' ? '2014' : '2024';
+  const spells = [...summonSpells(c.edition), ...(c.bothEditions ? summonSpells(other).map((s) => ({ ...s, id: `${other}:${s.id}`, edition: other })) : [])];
   const [mode, setMode] = useState<Mode>(spells.length ? 'spell' : 'creature');
   const add = (f: Follower) => {
     edit((d) => {
@@ -360,7 +366,7 @@ function FromSpell({ c, spells, onAdd }: { c: Character; spells: SummonSpell[]; 
   return (
     <div className="add-scroll">
       <div className="row wrap filter-chips">
-        {spells.map((x) => <button key={x.id} type="button" className={x.id === id ? 'chip on' : 'chip'} onClick={() => setId(x.id)}>{x.name}{known.has(x.name.toLowerCase()) ? ' ★' : ''}</button>)}
+        {spells.map((x) => <button key={x.id} type="button" className={x.id === id ? 'chip on' : 'chip'} onClick={() => setId(x.id)}>{x.name}{x.edition ? ` (${x.edition})` : ''}{known.has(x.name.toLowerCase()) ? ' ★' : ''}</button>)}
       </div>
       <p className="hint">{s.name}: level {s.level}{s.concentration ? ', concentration' : ''}. {s.scaling ? 'The stat block grows with the slot level.' : 'Pick a form.'}{known.has(s.name.toLowerCase()) ? '' : ' (Not on your spell list.)'}</p>
       {s.scaling && (
@@ -385,7 +391,7 @@ function FromSpell({ c, spells, onAdd }: { c: Character; spells: SummonSpell[]; 
       {s.forms && (
         <ul className="catalog">
           {s.forms.map((fid) => {
-            const m = srdMonster(c.edition, fid)!;
+            const m = srdMonster(s.edition ?? c.edition, fid)!;
             return (
               <li key={fid}>
                 <button type="button" className="cat-row" onClick={() => onAdd(summon(c, s, s.level, fid, spirit)!)}>
@@ -407,8 +413,12 @@ function FromCreature({ c, onAdd }: { c: Character; onAdd: (f: Follower) => void
   const [maxCr, setMaxCr] = useState<number | ''>('');
   const [kind, setKind] = useState<FollowerKind>('companion');
   const [book, setBook] = useState<string | null>(null);
-  const types = useMemo(() => monsterTypes(c.edition), [c.edition]);
-  const shown: Monster[] = findMonsters(c.edition, { q, type: type || undefined, maxCr: maxCr === '' ? undefined : maxCr, book });
+  const both = c.bothEditions, all = creatures(c.edition, both);
+  const types = useMemo(() => monsterTypes(c.edition, both), [c.edition, both]);
+  const shown = rowsOf<Monster>(findMonsters(c.edition, { q, type: type || undefined, maxCr: maxCr === '' ? undefined : maxCr, book }, both), all);
+  /** A creature with a version in each edition: its page, to pick one. */
+  const [viewing, setViewing] = useState<Monster | null>(null);
+  const pick = (m: Monster) => { if (both && versionsOf(m, all).length > 1) setViewing(m); else onAdd(fromMonster(m, kind)); };
   return (
     <>
       <input className="search" type="search" placeholder="Search creatures" aria-label="Search creatures" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -425,23 +435,46 @@ function FromCreature({ c, onAdd }: { c: Character; onAdd: (f: Follower) => void
           {FOLLOWER_KINDS.filter((k) => k !== 'hireling').map((k) => <option key={k} value={k}>As {KIND_NAMES[k].toLowerCase()}</option>)}
         </select>
       </div>
-      <SourceFilter edition={c.edition} value={book} onChange={setBook} />
+      <SourceFilter edition={c.edition} both={c.bothEditions} value={book} onChange={setBook} />
       <ul className="catalog">
         {shown.length === 0 && <li className="hint">Nothing matches. Try the Custom tab.</li>}
-        {shown.slice(0, 200).map((m) => (
-          <li key={m.id}>
-            <button type="button" className="cat-row" onClick={() => onAdd(fromMonster(m, kind))}>
+        {shown.slice(0, 200).map(({ x: m, also }) => (
+          <li key={`${m.edition ?? ''}${m.id}`}>
+            <button type="button" className="cat-row" onClick={() => pick(m)}>
               <span className="ally-av sm" aria-hidden>{avatarFor({ srdId: m.id, block: m })}</span>
               <span className="grow"><span className="cat-name">{m.name}</span><small>{m.size} {m.type} · AC {m.ac} · {m.hp} HP</small></span>
               <BookTag book={m.book} />
+              <EdTag edition={m.edition} also={also && (c.edition === '2024' ? '2014' : '2024')} />
               <span className="tag gold">CR {m.cr}</span>
             </button>
           </li>
         ))}
       </ul>
-      <p className="hint">{shown.length} {shown.length === 1 ? 'creature' : 'creatures'} for the {c.edition} rules{shown.length > 200 ? ' (first 200 shown, search to narrow)' : ''}. Tap one to add it.</p>
+      <p className="hint">{shown.length} {shown.length === 1 ? 'creature' : 'creatures'} ({listNote(c.edition, both)}){shown.length > 200 ? ' (first 200 shown, search to narrow)' : ''}. Tap one to add it.</p>
+      {viewing && <CreaturePage own={c.edition} versions={versionsOf(viewing, all)} start={viewing} onClose={() => setViewing(null)} onAdd={(m) => onAdd(fromMonster(m, kind))} />}
     </>
   );
+}
+
+/** A creature that both editions have: read each version, then add one. */
+function CreaturePage({ own, versions, start, onAdd, onClose }: { own: Edition; versions: Monster[]; start: Monster; onAdd: (m: Monster) => void; onClose: () => void }) {
+  const [m, setM] = useState(start);
+  useBack(onClose);
+  return createPortal(
+    <div className="overlay over-sheet" {...scrimClose(onClose)}>
+      <div className="item-card" role="dialog" aria-modal="true" aria-label={m.name}>
+        <header className="row">
+          <h3 className="grow item-title">{m.name}</h3>
+          <button type="button" className="mini" onClick={onClose} aria-label="Close">×</button>
+        </header>
+        <VersionTabs own={own} versions={versions} value={m} onPick={setM} />
+        <EntryText e={creature(m)} />
+        <div className="row item-add">
+          <span className="grow" />
+          <button type="button" className="primary" onClick={() => onAdd(m)}>{m.edition ? `Add the ${m.edition} version` : 'Add follower'}</button>
+        </div>
+      </div>
+    </div>, document.body);
 }
 
 const SIZES = ['Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Gargantuan'];

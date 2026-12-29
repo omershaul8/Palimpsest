@@ -1,13 +1,13 @@
 import { featLists, featSpells, isMagicInitiate, lessonAsk, LESSONS, MI_ABILITIES, newFeatPick, originFeatOptions, type FeatPick, type Taken } from '../../lib/originFeat';
 import { ABILITIES } from '../../lib/rules';
-import { SRD } from '../../lib/srd';
+import { idRules, nameHere } from '../../lib/editions';
 import type { Ability, Character } from '../../lib/types';
 import { FeatAsk, RaisePick } from '../create/FeatAsk';
 import { ChipPick } from '../create/parts';
 
 /** The Origin feat from Lessons of the First Ones, with whatever that feat asks for. */
 export function OriginFeatPick({ c, pick, taken, onChange }: { c: Character; pick: FeatPick; taken?: Taken; onChange: (p: FeatPick) => void }) {
-  const srd = SRD[c.edition];
+  const srd = idRules(c);
   const feat = (id: string) => srd.feats.find((f) => f.id === id);
   const ask = lessonAsk(c, pick);
   return (
@@ -23,9 +23,9 @@ export function OriginFeatPick({ c, pick, taken, onChange }: { c: Character; pic
 
 /** Magic Initiate: the list, the casting ability and the spells. */
 export function InitiatePick({ c, pick, taken, onChange }: { c: Character; pick: FeatPick; taken?: Taken; onChange: (p: FeatPick) => void }) {
-  const srd = SRD[c.edition];
+  const srd = idRules(c);
   const spells = (key: 'cantrips' | 'spell', label: string, count: number, level: 0 | 1) => (
-    <ChipPick label={label} count={count} options={featSpells(c, pick, level, taken)} selected={pick[key]} name={(id) => srd.spells.find((s) => s.id === id)?.name ?? id}
+    <ChipPick label={label} count={count} options={featSpells(c, pick, level, taken)} selected={pick[key]} name={(id) => { const s = srd.spells.find((x) => x.id === id); return s ? nameHere(s) : id; }}
       detail={(id) => <p className="rule-text">{srd.spells.find((s) => s.id === id)?.desc}</p>} onChange={(v) => onChange({ ...pick, [key]: v })} />
   );
   return (

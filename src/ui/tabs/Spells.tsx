@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { newId } from '../../lib/character';
 import { addSpell, shortTime, srdSpell } from '../../lib/spells';
 import { knownLand, landOptions, setLand } from '../../lib/levelup';
-import { SRD } from '../../lib/srd';
+import { everyVersion, otherVersion, switchVersion } from '../../lib/editions';
+import { EdTag } from '../Editions';
 import { AddSpellSheet } from '../spells/AddSpell';
 import { SpellCard } from '../spells/SpellCard';
 import { SpellForm } from '../spells/SpellForm';
@@ -186,6 +187,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
                 <button type="button" className="item-name grow" onClick={() => setOpenId(s.id)}>
                   {s.name}{s.castingTime && <small className="muted"> · {shortTime(s.castingTime)}</small>}
                 </button>
+                <EdTag edition={s.edition} />
                 {s.concentration && (
                   <button type="button" className={conc === s.name ? 'tag mark conc-tag on' : 'tag mark conc-tag'} aria-pressed={conc === s.name}
                     title={conc === s.name ? 'Concentrating' : 'Concentrate on this spell'} onClick={() => concentrate(s.name)}>C</button>
@@ -222,7 +224,10 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
       {adding && (
         <AddSpellSheet
           c={c}
-          onPick={(srdId) => { const sp = SRD[c.edition].spells.find((x) => x.id === srdId); if (sp) replace(addSpell(c, { ...srdSpell(sp), source: 'Added' })); }}
+          onPick={(srdId) => {
+            const sp = everyVersion(c).spells.find((x) => x.id === srdId), old = sp && otherVersion(c, sp);
+            if (sp) replace(old ? switchVersion(c, old.id, sp) : addSpell(c, { ...srdSpell(sp), source: 'Added' }));
+          }}
           onCustom={() => { setAdding(false); setForm({ spell: { id: newId(), name: '', level: 0, concentration: false, ritual: false, prepared: true, components: 'V, S' }, isNew: true }); }}
           onClose={() => setAdding(false)}
         />

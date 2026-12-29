@@ -2,14 +2,15 @@
 // feature itself, so a character keeps working when the book is switched off. Pure logic, no React.
 import { newId } from './character';
 import { abilityMod, modifier, proficiencyBonus, SKILLS, totalLevel } from './rules';
-import { SRD, type FeatureFx } from './srd';
+import { idRules, spellIs } from './editions';
+import type { FeatureFx } from './srd';
 import { diceNow } from './situations';
 import { srdSpell } from './spells';
 import type { Ability, Attack, Character, Feature, FeatSpell, UsesRule } from './types';
 
 /** The part of the effects that lives on the feature. */
 export const featureFields = (fx?: FeatureFx): Partial<Feature> => (fx ? {
-  ...(fx.uses ? { uses: fx.uses } : {}), ...(fx.modifiers?.length ? { modifiers: fx.modifiers } : {}), ...(fx.when ? { when: fx.when } : {}),
+  ...(fx.edition ? { edition: fx.edition } : {}), ...(fx.uses ? { uses: fx.uses } : {}), ...(fx.modifiers?.length ? { modifiers: fx.modifiers } : {}), ...(fx.when ? { when: fx.when } : {}),
   ...(fx.hpPerLevel ? { hpPerLevel: fx.hpPerLevel } : {}), ...(fx.spells?.length ? { spells: fx.spells } : {}),
   ...(fx.onHit?.length ? { onHit: fx.onHit } : {}), ...(fx.weaponDice?.length ? { weaponDice: fx.weaponDice } : {}), ...(fx.attackWith?.length ? { attackWith: fx.attackWith } : {}),
   ...(fx.reminders?.length ? { reminders: fx.reminders } : {}), ...(fx.attacks?.length ? { attacks: fx.attacks } : {}), ...(fx.unarmored ? { unarmored: fx.unarmored } : {}),
@@ -101,7 +102,7 @@ function addFreeCastings(c: Character): Character {
   const more: Feature[] = [];
   for (const f of c.features) for (const x of f.spells ?? []) {
     if (!x.free || x.level > total || c.features.some((y) => y.from === f.id && y.spellId === x.id) || more.some((y) => y.from === f.id && y.spellId === x.id)) continue;
-    const rule = SRD[c.edition].spells.find((s) => s.id === x.id);
+    const rule = idRules(c).spells.find((s) => s.id === x.id);
     if (rule?.level) more.push({
       id: newId(), name: `${x.free === 'will' ? 'At will' : 'Free casting'}: ${rule.name}`, source: f.source, spellId: x.id, ...(x.castLevel ? { spellLevel: x.castLevel } : {}), from: f.id,
       ...(x.free === 'uses' ? { usesMax: 0, recharge: 'long' as const, paidBy: x.usesOf ?? '' } : x.free === 'will' ? { usesMax: 0, recharge: 'long' as const, unlimited: true } : { usesMax: 1, recharge: x.free }), usesUsed: 0,
@@ -117,10 +118,10 @@ function addFeatureSpells(c: Character): Character {
   const total = totalLevel(c);
   // A feat can prepare everything another feat put on the class lists, as far as this level's slots go.
   const all = c.features.some((f) => f.prepareLists);
-  const listed = (f: Feature): FeatSpell[] => (all ? f.spellList ?? [] : []).map((id) => ({ id, level: 2 * (SRD[c.edition].spells.find((s) => s.id === id)?.level ?? 1) - 1 }));
+  const listed = (f: Feature): FeatSpell[] => (all ? f.spellList ?? [] : []).map((id) => ({ id, level: 2 * (idRules(c).spells.find((s) => s.id === id)?.level ?? 1) - 1 }));
   for (const f of c.features) for (const x of [...(f.spells ?? []), ...listed(f)]) {
-    if (x.level > total || spells.some((s) => s.srdId === x.id)) continue;
-    const rule = SRD[c.edition].spells.find((s) => s.id === x.id);
+    if (x.level > total || spells.some((s) => spellIs(s, x.id))) continue;
+    const rule = idRules(c).spells.find((s) => s.id === x.id);
     if (rule) spells.push({ ...srdSpell(rule), id: newId(), prepared: true, source: f.spellAbility || f.added ? f.name : f.source, ...(f.spellAbility ? { ability: f.spellAbility } : {}) });
   }
   return spells.length === c.spells.length ? c : { ...c, spells };

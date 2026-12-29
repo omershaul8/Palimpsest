@@ -4,7 +4,7 @@ import { iconOf } from './containerIcons';
 import { allIn, canKeep, containerInfo, itemsIn, packBox, stacks } from './containers';
 import { ABILITIES, fitHp, MOVES, SCALES, SENSES, SKILLS, weaponKey, WORN } from './rules';
 import type { Srd } from './srd';
-import type { Ability, Attack, Character, CoinUnit, ContainerIcon, Item, ItemKind, ItemModifier, OnHit } from './types';
+import type { Ability, Attack, Character, CoinUnit, ContainerIcon, Edition, Item, ItemKind, ItemModifier, OnHit } from './types';
 
 /** The name with its magic bonus, once: "Longsword +1", but "Ammunition +1" stays as it is. */
 export const itemTitle = (it: { name: string; magicBonus?: number }): string =>
@@ -58,7 +58,7 @@ export function srdItem(srd: Srd, srdId: string, qty = 1, pick: ItemPick = {}): 
   const modifiers = [...(g?.extra?.modifiers ?? []), ...(chosen?.modifiers ?? [])];
   const twist = magic?.weapon;
   return {
-    srdId, name, qty, weight: (base && g?.extra?.kind !== 'ammunition' ? base.weight : g?.weight) ?? w?.weight ?? a?.weight ?? 0, equipped: false, attuned: false,
+    srdId, ...(g?.edition ? { edition: g.edition } : {}), name, qty, weight: (base && g?.extra?.kind !== 'ammunition' ? base.weight : g?.weight) ?? w?.weight ?? a?.weight ?? 0, equipped: false, attuned: false,
     kind: g ? kindOf(g.category) : w ? 'weapon' : a?.category === 'Shield' ? 'shield' : 'armor',
     rarity: 'mundane',
     cost: g ? parseCost(g.cost) : null,
@@ -81,7 +81,7 @@ export function weaponProficient(c: Character, item: Item): boolean {
   if (w.category === 'Simple' && keys.has('simple-weapon')) return true;
   if (w.category === 'Martial' && keys.has('martial-weapon')) return true;
   // The rules let shortsword training stand in for a Sun Blade.
-  return [item.baseId, item.srdId, item.name, item.srdId === 'sun-blade' ? 'shortsword' : ''].some((n) => n && keys.has(weaponKey(n)));
+  return [item.baseId, item.srdId, item.name, item.srdId?.replace(/^20\d\d:/, '') === 'sun-blade' ? 'shortsword' : ''].some((n) => n && keys.has(weaponKey(n)));
 }
 
 /** The attack an inventory weapon gives, or null for an item that is not a weapon. */
@@ -185,7 +185,7 @@ export function useCharges(item: Item, n = 1): Item {
 }
 
 export type CatalogGroup = 'magic' | 'weapon' | 'armor' | 'gear' | 'tool' | 'ammunition' | 'focus' | 'pack';
-export interface CatalogEntry { id: string; name: string; group: CatalogGroup; detail: string; cost: string; weight: number; book?: string;
+export interface CatalogEntry { id: string; name: string; group: CatalogGroup; detail: string; cost: string; weight: number; book?: string; edition?: Edition;
   /** Magic items: what kind it is, and other words that find it ("longsword" finds Weapon +1). */
   kind?: ItemKind; also?: string;
   /** Containers: their drawing. */
@@ -194,9 +194,10 @@ export interface CatalogEntry { id: string; name: string; group: CatalogGroup; d
 /** Every rules item for the Add item picker, with a one-line summary. */
 export function catalog(srd: Srd): CatalogEntry[] {
   const names = new Map(srd.gear.map((g) => [g.id, g]));
+  const weapons = new Map(srd.weapons.map((w) => [w.id, w])), armors = new Map(srd.armor.map((a) => [a.id, a]));
   return srd.gear.map((g) => {
-    const w = srd.weapons.find((x) => x.id === g.id);
-    const a = srd.armor.find((x) => x.id === g.id);
+    const w = weapons.get(g.id);
+    const a = armors.get(g.id);
     let group: CatalogGroup = g.contents.length ? 'pack' : /foci/i.test(g.category) ? 'focus' : (kindOf(g.category) === 'shield' ? 'armor' : kindOf(g.category)) as CatalogGroup;
     if (group === ('other' as CatalogGroup)) group = 'gear';
     if (g.extra?.rarity && g.extra.rarity !== 'mundane') group = 'magic';
@@ -208,7 +209,7 @@ export function catalog(srd: Srd): CatalogEntry[] {
     const box = !w && !a && group !== 'pack' && containerInfo('2024', { name: g.name, srdId: g.id, container: g.extra?.container });
     if (box) detail = detail.replace(g.category, 'Container');
     const also = [...(magic ? [...(g.magic?.bases ?? []).map((b) => names.get(b)?.name ?? ''), ...(g.magic?.pick?.options ?? []).map((o) => o.name)] : []), box ? 'container' : ''].filter(Boolean).join(' ');
-    return { id: g.id, name: g.name, group, detail, cost: g.cost, weight: g.magic?.bases?.length === 1 && !g.weight ? names.get(g.magic.bases[0])?.weight ?? 0 : g.weight, ...(g.book ? { book: g.book } : {}),
+    return { id: g.id, name: g.name, group, detail, cost: g.cost, weight: g.magic?.bases?.length === 1 && !g.weight ? names.get(g.magic.bases[0])?.weight ?? 0 : g.weight, ...(g.book ? { book: g.book } : {}), ...(g.edition ? { edition: g.edition } : {}),
       ...(magic ? { kind: g.extra!.kind } : {}), ...(also ? { also } : {}), ...(box ? { icon: iconOf({ name: g.name, srdId: g.id, container: g.extra?.container }) } : {}) };
   }).sort((x, y) => x.name.localeCompare(y.name));
 }

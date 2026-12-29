@@ -3,6 +3,7 @@
 import { newId } from './character';
 import { proficiencyBonus, totalLevel } from './rules';
 import { SRD, type SpeciesBits, type SrdSpecies, type SrdSubrace } from './srd';
+import { spellIs } from './editions';
 import { srdSpell } from './spells';
 import type { Ability, Character } from './types';
 
@@ -73,7 +74,7 @@ export function addSpeciesSpells(c: Character): Character {
     if (x.level > total) continue;
     const rule = SRD[c.edition].spells.find((s) => s.id === x.id);
     if (!rule) continue;
-    if (!spells.some((s) => s.srdId === x.id)) {
+    if (!spells.some((s) => spellIs(s, x.id))) {
       spells.push({ ...srdSpell(rule), id: newId(), prepared: true, source: at.species.name, ...(ability ? { ability } : {}) });
       changed = true;
     }

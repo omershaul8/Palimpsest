@@ -3,6 +3,7 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.207', lines: ['A character can use both rule sets: on the Features page, turn on “Also use the 2014 rules” (or 2024). Spells, feats, items and followers from the other rules then join the lists.', 'When both have a version, you can read each one and pick the one you want.'] },
   { version: '1.206', lines: ['What’s in a container is shown as drawings on its card. Tap a thing to open it, or hold it to take out as many as you want.', 'You can pick another drawing for an item in Edit item.'] },
   { version: '1.205', lines: ['Reactions on the Combat page show their whole description, and opening one no longer repeats it.'] },
   { version: '1.204', lines: ['Hold a thing that’s in a container, on the Bag page or the container’s card, to take it out.'] },

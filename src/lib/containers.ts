@@ -18,13 +18,13 @@ const KNOWN: Record<string, ContainerInfo> = {
 const HAVERSACK_2014: ContainerInfo = { ...KNOWN['handy-haversack'], holds: 120 };
 
 /** What an item can hold, or null when it isn't a container. */
-export function containerInfo(edition: Edition, it: Pick<Item, 'name' | 'srdId' | 'container' | 'weapon' | 'armor'>): ContainerInfo | null {
+export function containerInfo(edition: Edition, it: Pick<Item, 'name' | 'srdId' | 'container' | 'weapon' | 'armor' | 'edition'>): ContainerInfo | null {
   if (it.container) return it.container;
   if (it.weapon || it.armor) return null;
   // By its rules item first: a backpack from a pack is called after the pack, and players rename things. Book ids are "SOURCE:id".
   const key = [it.srdId?.replace(/^.*:/, ''), it.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')].find((k) => k && Object.prototype.hasOwnProperty.call(KNOWN, k));
   if (!key) return null;
-  return edition === '2014' && key === 'handy-haversack' ? HAVERSACK_2014 : KNOWN[key];
+  return (it.edition ?? edition) === '2014' && key === 'handy-haversack' ? HAVERSACK_2014 : KNOWN[key];
 }
 
 /** The container an item is kept in, or null when the character has it on them. */

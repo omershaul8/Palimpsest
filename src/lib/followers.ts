@@ -5,7 +5,7 @@ import m2014 from '../data/monsters-2014.json';
 import m2024 from '../data/monsters-2024.json';
 
 /** An SRD creature: a stat block with its id and XP. */
-export type Monster = StatBlock & { id: string; xp: number; book?: string };
+export type Monster = StatBlock & { id: string; xp: number; book?: string; /** Of the other edition than the character's. */ edition?: Edition };
 
 const BASE: Record<Edition, Monster[]> = {
   '2014': m2014 as unknown as Monster[],
@@ -38,16 +38,28 @@ export const baseType = (type: string): string => {
   return t.startsWith('swarm') ? 'swarm' : t;
 };
 
-export function monsterTypes(edition: Edition): string[] {
-  return [...new Set(MONSTERS[edition].map((m) => baseType(m.type)))].sort();
+/** The edition's creatures, with the other edition's marked when both are used. A book for both editions counts once. */
+export function creatures(edition: Edition, both = false): Monster[] {
+  if (!both) return MONSTERS[edition];
+  const own = MONSTERS[edition], from = MONSTERS[edition === '2014' ? '2024' : '2014'];
+  if (joined?.own !== own || joined.from !== from) {
+    const have = new Set(own.map((m) => m.id));
+    joined = { own, from, list: [...own, ...from.filter((m) => !(m.id.includes(':') && have.has(m.id))).map((m): Monster => ({ ...m, edition: edition === '2014' ? '2024' : '2014' }))] };
+  }
+  return joined.list;
+}
+let joined: { own: Monster[]; from: Monster[]; list: Monster[] } | null = null;
+
+export function monsterTypes(edition: Edition, both = false): string[] {
+  return [...new Set(creatures(edition, both).map((m) => baseType(m.type)))].sort();
 }
 
 export interface MonsterFilter { q?: string; type?: string; maxCr?: number; book?: string | null }
 
 /** Search SRD creatures by name, main type and highest CR; sorted by CR then name. */
-export function findMonsters(edition: Edition, f: MonsterFilter = {}): Monster[] {
+export function findMonsters(edition: Edition, f: MonsterFilter = {}, both = false): Monster[] {
   const q = (f.q ?? '').trim().toLowerCase();
-  return MONSTERS[edition]
+  return creatures(edition, both)
     .filter((m) => !q || m.name.toLowerCase().includes(q))
     .filter((m) => f.book === undefined || f.book === null || (m.book ?? '') === f.book)
     .filter((m) => !f.type || baseType(m.type) === f.type)
@@ -56,7 +68,7 @@ export function findMonsters(edition: Edition, f: MonsterFilter = {}): Monster[]
 }
 
 const blockOf = (m: Monster): StatBlock => {
-  const { id: _id, xp: _xp, book: _book, ...block } = m;
+  const { id: _id, xp: _xp, book: _book, edition: _edition, ...block } = m;
   return structuredClone(block);
 };
 
@@ -76,7 +88,7 @@ export function newFollower(block: StatBlock | null, kind: FollowerKind, extra: 
 
 /** A follower from an SRD creature. */
 export const fromMonster = (m: Monster, kind: FollowerKind, extra: Partial<Follower> = {}): Follower =>
-  newFollower(blockOf(m), kind, { srdId: m.id, ...extra });
+  newFollower(blockOf(m), kind, { srdId: m.id, ...(m.edition ? { edition: m.edition } : {}), ...extra });
 
 export function emptyBlock(name = 'New creature'): StatBlock {
   return {
@@ -132,6 +144,8 @@ export interface SummonSpell {
   types?: string[];
   /** Any other beast of CR 0 will do too (2024 Find Familiar). */
   anyCr0?: boolean;
+  /** Of the other edition than the character's. */
+  edition?: Edition;
   /** Choices for the scaling block (steed type). */
   variants?: string[];
 }
@@ -250,12 +264,13 @@ export function draconicSpirit(c: Character, level: number, breath: string): Sta
 
 /** Make the follower a summoning spell creates. `form` is an SRD id (forms) or a variant (scaling spells); `type` the kind of spirit. */
 export function summon(c: Character, s: SummonSpell, level: number, form: string, type = 'Fey'): Follower | null {
+  const edition = s.edition ?? c.edition, guest = s.edition ? { edition: s.edition } : {};
   const spell = { name: s.name, level, concentration: s.concentration };
-  if (s.scaling === 'steed') return newFollower(otherworldlySteed(c, level, form), s.kind, { spell, notes: `${form} steed` });
-  if (s.scaling === 'dragon') return newFollower(draconicSpirit(c, level, form), s.kind, { spell, notes: `Breath: ${form}` });
-  const m = srdMonster(c.edition, form);
+  if (s.scaling === 'steed') return newFollower(otherworldlySteed(c, level, form), s.kind, { spell, ...guest, notes: `${form} steed` });
+  if (s.scaling === 'dragon') return newFollower(draconicSpirit(c, level, form), s.kind, { spell, ...guest, notes: `Breath: ${form}` });
+  const m = srdMonster(edition, form);
   if (!m) return null;
-  return asSpirit(c.edition, fromMonster(m, s.kind, { spell }), type);
+  return asSpirit(edition, fromMonster(m, s.kind, { spell, ...guest }), type);
 }
 
 /** A hireling with no stat block. */

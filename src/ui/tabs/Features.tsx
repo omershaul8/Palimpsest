@@ -7,6 +7,7 @@ import type { Character, Feature, Recharge } from '../../lib/types';
 import { AddFeatSheet } from '../feats/AddFeat';
 import { FeatForm, RECHARGE } from '../feats/FeatForm';
 import { NumInput, Pips, Section, TextInput } from '../fields';
+import { EdTag } from '../Editions';
 import { MissedChoices } from '../MissedChoices';
 import type { TabProps } from '../types';
 import { sometimes } from '../../lib/effects';
@@ -76,6 +77,7 @@ export function FeaturesTab({ c, edit, replace }: TabProps) {
           <div className="row wrap">
             <TextInput className="grow" value={f.name} label="Feature name" onChange={(v) => edit((d) => { d.features[i].name = v; })} />
             <TextInput value={f.source} label="Source" placeholder="Source (class, feat…)" onChange={(v) => edit((d) => { d.features[i].source = v; })} />
+            <EdTag edition={f.edition} />
             {!f.added && <button type="button" className="mini" aria-label="Remove feature" onClick={() => edit((d) => { d.features.splice(i, 1); })}>×</button>}
           </div>
           <div className="row wrap small">
@@ -131,7 +133,7 @@ function LockedFeatures({ c, edit, replace }: Pick<TabProps, 'c' | 'edit' | 'rep
             return (
               <div key={f.id} id={`feat-${f.id}`} className={shown ? 'feature open' : 'feature'}>
                 {f.description || f.added
-                  ? <button type="button" className="feat-name" aria-expanded={shown} onClick={() => toggle(f.id)}><b>{f.name}</b><span className="feat-caret" aria-hidden>{shown ? '▾' : '▸'}</span></button>
+                  ? <button type="button" className="feat-name" aria-expanded={shown} onClick={() => toggle(f.id)}><b>{f.name}</b><EdTag edition={f.edition} /><span className="feat-caret" aria-hidden>{shown ? '▾' : '▸'}</span></button>
                   : <b className="feat-name">{f.name}</b>}
                 {f.unlimited && <div className="row small"><span className="muted">Unlimited uses</span></div>}
                 {f.usesMax > 0 && (

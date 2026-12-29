@@ -1544,3 +1544,15 @@ button.box-fold:active { transform: none !important; filter: none !important; }
 .news-list p { margin: 0; line-height: 1.4; }
 .news-list p + p { margin-top: 5px; }
 .news .primary { flex: none; margin-top: 10px; padding: 10px; }
+
+/* v1.207: things from both editions */
+.tag.ed-tag { flex: none; font-size: 12px; }
+.tag.ed-soft { opacity: .75; border-style: dashed; }
+.item-title ~ .ed-tag { align-self: center; }
+.feat-name .ed-tag { margin-left: 8px; }
+.both-editions { margin-top: 12px; }
+.both-editions .hint { margin: 4px 0 0; }
+.ed-ver { display: flex; flex-wrap: wrap; gap: 4px 22px; border-bottom: 1px solid var(--line); margin: 2px 0 10px; }
+.ed-ver button { background: none; border: 0; border-bottom: 2.5px solid transparent; border-radius: 0; min-height: 40px; padding: 6px 2px; margin-bottom: -1px; color: var(--muted); font-weight: 600; }
+.ed-ver button.on { color: var(--accent-line); border-bottom-color: var(--accent-line); }
+.ed-ver small { font-size: 12px; font-weight: 400; }

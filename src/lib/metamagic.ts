@@ -1,5 +1,6 @@
 // Sorcerer: sorcery points (kept as the uses of the Font of Magic feature), Font of Magic swaps between slots and
 // points, the Metamagic options a sorcerer knows, and casting a spell with metamagic. Pure logic, no React.
+import { spellIs } from './spellVersion';
 import { spellBlocked, spendSpell } from './turn';
 import DATA from '../data/metamagic.json';
 import { newId } from './character';
@@ -288,7 +289,7 @@ export function arcanumLeft(c: Character, s: Spell): number {
 }
 
 /** A species spell's own castings without a slot. */
-const freeIndex = (c: Character, s: Spell): number => (s.srdId ? c.features.findIndex((f) => { const p = f.spellId === s.srdId && castPayer(c, f); return !!p && (p.unlimited || p.usesUsed < p.usesMax); }) : -1);
+const freeIndex = (c: Character, s: Spell): number => (s.srdId ? c.features.findIndex((f) => { const p = spellIs(s, f.spellId) && castPayer(c, f); return !!p && (p.unlimited || p.usesUsed < p.usesMax); }) : -1);
 /** The feature whose uses pay for a free casting: usually the casting's own, else the feat it came from or the one named in `paidBy`. */
 const castPayer = (c: Character, f: Feature): Feature | undefined => (f.paidBy === undefined ? f
   : c.features.find((x) => x.usesMax > 0 && (f.paidBy ? x.name.toLowerCase().includes(f.paidBy.toLowerCase()) : x.id === f.from)));

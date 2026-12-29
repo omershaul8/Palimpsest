@@ -20,8 +20,8 @@ export function byBook<T>(items: T[], bookOf: (x: T) => string | undefined): { b
 }
 
 /** "All sources" menu for the add lists; only there when a switched-on book has something for these rules. */
-export function SourceFilter({ edition, value, onChange }: { edition: Edition; value: string | null; onChange: (v: string | null) => void }) {
-  const books = libraryBooks().filter((b) => b.on && editionsOf(b.rules).includes(edition));
+export function SourceFilter({ edition, both, value, onChange }: { edition: Edition; /** Also the other edition's books. */ both?: boolean; value: string | null; onChange: (v: string | null) => void }) {
+  const books = libraryBooks().filter((b) => b.on && (both || editionsOf(b.rules).includes(edition)));
   if (!books.length) return null;
   return (
     <select className="source-filter" aria-label="Source" value={value ?? '*'} onChange={(e) => onChange(e.target.value === '*' ? null : e.target.value)}>

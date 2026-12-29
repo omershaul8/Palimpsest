@@ -8,7 +8,8 @@ import {
 } from '../../lib/levelup';
 import { ABILITIES, modifier, signed, SKILLS, totalLevel } from '../../lib/rules';
 import { LEVEL_LABEL } from '../../lib/spells';
-import { SRD, SRD_CREDIT } from '../../lib/srd';
+import { idRules, nameHere } from '../../lib/editions';
+import { SRD_CREDIT } from '../../lib/srd';
 import type { Ability, Character } from '../../lib/types';
 import { noAnswers } from '../../lib/featPicks';
 import { FeatAsk, NeedTicks, RaisePick } from '../create/FeatAsk';
@@ -18,6 +19,7 @@ import { bookName } from '../../lib/library';
 import { ChipPick, ListSearch, Rule, SearchNote } from '../create/parts';
 import { useStepInView } from '../create/useStepInView';
 import { WizFoot } from '../create/WizFoot';
+import { EdTag } from '../Editions';
 import { bookLine, BookTag } from '../library/BookTag';
 import { findInvocation, invocationText } from '../../lib/invocations';
 import type { FeatAnswers } from '../../lib/featPicks';
@@ -168,7 +170,7 @@ function FeaturesStep({ c, d, set }: StepProps) {
   const sw = metaSwapOptions(c, d);
   const isw = invocationSwapOptions(c, d);
   const species = newSpeciesSpells(c, d);
-  const srd = SRD[c.edition];
+  const srd = idRules(c);
   return (
     <div className="step">
       {subs.length > 0 && (
@@ -290,7 +292,7 @@ function AsiStep({ c, d, set }: StepProps) {
           {feats.map(({ feat, ok, need }) => (
             <button key={feat.id} type="button" className={`lv-card ${d.asi.featId === feat.id ? 'on' : ''} ${ok ? '' : 'off'}`} disabled={!ok} aria-pressed={d.asi.featId === feat.id}
               onClick={() => setAsi({ featId: feat.id, answers: d.asi.featId === feat.id ? d.asi.answers : noAnswers() })}>
-              <span className="row"><b className="grow">{feat.name}</b><BookTag book={feat.book} />{feat.type === 'epic-boon' && <span className="tag gold">Epic Boon</span>}{!ok && <span className="tag bad">needs {need}</span>}</span>
+              <span className="row"><b className="grow">{feat.name}</b><BookTag book={feat.book} /><EdTag edition={feat.edition} />{feat.type === 'epic-boon' && <span className="tag gold">Epic Boon</span>}{!ok && <span className="tag bad">needs {need}</span>}</span>
               <small className="clamp">{feat.desc}</small>
             </button>
           ))}
@@ -305,7 +307,7 @@ function AsiStep({ c, d, set }: StepProps) {
 }
 
 function SpellsStep({ c, d, set }: StepProps) {
-  const srd = SRD[c.edition];
+  const srd = idRules(c);
   const spell = (id: string) => srd.spells.find((s) => s.id === id);
   const sw = spellSwapOptions(c, d);
   const csw = cantripSwapOptions(c, d);
@@ -318,32 +320,32 @@ function SpellsStep({ c, d, set }: StepProps) {
           <ChipPick label={`${g.label}: pick ${g.count}`} count={g.count} hint={g.hint}
             options={[...(d.spells[g.key] ?? []), ...spellGroupOptions(c, d, g).filter((o) => !(d.spells[g.key] ?? []).includes(o))].sort((a, b) => g.options.indexOf(a) - g.options.indexOf(b))}
             selected={d.spells[g.key] ?? []} book={(id) => spell(id)?.book}
-            name={(id) => { const s = spell(id); return s ? `${s.name}${s.level ? ` · ${LEVEL_LABEL[s.level]}` : ''}` : id; }}
+            name={(id) => { const s = spell(id); return s ? `${nameHere(s)}${s.level ? ` · ${LEVEL_LABEL[s.level]}` : ''}` : id; }}
             detail={(id) => { const s = spell(id); return s ? <><p className="small muted">{LEVEL_LABEL[s.level]} {s.school} · {s.castingTime} · {s.range} · {s.duration}</p><p className="rule-text">{s.desc}</p>{s.book && <p className="hint">{bookLine(s)}</p>}</> : null; }}
             onChange={(v) => set({ ...d, spells: { ...d.spells, [g.key]: v } })} />
         </section>
       ))}
       {csw && (
         <section className="card">
-          <Swap title="Swap a cantrip (optional)" from={csw.from.map((s) => [s.id, s.name])} to={csw.to.map((id) => [id, spell(id)!.name])} value={d.cantripSwap}
+          <Swap title="Swap a cantrip (optional)" from={csw.from.map((s) => [s.id, s.name])} to={csw.to.map((id) => [id, nameHere(spell(id)!)])} value={d.cantripSwap}
             onChange={(v) => set({ ...d, cantripSwap: v })} about={(id) => spell(id)?.desc ?? ''} hint={`Whenever you gain a ${csw.cls} level you can replace one of your cantrips.`} />
         </section>
       )}
       {asw && (
         <section className="card">
-          <Swap title="Swap a Mystic Arcanum spell (optional)" from={asw.from.map((s) => [s.id, named(s.name, s.level)])} to={asw.to.map((id) => { const s = spell(id)!; return [id, named(s.name, s.level)]; })} value={d.arcanumSwap}
+          <Swap title="Swap a Mystic Arcanum spell (optional)" from={asw.from.map((s) => [s.id, named(s.name, s.level)])} to={asw.to.map((id) => { const s = spell(id)!; return [id, named(nameHere(s), s.level)]; })} value={d.arcanumSwap}
             onChange={(v) => set({ ...d, arcanumSwap: v })} about={(id) => spell(id)?.desc ?? ''} hint="Whenever you gain a Warlock level you can replace one arcanum with another Warlock spell of the same level." />
         </section>
       )}
       {initiateSwapOptions(c, d).map((x) => (
         <section key={x.cls} className="card">
-          <Swap title={`${x.cls}: swap a spell (optional)`} from={x.from.map((s) => [s.id, named(s.name, s.level)])} to={x.to.map((id) => { const s = spell(id)!; return [id, named(s.name, s.level)]; })} value={d.initiateSwaps?.[x.cls]}
+          <Swap title={`${x.cls}: swap a spell (optional)`} from={x.from.map((s) => [s.id, named(s.name, s.level)])} to={x.to.map((id) => { const s = spell(id)!; return [id, named(nameHere(s), s.level)]; })} value={d.initiateSwaps?.[x.cls]}
             onChange={(v) => { const { [x.cls]: _old, ...rest } = d.initiateSwaps ?? {}; set({ ...d, initiateSwaps: v ? { ...rest, [x.cls]: v } : rest }); }} about={(id) => spell(id)?.desc ?? ''} hint="Whenever you gain a level you can replace one of the feat’s spells with another of the same level from its list." />
         </section>
       ))}
       {sw && (
         <section className="card">
-          <Swap title="Swap a spell (optional)" from={sw.from.map((s) => [s.id, named(s.name, s.level)])} to={sw.to.map((id) => { const s = spell(id)!; return [id, named(s.name, s.level)]; })}
+          <Swap title="Swap a spell (optional)" from={sw.from.map((s) => [s.id, named(s.name, s.level)])} to={sw.to.map((id) => { const s = spell(id)!; return [id, named(nameHere(s), s.level)]; })}
             value={d.spellSwap} onChange={(v) => set({ ...d, spellSwap: v })} about={(id) => spell(id)?.desc ?? ''}
             hint={`Whenever you gain a ${sw.cls} level you can replace one ${sw.cls} spell with another of level ${sw.max === 1 ? '1' : `1 to ${sw.max}`}.`} />
         </section>

@@ -1,3 +1,5 @@
+import { followEdition, otherEdition } from '../../lib/editions';
+import { Toggle } from '../ItemForm';
 import { ABILITIES, checkBonus, modifier, passive, saveBonus, sensesAndSpeeds, signed, SKILLS, skillBonus } from '../../lib/rules';
 import type { Ability, ProfLevel } from '../../lib/types';
 import { Area, Check, NumInput, Section, TextInput } from '../fields';
@@ -143,6 +145,17 @@ export function AbilitiesTab({ c, edit }: TabProps) {
 }
 
 /** Rules, species, background and class. Lives on the Features page. */
+/** Spells, feats, items and followers of the other edition join the lists; classes, species and backgrounds never do. */
+function BothEditions({ c, edit }: Pick<TabProps, 'c' | 'edit'>) {
+  const other = otherEdition(c.edition);
+  return (
+    <div className="both-editions">
+      <Toggle checked={!!c.bothEditions} label={`Also use the ${other} rules`} onChange={(v) => edit((d) => { if (v) d.bothEditions = true; else delete d.bothEditions; })} />
+      <p className="hint">Spells, feats, items and followers from {other} join the lists. Everything else stays {c.edition}.</p>
+    </div>
+  );
+}
+
 export function CharacterSection({ c, edit }: Pick<TabProps, 'c' | 'edit'>) {
     return c.locked ? (
         <Section title="Character">
@@ -152,13 +165,14 @@ export function CharacterSection({ c, edit }: Pick<TabProps, 'c' | 'edit'>) {
             <dt>Background</dt><dd>{c.background}</dd>
             <dt>Class</dt><dd>{c.classes.map((k) => `${k.name} ${k.level} (d${k.hitDie})`).join(' / ')}</dd>
           </dl>
-          <p className="hint">Set by the creator and by Level up.</p>
+          <BothEditions c={c} edit={edit} />
+          <p className="hint">The rest is set by the creator and by Level up.</p>
         </Section>
       ) : (
       <Section title="Character">
         <div className="grid2">
           <label className="field"><span>Rules</span>
-            <select value={c.edition} onChange={(e) => edit((d) => { d.edition = e.target.value as '2014' | '2024'; })}>
+            <select value={c.edition} onChange={(e) => edit((d) => { Object.assign(d, followEdition(d, e.target.value as '2014' | '2024')); })}>
               <option value="2024">D&amp;D 5e 2024</option>
               <option value="2014">D&amp;D 5e 2014</option>
             </select>
@@ -184,6 +198,7 @@ export function CharacterSection({ c, edit }: Pick<TabProps, 'c' | 'edit'>) {
           </tbody>
         </table>
         <button type="button" className="add" onClick={() => edit((d) => { d.classes.push({ name: '', level: 1, hitDie: 8, hitDiceUsed: 0 }); })}>+ Multiclass</button>
+        <BothEditions c={c} edit={edit} />
       </Section>
       );
 }

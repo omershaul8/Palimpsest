@@ -5,6 +5,7 @@ import { newId } from './character';
 import { applyFx, featureFields, withParts } from './effects';
 import { applyAnswers, askIssues, asksAnything, cleanAnswers, raiseIssues, raiseScores, type Asking, type FeatAnswers, type Taken } from './featPicks';
 import { syncFeatUses } from './featEffects';
+import { idRules, listRules, spellIs } from './editions';
 import { PREFIX } from './invocations';
 import { meetsNeeds } from './prereq';
 import { ABILITIES, proficiencyBonus, totalLevel } from './rules';
@@ -50,7 +51,7 @@ export const featLists = (c: Character): string[] => LISTS.filter((l) => !c.feat
 export function featSpells(c: Character, p: FeatPick, level: 0 | 1, taken: Taken = NONE): string[] {
   if (!p.list) return [];
   const list = p.list.toLowerCase();
-  return SRD[c.edition].spells.filter((s) => s.level === level && s.classes.includes(list) && !taken.spells.includes(s.id) && !c.spells.some((x) => x.srdId === s.id))
+  return listRules(c).spells.filter((s) => s.level === level && s.classes.includes(list) && !taken.spells.includes(s.id) && !c.spells.some((x) => spellIs(x, s.id)))
     .sort((a, b) => a.name.localeCompare(b.name)).map((s) => s.id);
 }
 
@@ -93,15 +94,15 @@ export function initiateIssues(c: Character, p: FeatPick, taken: Taken = NONE): 
 /** Magic Initiate's spells, on the sheet `n`. */
 export function addInitiateSpells(n: Character, p: FeatPick): void {
   for (const id of [...p.cantrips, ...p.spell]) {
-    const s = SRD[n.edition].spells.find((x) => x.id === id);
-    if (s && !n.spells.some((x) => x.srdId === id)) n.spells.push({ ...srdSpell(s), id: newId(), prepared: true, source: miName(p.list!), ...(p.ability ? { ability: p.ability } : {}) });
+    const s = idRules(n).spells.find((x) => x.id === id);
+    if (s && !n.spells.some((x) => spellIs(x, id))) n.spells.push({ ...srdSpell(s), id: newId(), prepared: true, source: miName(p.list!), ...(p.ability ? { ability: p.ability } : {}) });
   }
 }
 export const initiateText = (p: FeatPick): string => `\n\nSpell list: ${p.list}. Spellcasting ability: ${ABILITIES.find((a) => a.id === p.ability)?.name ?? '—'}.`;
 
 /** Alert adds the proficiency bonus to initiative, so it grows with the character. */
 export function syncAlert(c: Character): Character {
-  if (!c.locked || c.edition !== '2024' || !c.features.some((f) => f.name === 'Alert')) return c;
+  if (!c.locked || !c.features.some((f) => f.name === 'Alert' && (f.edition ?? c.edition) === '2024')) return c;
   const pb = proficiencyBonus(totalLevel(c));
   return c.initiativeBonus === pb ? c : { ...c, initiativeBonus: pb };
 }

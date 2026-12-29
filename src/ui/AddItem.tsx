@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { iconOf } from '../lib/containerIcons';
 import { containerInfo } from '../lib/containers';
 import { catalog, itemQuestions, itemTitle, srdItem, type CatalogGroup, type ItemPick } from '../lib/items';
-import { SRD } from '../lib/srd';
+import { everyVersion } from '../lib/editions';
 import type { Character, ItemKind } from '../lib/types';
+import { EdTag, listNote, rowsOf, VersionTabs, versionsOf } from './Editions';
 import { NumInput } from './fields';
 import { ContainerArt } from './ContainerArt';
 import { ItemFacts } from './ItemCard';
@@ -27,7 +28,8 @@ const PAGE = 60;
 /** Bottom sheet: search the rules items, tap one to read its page and add it from there, or start a custom item. */
 export function AddItemSheet(props: { c: Character; onPick: (srdId: string, pick: ItemPick, qty: number) => void; onCustom: () => void; onClose: () => void }) {
   const { c, onClose } = props;
-  const list = useMemo(() => catalog(SRD[c.edition]), [c.edition]);
+  const srd = everyVersion(c), other = c.edition === '2024' ? '2014' : '2024';
+  const list = useMemo(() => catalog(srd), [srd]);
   const filters = FILTERS.filter((f) => f.key !== 'magic' || list.some((e) => e.group === 'magic'));
   const [book, setBook] = useState<string | null>(null);
   const [q, setQ] = useState('');
@@ -36,7 +38,7 @@ export function AddItemSheet(props: { c: Character; onPick: (srdId: string, pick
   const [added, setAdded] = useState<string | null>(null);
   const [rows, setRows] = useState(PAGE);
   /** The item whose page is open, with the weapon, armor or damage type picked so far. */
-  const [viewing, setViewing] = useState<{ id: string; pick: ItemPick } | null>(null);
+  const [viewing, setViewing] = useState<{ id: string; /** The row that was tapped. */ from: string; pick: ItemPick } | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
   useBack(() => { if (viewing) setViewing(null); else onClose(); });
@@ -52,14 +54,14 @@ export function AddItemSheet(props: { c: Character; onPick: (srdId: string, pick
     const pool = list.filter((e) => (filter === 'all' || e.group === filter) && (book === null || (e.book ?? '') === book) && (!kinds || kinds.includes(e.kind ?? 'other')));
     const inName = (e: (typeof list)[number]) => words.every((w) => e.name.toLowerCase().includes(w));
     // "+1 longsword" also finds Weapon +1, after the items with the words in their name.
-    return [...pool.filter(inName), ...(words.length ? pool.filter((e) => e.also && !inName(e) && words.every((w) => `${e.name} ${e.also}`.toLowerCase().includes(w))) : [])];
+    return rowsOf([...pool.filter(inName), ...(words.length ? pool.filter((e) => e.also && !inName(e) && words.every((w) => `${e.name} ${e.also}`.toLowerCase().includes(w))) : [])], list);
   }, [list, filter, book, magic, words.join(' ')]);
   useEffect(() => { setRows(PAGE); listRef.current?.scrollTo(0, 0); }, [shown]);
 
-  const open = (id: string) => {
+  const start = (id: string) => {
     // Searching for "+1 longsword" already answers which weapon.
-    const said = itemQuestions(SRD[c.edition], id).find((x) => x.key === 'base')?.options.find((o) => words.some((w) => o.name.toLowerCase() === w));
-    setViewing({ id, pick: said ? { base: said.id } : {} });
+    const said = itemQuestions(srd, id).find((x) => x.key === 'base')?.options.find((o) => words.some((w) => o.name.toLowerCase() === w));
+    setViewing({ id, from: id, pick: said ? { base: said.id } : {} });
   };
 
   return (<>
@@ -80,36 +82,39 @@ export function AddItemSheet(props: { c: Character; onPick: (srdId: string, pick
             ))}
           </div>
         )}
-        <SourceFilter edition={c.edition} value={book} onChange={setBook} />
+        <SourceFilter edition={c.edition} both={c.bothEditions} value={book} onChange={setBook} />
         <ul className="catalog" ref={listRef} onScroll={(e) => { const l = e.currentTarget; if (rows < shown.length && l.scrollTop + l.clientHeight > l.scrollHeight - 600) setRows(rows + PAGE); }}>
           {shown.length === 0 && <li className="hint">Nothing matches. Make it a custom item below.</li>}
-          {shown.slice(0, rows).map((e) => (
+          {shown.slice(0, rows).map(({ x: e, also }) => (
             <li key={e.id}>
-              <button type="button" className="cat-row" aria-haspopup="dialog" onClick={() => open(e.id)}>
+              <button type="button" className="cat-row" aria-haspopup="dialog" onClick={() => start(e.id)}>
                 {e.icon && <ContainerArt icon={e.icon} />}
                 <span className="grow"><span className="cat-name">{e.name}</span><small>{e.group === 'pack' ? 'Pack: adds what is inside' : e.detail}</small></span>
                 <BookTag book={e.book} />
+                <EdTag edition={e.edition} also={also && other} />
                 {e.cost && <span className="tag gold">{e.cost.toLowerCase()}</span>}
                 {e.weight > 0 && <span className="tag">{e.weight} lb</span>}
               </button>
             </li>
           ))}
         </ul>
-        <p className="hint">{added ? `Added ${added}.` : `Tap one to read it and add it (${c.edition} list).`}</p>
+        <p className="hint">{added ? `Added ${added}.` : `Tap one to read it and add it (${listNote(c.edition, c.bothEditions)}).`}</p>
         <button type="button" className="add wide" onClick={props.onCustom}>+ Custom item (not in the rules)</button>
       </div>
     </div>
     {viewing && (
-      <ItemPage c={c} id={viewing.id} pick={viewing.pick} onChange={(pick) => setViewing({ id: viewing.id, pick })} onClose={() => setViewing(null)}
+      <ItemPage key={viewing.id} c={c} id={viewing.id} pick={viewing.pick} onChange={(pick) => setViewing({ ...viewing, pick })}
+        tabs={<VersionTabs own={c.edition} versions={versionsOf(list.find((e) => e.id === viewing.from)!, list)} value={list.find((e) => e.id === viewing.id)!} onPick={(e) => setViewing({ id: e.id, from: viewing.from, pick: {} })} />}
+        onClose={() => setViewing(null)}
         onAdd={(qty, name) => { props.onPick(viewing.id, viewing.pick, qty); setAdded(qty > 1 ? `${qty} × ${name}` : name); setViewing(null); }} />
     )}
   </>);
 }
 
 /** A rules item's page before it's in the bag: what it does, "Which weapon?" for magic items that can be several, and Add. */
-function ItemPage(props: { c: Character; id: string; pick: ItemPick; onChange: (p: ItemPick) => void; onAdd: (qty: number, name: string) => void; onClose: () => void }) {
+function ItemPage(props: { c: Character; id: string; pick: ItemPick; tabs: ReactNode; onChange: (p: ItemPick) => void; onAdd: (qty: number, name: string) => void; onClose: () => void }) {
   const { c, id, pick } = props;
-  const srd = SRD[c.edition];
+  const srd = everyVersion(c);
   const [qty, setQty] = useState(1);
   const item = srdItem(srd, id, 1, pick);
   if (!item) return null;
@@ -124,6 +129,7 @@ function ItemPage(props: { c: Character; id: string; pick: ItemPick; onChange: (
           <h3 className="grow item-title">{itemTitle(item)}</h3>
           <button type="button" className="mini" onClick={props.onClose} aria-label="Close">×</button>
         </header>
+        {props.tabs}
         <ItemFacts c={c} item={{ ...item, id: 'preview' }}>
           {item.charges && <p className="small">Charges {item.charges.max}{item.charges.when !== 'never' && <small className="muted"> · regains {item.charges.regain === 'all' ? 'all' : item.charges.regain} at {item.charges.when}</small>}</p>}
           {inside.length > 0 && (
@@ -148,7 +154,7 @@ function ItemPage(props: { c: Character; id: string; pick: ItemPick; onChange: (
         <div className="row item-add">
           <label className="small">Quantity <NumInput value={qty} min={1} width={48} label="Quantity" onChange={(v) => setQty(Math.max(1, v))} /></label>
           <span className="grow" />
-          <button type="button" className="primary" disabled={missing.length > 0} onClick={() => props.onAdd(qty, item.name)}>{missing.length ? 'Pick one above' : 'Add to bag'}</button>
+          <button type="button" className="primary" disabled={missing.length > 0} onClick={() => props.onAdd(qty, item.name)}>{missing.length ? 'Pick one above' : item.edition ? `Add the ${item.edition} version` : 'Add to bag'}</button>
         </div>
       </div>
     </div>

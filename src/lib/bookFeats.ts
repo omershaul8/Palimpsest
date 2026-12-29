@@ -7,7 +7,8 @@ import { otherProfsText } from './creation';
 import { setFeatureLimits } from './featureUses';
 import { modText, onHitText, onlyText } from './items';
 import { totalLevel } from './rules';
-import { SRD, type FeatureFx } from './srd';
+import { guestRules, idRules, spellIs } from './editions';
+import { SRD, type FeatureFx, type Srd } from './srd';
 import type { Ability, Character, Feature } from './types';
 
 /** The part of a feature that comes from its book's entry. */
@@ -19,10 +20,12 @@ interface BookFeat { name: string; desc: string; fx?: FeatureFx; ask: Asking }
 function entryOf(f: Feature, list: BookFeat[]): BookFeat | undefined {
   if (!f.description || f.added?.custom || !(f.added || f.name.startsWith(STYLE) || /(?:\((?:feat|epic boon|origin feat)\)|Lessons of the First Ones)$/.test(f.source))) return undefined;
   const name = f.name.replace(/ \(\d+\)$/, '');
-  return list.find((x) => (x.name === name || `${STYLE}${x.name}` === name) && f.description.startsWith(x.desc));
+  return list.find((x) => x.fx?.edition === f.edition && (x.name === name || `${STYLE}${x.name}` === name) && f.description.startsWith(x.desc));
 }
-function bookFeats(c: Character): BookFeat[] {
-  const srd = SRD[c.edition];
+const guestFeats = (c: Character) => c.features.some((f) => f.edition);
+const anyBooks = (c: Character) => SRD[c.edition].levelFeats.some((f) => f.book) || (guestFeats(c) && guestRules(c).levelFeats.some((f) => f.book));
+const bookFeats = (c: Character): BookFeat[] => [...feats(SRD[c.edition]), ...(guestFeats(c) ? feats(guestRules(c)) : [])];
+function feats(srd: Srd): BookFeat[] {
   const styles = srd.classes.flatMap((k) => [...k.choices, ...k.levels.flatMap((l) => l.choices)]).flatMap((ch) => (ch.label === 'Fighting Style' ? ch.options ?? [] : []));
   return [
     ...[...srd.levelFeats, ...srd.feats].filter((f) => f.book).map((f) => ({ name: f.name, desc: f.desc, fx: f.fx, ask: { ...f, needs: undefined } as Asking })),
@@ -36,7 +39,7 @@ const tagsOf = (f: Feature) => [tagOf(f), `${f.name} (feat)`, `${f.name} (origin
 
 /** Bring feats in line with the books that are switched on now. Returns the same sheet when nothing changes. */
 export function refreshBookFeats(c: Character): Character {
-  if (!SRD[c.edition].levelFeats.some((f) => f.book)) return c;
+  if (!anyBooks(c)) return c;
   const list = bookFeats(c);
   const n: Character = structuredClone(c);
   const sources = (n.profSources ??= {});
@@ -67,14 +70,14 @@ export function refreshBookFeats(c: Character): Character {
 export interface MissedFeat { feature: Feature; ask: Asking }
 /** Feats whose book now asks for picks that were never made. */
 export function missedFeats(c: Character): MissedFeat[] {
-  if (!c.locked || !SRD[c.edition].levelFeats.some((f) => f.book)) return [];
+  if (!c.locked || !anyBooks(c)) return [];
   const list = bookFeats(c);
   return c.features.flatMap((f): MissedFeat[] => {
     const e = entryOf(f, list);
     if (e && f.asked) {
       // As many spells as the proficiency bonus: it has grown since they were picked.
       const more = (e.ask.picks?.spells ?? []).filter((p) => p.perProf).flatMap((p) => {
-        const have = c.spells.filter((s) => { const x = s.source === f.name && SRD[c.edition].spells.find((y) => y.id === s.srdId); return x && fitsPick(p, x); }).length;
+        const have = c.spells.filter((s) => { const x = s.source === f.name && idRules(c).spells.find((y) => y.id === s.srdId); return x && fitsPick(p, x); }).length;
         return have < spellCount(c, p) ? [{ ...p, perProf: undefined, count: spellCount(c, p) - have }] : [];
       });
       return more.length ? [{ feature: f, ask: { name: f.name, knownAbility: true, picks: { choices: [], expertise: 0, spells: more } } }] : [];
@@ -83,7 +86,7 @@ export function missedFeats(c: Character): MissedFeat[] {
     const tags = tagsOf(f), g = e.fx?.grants;
     const fixed = new Set([...(g?.skills ?? []).flatMap((s) => [`skill:${s}`, `expertise:${s}`]), ...(g?.experts ?? []).map((s) => `expertise:${s}`), ...(g?.saves ?? []).map((s) => `save:${s}`),
       ...(['armor', 'weapons', 'tools', 'languages'] as const).flatMap((k) => (g?.[k] ?? []).map((x) => `${k.replace(/s$/, '')}:${x}`)), ...(e.fx?.saveRaised ? Object.keys(f.raised ?? {}).map((a) => `save:${a}`) : [])]);
-    const answered = c.features.some((x) => x.from === f.id && !x.spellId) || c.spells.some((s) => s.source === f.name && !e.fx?.spells?.some((x) => x.id === s.srdId))
+    const answered = c.features.some((x) => x.from === f.id && !x.spellId) || c.spells.some((s) => s.source === f.name && !e.fx?.spells?.some((x) => spellIs(s, x.id)))
       || Object.entries(c.profSources ?? {}).some(([key, from]) => !fixed.has(key) && from.some((x) => tags.includes(x)));
     return answered ? [] : [{ feature: f, ask: { ...e.ask, name: f.name, increase: undefined } }];
   });

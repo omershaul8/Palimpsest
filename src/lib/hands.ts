@@ -19,8 +19,9 @@ const light = (c: Character, i: Item): boolean => !!i.weapon?.properties.include
 export function pairKind(c: Character, main: Item, off: Item): 'light' | 'feat' | null {
   if (!oneHanded(main) || !oneHanded(off) || (main.id === off.id && main.qty < 2)) return null;
   if (light(c, main) && light(c, off)) return 'light';
-  if (!hasFeature(c, /^dual wielder\b/i) || off.weapon!.ranged) return null;
-  return (c.edition === '2024' ? light(c, main) : !main.weapon!.ranged) ? 'feat' : null;
+  const feat = c.features.find((f) => /^dual wielder\b/i.test(f.name));
+  if (!feat || off.weapon!.ranged) return null;
+  return ((feat.edition ?? c.edition) === '2024' ? light(c, main) : !main.weapon!.ranged) ? 'feat' : null;
 }
 
 const carried = (c: Character): Item[] => c.items.filter((i) => i.weapon && i.qty > 0 && c.attacks.some((a) => a.itemId === i.id));

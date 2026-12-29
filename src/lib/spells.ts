@@ -10,7 +10,7 @@ export function srdSpell(s: SrdSpell): Omit<Spell, 'id'> {
   return {
     srdId: s.id, name: s.name, level: s.level, concentration: s.concentration, ritual: s.ritual, prepared: true,
     school: s.school, castingTime: s.castingTime, range: s.range, components: s.components, material: s.material || undefined,
-    duration: s.duration, description: s.desc, higher: s.higher || undefined,
+    duration: s.duration, description: s.desc, higher: s.higher || undefined, ...(s.edition ? { edition: s.edition } : {}), ...(s.ownId ? { ownId: s.ownId } : {}),
   };
 }
 
@@ -38,14 +38,15 @@ export function findSpells(srd: Srd, c: Character, f: SpellFilter): SrdSpell[] {
 
 /** Adding a spell the character already has does nothing. */
 export function addSpell(c: Character, spell: Omit<Spell, 'id'> & { id?: string }): Character {
-  if (spell.srdId && c.spells.some((s) => s.srdId === spell.srdId)) return c;
+  if (spell.srdId && c.spells.some((s) => s.srdId === spell.srdId || s.ownId === spell.srdId || (spell.ownId && s.srdId === spell.ownId))) return c;
   return { ...c, spells: [...c.spells, { ...spell, id: spell.id ?? newId() }] };
 }
 
-export const hasSpell = (c: Character, srdId: string): boolean => c.spells.some((s) => s.srdId === srdId);
+export const hasSpell = (c: Character, srdId: string): boolean => c.spells.some((s) => s.srdId === srdId || s.ownId === srdId);
 
 /** "Evocation cantrip", "3rd-level Evocation" (2014) or "Level 3 Evocation" (2024). */
-export function spellLine(s: Pick<Spell, 'level' | 'school'>, edition: Character['edition']): string {
+export function spellLine(s: Pick<Spell, 'level' | 'school' | 'edition'>, own: Character['edition']): string {
+  const edition = s.edition ?? own;
   const school = s.school ?? '';
   if (s.level === 0) return `${school} cantrip`.trim();
   return edition === '2024' ? `Level ${s.level} ${school}`.trim() : `${LEVEL_LABEL[s.level]}-level ${school.toLowerCase()}`.trim();

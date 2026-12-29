@@ -1,7 +1,7 @@
 import { asksAbility, askedExpertise, askedOptions, askedSpellOptions, castOptions, innerAsks, innerRaises, noAnswers, openPicks, ownAsks, raiseCount, raised, raiseOptions, spellCount, type Asking, type FeatAnswers, type Taken } from '../../lib/featPicks';
 import { ABILITIES, SKILLS } from '../../lib/rules';
 import { LEVEL_LABEL } from '../../lib/spells';
-import { SRD } from '../../lib/srd';
+import { idRules, nameHere } from '../../lib/editions';
 import type { Ability, Character } from '../../lib/types';
 import { Check } from '../fields';
 import { ChipPick } from './parts';
@@ -42,7 +42,7 @@ function Scores({ ask, answers, scores, onChange }: { ask: Asking; answers?: Fea
 /** Everything else a feat or species trait from a book asks for: skills, languages, options, Expertise and spells. */
 export function FeatAsk({ c, ask, answers, taken, scores, onChange }: { c: Character; ask: Asking; answers?: FeatAnswers | null; taken?: Taken; scores?: Record<Ability, number>; onChange: (a: FeatAnswers) => void }) {
   const a = answers ?? noAnswers();
-  const srd = SRD[c.edition];
+  const srd = idRules(c);
   // Also what the options picked in it ask for.
   const open = openPicks(ask, a);
   const spell = (id: string) => srd.spells.find((s) => s.id === id);
@@ -76,7 +76,7 @@ export function FeatAsk({ c, ask, answers, taken, scores, onChange }: { c: Chara
       )}
       {open.spells.map((p) => (
         <ChipPick key={p.key} label={p.label} count={spellCount(c, p)} options={askedSpellOptions(c, ask, a, p, taken)} selected={a.spells[p.key] ?? []} book={(id) => spell(id)?.book}
-          name={(id) => { const s = spell(id); return s ? `${s.name}${s.level && (p.maxLevel ?? 1) > 1 ? ` · ${LEVEL_LABEL[s.level]}` : ''}` : id; }}
+          name={(id) => { const s = spell(id); return s ? `${nameHere(s)}${s.level && (p.maxLevel ?? 1) > 1 ? ` · ${LEVEL_LABEL[s.level]}` : ''}` : id; }}
           detail={(id) => <p className="rule-text">{spell(id)?.desc}</p>} onChange={(v) => onChange({ ...a, spells: { ...a.spells, [p.key]: v } })} />
       ))}
     </>

@@ -4,7 +4,7 @@ import { choiceOptions, missedAsk, missedCantrips, missedChoices, missedExpertis
 import { askIssues, noAnswers, raiseIssues } from '../lib/featPicks';
 import { cleanFeatPick, featPickIssues, missedLessons, newFeatPick } from '../lib/originFeat';
 import { SKILLS } from '../lib/rules';
-import { SRD } from '../lib/srd';
+import { idRules, nameHere } from '../lib/editions';
 import type { Character, Feature } from '../lib/types';
 import { FeatAsk, RaisePick } from './create/FeatAsk';
 import { ChipPick } from './create/parts';
@@ -56,7 +56,7 @@ function One({ c, m, replace }: { c: Character; m: MissedChoice; replace: Replac
       <ChipPick label={`${m.choice.label} (${m.cls.name})`} count={m.count} options={choiceOptions(c, m.choice)} selected={picked}
         onChange={(v) => { setPicked(v); setSpells([]); setAnswers(noAnswers()); }} detail={m.choice.kind === 'option' ? (o) => <p className="rule-text">{info(o)}</p> : undefined} />
       {extra && <ChipPick label="Cantrips" count={extra.count} options={extra.options} selected={spells} onChange={setSpells}
-        name={(id) => SRD[c.edition].spells.find((s) => s.id === id)?.name ?? id} />}
+        name={(id) => { const s = idRules(c).spells.find((x) => x.id === id); return s ? nameHere(s) : id; }} />}
       {ask && <><RaisePick c={c} ask={ask} answers={answers} scores={c.abilities} onChange={setAnswers} /><FeatAsk c={c} ask={ask} answers={answers} scores={c.abilities} onChange={setAnswers} /></>}
       {ready && <button type="button" className="primary" onClick={() => replace(pickMissed(c, m, picked, spells, answers))}>Add to sheet</button>}
     </div>

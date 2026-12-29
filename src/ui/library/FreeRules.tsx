@@ -42,7 +42,7 @@ function Section({ s, startOpen, onPick }: { s: RuleSection; startOpen: boolean;
   );
 }
 
-function EntryText({ e }: { e: RuleEntry }) {
+export function EntryText({ e }: { e: RuleEntry }) {
   const fold = e.blocks.length > 6;
   return (
     <>

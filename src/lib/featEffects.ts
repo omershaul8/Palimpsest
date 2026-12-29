@@ -1,5 +1,6 @@
 // What the free rules' feats and fighting styles do in play: bonuses to attacks and damage, choices on the roll card, and
 // the epic boons. The bonuses to numbers are added in rules.ts, so every page shows the same ones. Pure logic, no React.
+import { spellIs } from './spellVersion';
 import { held } from './hands';
 import { abilityMod, abilityScore, profBonus, signed } from './rules';
 import type { DiceRoll, Rng } from './dice';
@@ -11,6 +12,8 @@ const bare = (name: string): string => name.replace(/^(?:additional )?fighting s
 
 /** The feat or fighting style with this name, wherever it came from. */
 export const featNamed = (c: Character, name: string): Feature | undefined => c.features?.find((f) => bare(f.name) === name);
+/** The rules a feat goes by: its own edition's, when it is from the other one. */
+const is2024 = (c: Character, name: string): boolean => (featNamed(c, name)?.edition ?? c.edition) === '2024';
 /** The same, unless it already brings bonuses of its own to this number (a book's version, or one the player wrote). */
 const without = (c: Character, name: string, target: string): boolean => {
   const f = featNamed(c, name);
@@ -38,6 +41,7 @@ export function dueling(c: Character, a: Attack, twoHands = false): number {
   return h.both || (h.main?.id === item.id && !h.off) ? 2 : 0;
 }
 
+const GWF = 'great weapon fighting';
 /** Great Weapon Fighting counts for this attack: a melee weapon held in two hands. */
 export function greatWeapon(c: Character, a: Attack | undefined, twoHands = false): boolean {
   if (!a || !featNamed(c, 'great weapon fighting')) return false;
@@ -48,7 +52,7 @@ export function greatWeapon(c: Character, a: Attack | undefined, twoHands = fals
 
 /** 2024: a 1 or 2 on a damage die counts as 3. 2014: it is rolled again, once. `was` keeps what the die showed first. */
 export function greatWeaponDice(c: Character, roll: DiceRoll, rng: Rng = Math.random): DiceRoll {
-  const dice = roll.dice.map((d) => (d.value > 2 || d.sign < 0 ? d : { ...d, was: d.value, value: c.edition === '2024' ? 3 : 1 + Math.floor(rng() * d.sides) }));
+  const dice = roll.dice.map((d) => (d.value > 2 || d.sign < 0 ? d : { ...d, was: d.value, value: is2024(c, GWF) ? 3 : 1 + Math.floor(rng() * d.sides) }));
   return { ...roll, dice, total: roll.total + dice.reduce((n, d, i) => n + d.value - roll.dice[i].value, 0) };
 }
 
@@ -56,7 +60,7 @@ export function greatWeaponDice(c: Character, roll: DiceRoll, rng: Rng = Math.ra
 export const greatWeaponLine = (c: Character, roll: DiceRoll | null): string => {
   const low = roll?.dice.filter((d) => d.was) ?? [];
   if (!low.length) return '';
-  return `Great Weapon Fighting: ${low.map((d) => (c.edition === '2024' ? `a ${d.was} counts as 3` : `a ${d.was} rolled again, now ${d.value}`)).join(', ')}.`;
+  return `Great Weapon Fighting: ${low.map((d) => (is2024(c, GWF) ? `a ${d.was} counts as 3` : `a ${d.was} rolled again, now ${d.value}`)).join(', ')}.`;
 };
 
 // ---------- on the roll card ----------
@@ -68,13 +72,12 @@ export function featSituations(c: Character, x: Rolled): { notes: { text: string
   const notes: { text: string; effect: 'good' }[] = [];
   const options: RollOption[] = [];
   const say = (text: string) => notes.push({ text, effect: 'good' });
-  const is2024 = c.edition === '2024';
   const attack = x.attackId ? c.attacks.find((a) => a.id === x.attackId) : undefined;
-  if (x.kind === 'initiative' && is2024 && featNamed(c, 'alert')) say('Alert: you can swap your result with a willing ally’s.');
+  if (x.kind === 'initiative' && featNamed(c, 'alert') && is2024(c, 'alert')) say('Alert: you can swap your result with a willing ally’s.');
   if (x.kind === 'attack') {
     if (featNamed(c, 'grappler')) {
       options.push({ id: 'grappler', source: 'Grappler', label: 'Advantage against a creature you grapple', effect: 'adv', on: false });
-      if (is2024 && !x.reaction && (attack ? isUnarmed(attack) : /^unarmed strike/i.test(x.label ?? ''))) say('Grappler: once a turn, a hit can both damage and grapple.');
+      if (is2024(c, 'grappler') && !x.reaction && (attack ? isUnarmed(attack) : /^unarmed strike/i.test(x.label ?? ''))) say('Grappler: once a turn, a hit can both damage and grapple.');
     }
     const boon = featNamed(c, 'boon of irresistible offense');
     if (boon) {
@@ -123,11 +126,10 @@ export interface Boon { id: string; name: string; hint: string; text: string; ac
 
 /** The epic boons on the sheet, for the Combat page. */
 export function boonsOf(c: Character): Boon[] {
-  if (c.edition !== '2024') return [];
   const out: Boon[] = [];
   const row = (name: string, make: (f: Feature) => Omit<Boon, 'id' | 'name' | 'text'>) => {
     const f = featNamed(c, name);
-    if (f) out.push({ id: f.id, name: f.name, text: f.description, ...make(f) });
+    if (f && (f.edition ?? c.edition) === '2024') out.push({ id: f.id, name: f.name, text: f.description, ...make(f) });
   };
   row('boon of combat prowess', () => ({ hint: `turn a miss into a hit, on the roll card · ${c.turn.aim ? 'used until your next turn' : 'ready'}` }));
   row('boon of dimensional travel', () => ({ hint: 'right after your Attack or Magic action: teleport up to 30 ft' }));
@@ -156,14 +158,14 @@ export function takeBoon(c: Character, b: Boon): Character {
  * Returns the same sheet when nothing changes.
  */
 export function syncFeatUses(c: Character): Character {
-  if (c.edition !== '2024') return c;
   let changed = false;
   const features = c.features.map((f) => {
+    if ((f.edition ?? c.edition) !== '2024') return f;
     if (bare(f.name) === 'boon of fate' && !f.usesMax && !f.uses) { changed = true; return { ...f, usesMax: 1, recharge: 'short' as const }; }
     if (!/^Magic Initiate\b/.test(f.name) || f.uses) return f;
     const from = f.name === 'Magic Initiate' ? 'Magic Initiate (Wizard)' : f.name;
     const spell = c.spells.find((s) => s.source === from && s.level === 1 && s.srdId);
-    if (!spell || f.spellId === spell.srdId) return f;
+    if (!spell || spellIs(spell, f.spellId)) return f;
     changed = true;
     return { ...f, spellId: spell.srdId!, ...(f.usesMax ? {} : { usesMax: 1, recharge: 'long' as const }) };
   });
@@ -174,10 +176,10 @@ export function syncFeatUses(c: Character): Character {
 
 /** What a feat of the free rules does on this sheet, for the Features page. Null when the app has nothing to add to its text. */
 export function featWorks(c: Character, f: Feature): string | null {
-  const is2024 = c.edition === '2024';
+  const is2024 = (f.edition ?? c.edition) === '2024';
   if (f.added?.custom) return null;
   if (/^Magic Initiate\b/.test(f.name)) {
-    const s = is2024 && f.spellId ? c.spells.find((x) => x.srdId === f.spellId) : undefined;
+    const s = is2024 && f.spellId ? c.spells.find((x) => spellIs(x, f.spellId)) : undefined;
     return s ? `${s.name} has a “Free” casting on the Spells page, once per long rest.` : null;
   }
   switch (bare(f.name)) {
@@ -187,7 +189,7 @@ export function featWorks(c: Character, f: Feature): string | null {
     case 'defense': return c.locked && /^fighting style:/i.test(f.name) ? '+1 is already in your AC while you wear armor.' : null;
     case 'great weapon fighting': return `Damage dice of melee weapons in two hands: a 1 or 2 ${is2024 ? 'counts as 3' : 'is rolled again'}.`;
     case 'two weapon fighting': case 'two-weapon fighting': return `Your off-hand attack keeps your ability modifier${abilityMod(c, 'str') > 0 || abilityMod(c, 'dex') > 0 ? '' : ', once it is above 0'}.`;
-    case 'protection': return c.edition === '2014' ? 'Listed under Reactions on the Combat page.' : null;
+    case 'protection': return !is2024 ? 'Listed under Reactions on the Combat page.' : null;
     case 'savage attacker': return 'Once a turn, the roll card lets you roll the weapon’s dice again.';
     case 'grappler': return 'When you attack, tick “Advantage against a creature you grapple” on the roll card.';
     default: return is2024 && /^boon of (combat prowess|dimensional travel|fate|irresistible offense|spell recall|the night spirit|truesight)$/.test(bare(f.name)) ? 'Listed under Epic boons on the Combat page.' : null;

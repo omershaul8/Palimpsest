@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { newId } from '../../lib/character';
-import { SRD } from '../../lib/srd';
+import { everyVersion, idRules } from '../../lib/editions';
+import { EdTag } from '../Editions';
 import { attunedCount, carriedWeight, carryingCapacity, fitHp, maxAttuned } from '../../lib/rules';
 import { addItem, addSrdItem, canEquip, itemTitle, removeItem, syncItemAttack, toggleStudy, updateItem } from '../../lib/items';
 import { takeUp } from '../../lib/hands';
@@ -82,6 +83,7 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
               {itemTitle(it)}{it.qty !== 1 && <span className="muted"> ×{it.qty}</span>}
             </HoldItem>
             <span className="item-tags">
+            <EdTag edition={it.edition} />
             {it.charges && <span className="tag">{it.charges.max - it.charges.used}/{it.charges.max} ch</span>}
             {it.rarity && it.rarity !== 'mundane' && <span className={`tag rarity-${it.rarity.replace(' ', '-')}`}>{it.rarity}</span>}
             {it.armor && <span className="tag">{it.armor.category === 'Shield' ? `+${it.armor.base} AC` : `AC ${it.armor.base}`}</span>}
@@ -99,7 +101,7 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
           item={c.items[openIndex]}
           attunedFull={attuned >= slots}
           onChange={(fn) => edit((d) => { fn(d.items[openIndex]); d.attacks = syncItemAttack(d, d.items[openIndex].id).attacks; d.hp = fitHp(d).hp; })}
-          onStudy={() => { const it = c.items[openIndex], g = SRD[c.edition].gear.find((x) => x.id === it.srdId); if (g?.magic?.study) replace(toggleStudy(c, it, g.magic.study, g.desc)); }}
+          onStudy={() => { const it = c.items[openIndex], g = idRules(c).gear.find((x) => x.id === it.srdId); if (g?.magic?.study) replace(toggleStudy(c, it, g.magic.study, g.desc)); }}
           onEquip={(v) => edit((d) => setEquipped(d, openIndex, v))}
           onDelete={() => { replace(fitHp(removeItem(c, c.items[openIndex].id))); closeCard(); }}
           onMove={replace}
@@ -112,7 +114,7 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
       {adding && (
         <AddItemSheet
           c={c}
-          onPick={(srdId, pick, qty) => replace(addSrdItem(c, SRD[c.edition], srdId, qty, pick))}
+          onPick={(srdId, pick, qty) => replace(addSrdItem(c, everyVersion(c), srdId, qty, pick))}
           onCustom={() => { setAdding(false); setForm({ item: { id: newId(), name: '', qty: 1, weight: 0, equipped: false, attuned: false, kind: 'gear', rarity: 'mundane' }, isNew: true }); }}
           onClose={() => setAdding(false)}
         />
@@ -138,7 +140,7 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
 const digits = (n: number) => (n > 999999 ? ' d7' : n > 9999 ? ' d5' : '');
 
 /** Three or more marks go on a line under the name, so the name isn't squeezed into a narrow column. */
-const crowded = (it: Item) => [it.charges, it.rarity && it.rarity !== 'mundane', it.armor, it.attuned].filter(Boolean).length > 2;
+const crowded = (it: Item) => [it.edition, it.charges, it.rarity && it.rarity !== 'mundane', it.armor, it.attuned].filter(Boolean).length > 2;
 
 /** "one bond left" and so on, for the attunement line. */
 function bondsLeft(n: number): string {

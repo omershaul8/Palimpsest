@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { SRD } from '../lib/srd';
+import { idRules } from '../lib/editions';
+import { EdTag } from './Editions';
 import type { Character, Item } from '../lib/types';
 import { canEquip, itemTitle, masteryKnown, modText, onHitText, studied, useCharges } from '../lib/items';
 import { rollDice } from '../lib/dice';
@@ -29,7 +30,7 @@ export function ItemCard(props: {
   onOpen: (id: string) => void;
 }) {
   const { c, item, onChange, onClose } = props;
-  const srd = SRD[c.edition];
+  const srd = idRules(c);
   const gear = item.srdId ? srd.gear.find((g) => g.id === item.srdId) : undefined;
   const armor = item.armor;
   const study = ABILITIES.find((a) => a.id === gear?.magic?.study);
@@ -51,6 +52,7 @@ export function ItemCard(props: {
       <div className="item-card" role="dialog" aria-modal="true" aria-label={item.name}>
         <header className="row">
           <h3 className="grow item-title">{itemTitle(item)}</h3>
+          <EdTag edition={item.edition} />
           <button type="button" className="mini" onClick={onClose} aria-label="Close">×</button>
         </header>
         <ItemFacts c={c} item={item} hit={item.onHit?.some((o) => o.lasting) && <Check label="Switched on" checked={!!item.lit} onChange={(v) => onChange((it) => { it.lit = v; })} />}>
@@ -102,7 +104,7 @@ export function ItemCard(props: {
 /** What the rules say about an item: its line, numbers, bonuses and text. Used on the item's card and before adding it. */
 export function ItemFacts(props: { c: Character; item: Item; /** Shown under "On a hit". */ hit?: ReactNode; /** Shown before the rules text. */ children?: ReactNode }) {
   const { c, item } = props;
-  const srd = SRD[c.edition];
+  const srd = idRules(c);
   const gear = item.srdId ? srd.gear.find((g) => g.id === item.srdId) : undefined;
   const weapon = item.weapon ?? (item.srdId ? srd.weapons.find((w) => w.id === item.srdId) : undefined);
   const armor = item.armor;
