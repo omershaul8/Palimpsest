@@ -604,6 +604,7 @@ artifact build, Pages workflow, version = commit count).
   `ActButton` in `src/ui/ActIcon.tsx` (48 px to tap, needs a `label`). "Remove …?" still asks in words. Blank sheets keep "+ Feat" and "+ Feature" side by side as words; followers and notes keep theirs.
   Windows close with their curled top right corner (Omer picked B, page curl, from `action-icons/close/corner/`): `<Curl onClose>` in `src/ui/Curl.tsx` is the window's first child, its heading row has the class `curl-head`, and `styles.css` cuts the window along the curl. **A new window needs both.** Anything `position: fixed` inside a cut window is cut too, so
   portal it to the body. Panels that are part of the page (AC breakdown, follower card) have a pen cross (`ActButton act="close"`).
+- v1.210: the curled corner scrolls away with the window's content (Omer; before, it stayed in view). `Curl.tsx` puts the scroll position in `--cy` on the window, and the cut moves along with it. The window itself must be what scrolls.
 
 ## Backlog / ideas raised
 

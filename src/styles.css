@@ -1572,12 +1572,14 @@ button.act-remove { color: var(--muted); }
 @media (hover: hover) { button.act:hover:not(:disabled) { background: none; color: var(--accent); } }
 
 /* v1.209: windows close with their curled top right corner (Curl.tsx). The window is cut along the curl, so the page behind it shows; its shadow
-   would be cut too, so it has none. Fixed things inside a cut window are cut as well: put those in the body. */
+   would be cut too, so it has none. Fixed things inside a cut window are cut as well: put those in the body.
+   The corner scrolls away with the content (v1.210, Omer): --cy is how far, set by Curl.tsx. */
+@property --cy { syntax: '<length>'; inherits: false; initial-value: 0px; }
 :root { --curl-lo: #1a2442; --curl-mid: #2b3a68; --curl-hi: #4a5f9c; --curl-edge: #6478b8; --curl-x: #5eead4; --curl-shadow: rgb(0 0 0 / .75); }
 :root[data-look='pages'] { --curl-lo: #b8955a; --curl-mid: #e6cd99; --curl-hi: #fff4d8; --curl-edge: #7a5a2e; --curl-x: var(--accent); --curl-shadow: rgb(42 22 5 / .5); }
 :is(.pad, .item-card, .info-pop, .roll-card):has(> .curl) {
   --px: 18px; --pt: 12px; --gp: 0px; box-shadow: none !important;
-  clip-path: polygon(-60px -60px, calc(100% - 63px) -60px, calc(100% - 63.0px) 0.0px, calc(100% - 58.2px) 2.9px, calc(100% - 53.5px) 5.9px, calc(100% - 48.9px) 9.0px, calc(100% - 44.4px) 12.3px, calc(100% - 40.1px) 15.7px, calc(100% - 35.9px) 19.3px, calc(100% - 31.8px) 23.0px, calc(100% - 27.8px) 26.8px, calc(100% - 24.0px) 30.8px, calc(100% - 20.3px) 34.9px, calc(100% - 16.7px) 39.1px, calc(100% - 13.3px) 43.4px, calc(100% - 10.0px) 47.9px, calc(100% - 6.9px) 52.5px, calc(100% - 3.9px) 57.2px, calc(100% - 1.0px) 62.0px, calc(100% + 60px) 62px, calc(100% + 60px) calc(100% + 60px), -60px calc(100% + 60px));
+  clip-path: polygon(-60px -130px, calc(100% - 63px) -130px, calc(100% - 63.0px) calc(0.0px - var(--cy)), calc(100% - 58.2px) calc(2.9px - var(--cy)), calc(100% - 53.5px) calc(5.9px - var(--cy)), calc(100% - 48.9px) calc(9.0px - var(--cy)), calc(100% - 44.4px) calc(12.3px - var(--cy)), calc(100% - 40.1px) calc(15.7px - var(--cy)), calc(100% - 35.9px) calc(19.3px - var(--cy)), calc(100% - 31.8px) calc(23.0px - var(--cy)), calc(100% - 27.8px) calc(26.8px - var(--cy)), calc(100% - 24.0px) calc(30.8px - var(--cy)), calc(100% - 20.3px) calc(34.9px - var(--cy)), calc(100% - 16.7px) calc(39.1px - var(--cy)), calc(100% - 13.3px) calc(43.4px - var(--cy)), calc(100% - 10.0px) calc(47.9px - var(--cy)), calc(100% - 6.9px) calc(52.5px - var(--cy)), calc(100% - 3.9px) calc(57.2px - var(--cy)), calc(100% - 1.0px) calc(62.0px - var(--cy)), calc(100% + 60px) calc(62px - var(--cy)), calc(100% + 60px) calc(100% + 60px), -60px calc(100% + 60px));
 }
 .item-card:has(> .curl) { --px: 14px; --pt: 14px; --gp: 8px; }
 :is(.add-sheet, .money-sheet, .roll-card):has(> .curl) { --gp: 10px; }
@@ -1585,7 +1587,7 @@ button.act-remove { color: var(--muted); }
 :is(.info-pop, .roll-card):has(> .curl) { --px: 16px; }
 .info-pop:has(> .curl):has(.ph-fig) { --px: 14px; --pt: 10px; }
 @media (max-height: 700px) { .roll-card:has(> .curl) { --pt: 8px; --gp: 6px; } }
-.curl { position: sticky; top: calc(0px - var(--pt)); /* measured from inside the padding */ z-index: 6; flex: none; align-self: flex-end; width: 62px; height: 1px; margin: calc(0px - var(--pt)) calc(0px - var(--px)) calc(var(--pt) - var(--gp) - 1px) auto; }
+.curl { position: relative; z-index: 6; flex: none; align-self: flex-end; width: 62px; height: 1px; margin: calc(0px - var(--pt)) calc(0px - var(--px)) calc(var(--pt) - var(--gp) - 1px) auto; }
 .curl > button { display: block; width: 62px; height: 62px; min-height: 0; margin: -1px 0 0; padding: 0; border: 0; border-radius: 0; background: none !important; box-shadow: none; transform: none !important; }
 .curl svg { display: block; width: 62px; height: 62px; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .c-lo { stop-color: var(--curl-lo); } .c-mid { stop-color: var(--curl-mid); } .c-hi { stop-color: var(--curl-hi); }

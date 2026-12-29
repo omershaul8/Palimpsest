@@ -1,15 +1,29 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 
 /**
  * The close button of a window: its top right corner curls over like a page (Omer's pick, project files action-icons/close/corner/).
  * It must be the window's first child, and the window's heading row needs the class `curl-head` for the room. The window itself is cut
- * along the same curve in styles.css (`:has(> .curl)`), so what is behind it shows. It stays in the corner while the window scrolls.
+ * along the same curve in styles.css (`:has(> .curl)`), so what is behind it shows. It scrolls away with the window's content
+ * (Omer), and the cut goes along through `--cy`.
  */
 export function Curl({ onClose }: { onClose: () => void }) {
   const id = useId().replace(/:/g, '');
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const win = ref.current?.parentElement;
+    if (!win) return;
+    let last = 0;
+    const follow = () => {
+      const y = Math.min(win.scrollTop, 70); // the corner is 62 px high
+      if (y !== last) win.style.setProperty('--cy', `${(last = y)}px`);
+    };
+    follow();
+    win.addEventListener('scroll', follow, { passive: true });
+    return () => win.removeEventListener('scroll', follow);
+  }, []);
   const flap = 'M0 0C26 14.900 47.100 36 62 62 45.900 53.300 27.300 49.600 12.400 52.100 6.200 53.300 5 49.600 6.800 44.600 11.800 28.500 8.700 13.600 0 0z';
   return (
-    <div className="curl">
+    <div className="curl" ref={ref}>
       <button type="button" aria-label="Close" title="Close" onClick={onClose}>
         <svg viewBox="0 0 62 62" aria-hidden="true">
           <defs>
