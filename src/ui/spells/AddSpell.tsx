@@ -4,7 +4,7 @@ import { everyVersion, otherVersion } from '../../lib/editions';
 import type { SrdSpell } from '../../lib/srd';
 import type { Character } from '../../lib/types';
 import { EdTag, listNote, rowsOf, VersionTabs, versionsOf } from '../Editions';
-import { BookTag, SourceFilter } from '../library/BookTag';
+import { BookWords, SourceFilter } from '../library/BookTag';
 import { scrimClose } from '../outside';
 import { SpellFacts } from './SpellCard';
 import { useBack } from '../back';
@@ -56,8 +56,7 @@ export function AddSpellSheet(props: { c: Character; onPick: (srdId: string) => 
             return (
               <li key={s.id}>
                 <button type="button" className={known ? 'cat-row known' : 'cat-row'} aria-haspopup="dialog" onClick={() => setViewing(s)}>
-                  <span className="grow"><span className="cat-name">{s.name}</span><small>{spellLine(s, c.edition)} · {shortTime(s.castingTime)} · {s.range}</small></span>
-                  <BookTag book={s.book} />
+                  <span className="grow"><span className="cat-name">{s.name}</span><small>{spellLine(s, c.edition)} · {shortTime(s.castingTime)} · {s.range}<BookWords book={s.book} /></small></span>
                   <EdTag edition={s.edition} also={also && other} />
                   {s.concentration && <span className="tag mark" title="Concentration">C</span>}
                   {s.ritual && <span className="tag mark" title="Ritual">R</span>}

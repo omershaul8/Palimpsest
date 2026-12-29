@@ -16,7 +16,7 @@ import type { Edit, TabProps } from '../types';
 import { creature } from '../../lib/freeRules';
 import { EdTag, listNote, rowsOf, VersionTabs, versionsOf } from '../Editions';
 import { EntryText } from '../library/FreeRules';
-import { BookTag, SourceFilter } from '../library/BookTag';
+import { BookWords, SourceFilter } from '../library/BookTag';
 import { scrimClose } from '../outside';
 import { useBack } from '../back';
 
@@ -442,8 +442,7 @@ function FromCreature({ c, onAdd }: { c: Character; onAdd: (f: Follower) => void
           <li key={`${m.edition ?? ''}${m.id}`}>
             <button type="button" className="cat-row" onClick={() => pick(m)}>
               <span className="ally-av sm" aria-hidden>{avatarFor({ srdId: m.id, block: m })}</span>
-              <span className="grow"><span className="cat-name">{m.name}</span><small>{m.size} {m.type} · AC {m.ac} · {m.hp} HP</small></span>
-              <BookTag book={m.book} />
+              <span className="grow"><span className="cat-name">{m.name}</span><small>{m.size} {m.type} · AC {m.ac} · {m.hp} HP<BookWords book={m.book} /></small></span>
               <EdTag edition={m.edition} also={also && (c.edition === '2024' ? '2014' : '2024')} />
               <span className="tag gold">CR {m.cr}</span>
             </button>

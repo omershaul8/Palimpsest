@@ -9,7 +9,7 @@ import { FeatAsk, RaisePick } from '../create/FeatAsk';
 import { Toggle } from '../ItemForm';
 import { InitiatePick } from '../levelup/OriginFeatPick';
 import { EdTag, listNote, rowsOf, VersionTabs, versionsOf } from '../Editions';
-import { bookLine, BookTag, SourceFilter } from '../library/BookTag';
+import { bookLine, BookWords, SourceFilter } from '../library/BookTag';
 import { scrimClose } from '../outside';
 
 /** Rows drawn at once; more come while scrolling. */
@@ -57,8 +57,7 @@ export function AddFeatSheet(props: { c: Character; onPick: (feat: SrdLevelFeat,
           {shown.slice(0, rows).map(({ feat, lacks, owned, also }) => (
             <li key={feat.id}>
               <button type="button" className={owned ? 'cat-row known' : 'cat-row'} aria-haspopup="dialog" onClick={() => setViewing(feat)}>
-                <span className="grow"><span className="cat-name">{feat.name}</span><small>{[kinds.length > 1 && FEAT_KINDS[feat.type], lacks.length > 0 && `needs ${lacks.join(', ')}`].filter(Boolean).join(' · ') || 'Feat'}</small></span>
-                <BookTag book={feat.book} />
+                <span className="grow"><span className="cat-name">{feat.name}</span><small>{[kinds.length > 1 && FEAT_KINDS[feat.type], lacks.length > 0 && `needs ${lacks.join(', ')}`].filter(Boolean).join(' · ') || 'Feat'}<BookWords book={feat.book} /></small></span>
                 <EdTag edition={feat.edition} also={also && (c.edition === '2024' ? '2014' : '2024')} />
                 {owned && <span className="tag teal">Has it</span>}
               </button>

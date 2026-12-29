@@ -7,6 +7,11 @@ export function BookTag({ book }: { book?: string }) {
   return book ? <span className="tag book-tag" title={bookName(book)}>{bookName(book)}</span> : null;
 }
 
+/** The same at the end of a row's grey line, in the Add lists: a tag there would squeeze the name. */
+export function BookWords({ book }: { book?: string }) {
+  return book ? <> · <span className="book-words">{bookName(book)}</span></> : null;
+}
+
 /** "Tidewrack Coast, page 20" */
 export const bookLine = (x: { book?: string; page?: number } | null | undefined): string =>
   (x?.book ? `${bookName(x.book)}${x.page ? `, page ${x.page}` : ''}` : '');

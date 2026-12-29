@@ -599,6 +599,7 @@ artifact build, Pages workflow, version = commit count).
   (`Character.bothEditions`). `src/lib/editions.ts` joins the two sets lazily and again when the Library changes: things of the other edition have ids like `2014:sleep` and `edition` set, also on the sheet. `listRules` (Level up and feat picks: only names this edition lacks), `everyVersion` (Add lists), `idRules` (**look things on a sheet up by id with this**, not `SRD[c.edition]`).
   `rowsOf`/`versionsOf` make one row per name and the version tabs (`src/ui/Editions.tsx`: `EdTag`, `VersionTabs`); renamed items are paired in `SAME`, plain things that are equal in both have no second version. A sheet has one version of a spell: `Spell.ownId` is this edition's id for it, so **compare spells with `spellIs`**, and adding the other version switches it.
   Feats from the other edition work by their own edition's rules (`Feature.edition`). Creatures with two versions open a page to pick; `Follower.edition` keeps the raw `srdId`. Turning the switch off keeps what is on the sheet.
+- v1.208: in the Add lists (spells, feats, items, creatures) the book's name is red words at the end of the grey line (`BookWords` in BookTag.tsx) instead of a tag that squeezed the name (Omer's screenshot; picked B from mockups in project files `both-editions/list-rows/`). The edition, CR, price and weight tags stay on the right.
 
 ## Backlog / ideas raised
 

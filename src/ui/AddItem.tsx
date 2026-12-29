@@ -8,7 +8,7 @@ import { EdTag, listNote, rowsOf, VersionTabs, versionsOf } from './Editions';
 import { NumInput } from './fields';
 import { ContainerArt } from './ContainerArt';
 import { ItemFacts } from './ItemCard';
-import { BookTag, SourceFilter } from './library/BookTag';
+import { BookWords, SourceFilter } from './library/BookTag';
 import { scrimClose } from './outside';
 import { useBack } from './back';
 
@@ -89,8 +89,7 @@ export function AddItemSheet(props: { c: Character; onPick: (srdId: string, pick
             <li key={e.id}>
               <button type="button" className="cat-row" aria-haspopup="dialog" onClick={() => start(e.id)}>
                 {e.icon && <ContainerArt icon={e.icon} />}
-                <span className="grow"><span className="cat-name">{e.name}</span><small>{e.group === 'pack' ? 'Pack: adds what is inside' : e.detail}</small></span>
-                <BookTag book={e.book} />
+                <span className="grow"><span className="cat-name">{e.name}</span><small>{e.group === 'pack' ? 'Pack: adds what is inside' : e.detail}<BookWords book={e.book} /></small></span>
                 <EdTag edition={e.edition} also={also && other} />
                 {e.cost && <span className="tag gold">{e.cost.toLowerCase()}</span>}
                 {e.weight > 0 && <span className="tag">{e.weight} lb</span>}

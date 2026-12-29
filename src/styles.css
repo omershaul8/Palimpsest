@@ -1556,3 +1556,8 @@ button.box-fold:active { transform: none !important; filter: none !important; }
 .ed-ver button { background: none; border: 0; border-bottom: 2.5px solid transparent; border-radius: 0; min-height: 40px; padding: 6px 2px; margin-bottom: -1px; color: var(--muted); font-weight: 600; }
 .ed-ver button.on { color: var(--accent-line); border-bottom-color: var(--accent-line); }
 .ed-ver small { font-size: 12px; font-weight: 400; }
+
+/* v1.208: rows of the Add lists keep the room for the name; the book is part of the grey line */
+.cat-row > .grow { min-width: 0; }
+.cat-row > .tag { flex: none; }
+.book-words { color: var(--accent); }
