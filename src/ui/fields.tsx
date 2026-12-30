@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type TextareaHTMLAttributes } from 'react';
 
 export function NumInput(props: {
   value: number;
@@ -45,11 +45,55 @@ export function TextInput(props: { value: string; onChange: (s: string) => void;
   );
 }
 
+/** The height of one line of text in the box as the screen really draws it. */
+function lineHeight(t: HTMLTextAreaElement): number {
+  const probe = t.cloneNode() as HTMLTextAreaElement;
+  probe.placeholder = '';
+  probe.style.cssText = 'position:absolute;visibility:hidden;height:0;min-height:0;transition:none';
+  t.after(probe);
+  probe.value = '';
+  const one = probe.scrollHeight;
+  probe.value = '\n'.repeat(40);
+  const h = (probe.scrollHeight - one) / 40;
+  probe.remove();
+  return h;
+}
+
+/**
+ * A text box that grows with what is written in it. Its ruled lines (Turning Pages, `--rule`) go by the measured height of a line:
+ * phones and apps with their own text size (90 % on Omer's) change the text but not a background, so a fixed spacing cuts through the words.
+ * `fixed` keeps its size, for long pasted texts.
+ */
+export function Writing({ fixed, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & { fixed?: boolean }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const watch = new ResizeObserver(([e]) => setWidth(Math.round(e.contentRect.width)));
+    watch.observe(ref.current!);
+    return () => watch.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    const h = lineHeight(ref.current!);
+    if (h > 0) ref.current!.style.setProperty('--rule', `${h}px`);
+  }, [width]);
+  useLayoutEffect(() => {
+    const t = ref.current!;
+    if (fixed) return;
+    // Measuring makes the box small for a moment, which would scroll the page under it.
+    const above: [Element, number][] = [];
+    for (let e = t.parentElement; e; e = e.parentElement) if (e.scrollTop) above.push([e, e.scrollTop]);
+    t.style.height = 'auto';
+    t.style.height = `${t.scrollHeight + t.offsetHeight - t.clientHeight}px`;
+    for (const [e, top] of above) e.scrollTop = top;
+  }, [props.value, width, fixed]);
+  return <textarea ref={ref} {...props} className={`${fixed ? '' : 'grows '}${props.className ?? ''}`.trim() || undefined} />;
+}
+
 export function Area(props: { value: string; onChange: (s: string) => void; label: string; rows?: number }) {
   return (
     <label className="area">
       <span>{props.label}</span>
-      <textarea rows={props.rows ?? 5} value={props.value} onChange={(e) => props.onChange(e.target.value)} />
+      <Writing rows={props.rows ?? 5} value={props.value} onChange={(e) => props.onChange(e.target.value)} />
     </label>
   );
 }

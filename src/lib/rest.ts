@@ -1,10 +1,13 @@
 import { groupName } from './summons';
-import { abilityMod, applyHealing, longRest, restEndsConcentration, shortRest } from './rules';
+import { abilityMod, applyHealing, longRest, regainCharges, restEndsConcentration, shortRest } from './rules';
 import { restoreAmount, setPoints, shortRestPoints, sorceryPoints, sorcerousRestoration } from './metamagic';
 import { baseName } from './featureUses';
 import type { Character, Feature, Item } from './types';
 
 export type RestKind = 'short' | 'long';
+/** Times of day items recharge at, for when time passes without a rest. A long rest covers all three. */
+export const DAY_TIMES = ['dawn', 'dusk', 'midnight'] as const;
+export type DayTime = (typeof DAY_TIMES)[number];
 
 /** Whether the character can take this rest now, and why not. */
 export function canRest(c: Character, kind: RestKind): { ok: boolean; reason?: string } {
@@ -26,11 +29,11 @@ export function spendHitDie(c: Character, i: number, face: number): { c: Charact
 }
 
 const SHORT_TIMES = ['short rest', 'short or long rest'];
-const LONG_TIMES = ['long rest', 'short or long rest', 'dawn', 'dusk', 'midnight'];
+const LONG_TIMES = ['long rest', 'short or long rest', ...DAY_TIMES];
 
-/** Items that regain a rolled number of charges at this rest (e.g. "1d6+1" at dawn) and have some used. */
-export function diceChargeItems(c: Character, kind: RestKind): Item[] {
-  const times = kind === 'short' ? SHORT_TIMES : LONG_TIMES;
+/** Items that regain a rolled number of charges at this rest or time of day (e.g. "1d6+1" at dawn) and have some used. */
+export function diceChargeItems(c: Character, kind: RestKind | DayTime): Item[] {
+  const times: string[] = kind === 'short' ? SHORT_TIMES : kind === 'long' ? LONG_TIMES : [kind];
   return c.items.filter((i) => i.charges && i.charges.used > 0 && i.charges.regain !== 'all' && times.includes(i.charges.when));
 }
 
@@ -59,6 +62,14 @@ function usesBack(f: Feature, back: number): string {
 }
 
 const chargesBack = (max: number, used: number): string => `${max - used} → ${max} charge${max === 1 ? '' : 's'}`;
+
+/** Items that get all their charges back at this time of day. */
+export const dayTimeLines = (c: Character, time: DayTime): RestLine[] =>
+  c.items.filter((i) => i.charges && i.charges.used > 0 && i.charges.regain === 'all' && i.charges.when === time).map((i) => ({ label: i.name, detail: chargesBack(i.charges!.max, i.charges!.used) }));
+/** How many items get charges back at this time of day. */
+export const dayTimeCount = (c: Character, time: DayTime): number => dayTimeLines(c, time).length + diceChargeItems(c, time).length;
+/** A time of day passes without a rest: only items change. Rolled amounts are given back with regainItem. */
+export const passTime = (c: Character, time: DayTime): Character => ({ ...c, items: regainCharges(c.items, [time]) });
 
 /** What comes back on a short rest (besides hit dice, which you spend). */
 export function shortRestLines(c: Character): RestLine[] {

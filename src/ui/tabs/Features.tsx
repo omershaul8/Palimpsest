@@ -7,7 +7,7 @@ import { featFrom, featLine, isFeat } from '../../lib/featLine';
 import type { Character, Feature, Recharge } from '../../lib/types';
 import { AddFeatSheet } from '../feats/AddFeat';
 import { FeatForm, RECHARGE } from '../feats/FeatForm';
-import { NumInput, Pips, Section, TextInput } from '../fields';
+import { NumInput, Pips, Section, TextInput, Writing } from '../fields';
 import { EdTag } from '../Editions';
 import { ActButton } from '../ActIcon';
 import { MissedChoices } from '../MissedChoices';
@@ -89,7 +89,7 @@ export function FeaturesTab({ c, edit, replace }: TabProps) {
             </>
           )}
         </div>
-        <textarea rows={2} aria-label="Description" placeholder="Description" value={f.description} onChange={(e) => edit((d) => { d.features[i].description = e.target.value; })} />
+        <Writing rows={2} aria-label="Description" placeholder="Description" value={f.description} onChange={(e) => edit((d) => { d.features[i].description = e.target.value; })} />
         {featWorks(c, f) && <p className="hint">{featWorks(c, f)}</p>}
         <Gives f={f} />
         {f.added && <AddedFeat level f={f} c={c} replace={replace} onEdit={() => setAdding({ list: false, form: { feat: customOf(f), id: f.id } })} />}

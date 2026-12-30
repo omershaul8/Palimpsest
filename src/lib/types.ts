@@ -225,6 +225,8 @@ export interface Item {
   magicBonus?: number;
   weapon?: WeaponInfo;
   charges?: ItemCharges | null;
+  /** The spells it casts, entered or corrected by the player; without it they are read from the item's text (itemSpells.ts). */
+  casts?: ItemCast[];
   /** Bonuses the item gives the character while equipped (and attuned, if it needs it). */
   modifiers?: ItemModifier[];
   /** Extra damage: with this weapon or ammunition, or (worn items) with any weapon. */
@@ -243,6 +245,21 @@ export interface Item {
   away?: boolean;
   /** Containers: closed on the Bag page. */
   folded?: boolean;
+}
+
+/** A spell the player gave an item. The other fields are those of ItemSpell (itemSpells.ts). */
+export interface ItemCast {
+  id: string;
+  /** Kept for when the spell's book is switched off. */
+  name: string;
+  cost: number;
+  level: number;
+  upTo?: number;
+  dc?: number;
+  attack?: number;
+  time?: 'Action' | 'Bonus Action';
+  limited?: boolean;
+  free?: boolean;
 }
 
 /** What a container can hold: `holds` in pounds or `pieces`; neither = no limit. */
@@ -422,6 +439,8 @@ export interface Character {
     /** What the last spell's Metamagic does and to whom, until you clear it. */
     metaNote?: { spell: string; lines: string[] } | null;
   };
+  /** The item whose last charge was just spent, until its pop-up is answered (itemSpells.ts). */
+  lastCharge?: string;
   /** Concentration ended (or its last creature is gone) and the pop-up about it isn't answered yet. */
   concEnded?: ConcEnded;
   spells: Spell[];

@@ -81,7 +81,7 @@
 :root[data-look='pages'] button.add,
 :root[data-look='pages'] .chip.add { color: var(--accent); border: 0; font-style: italic; padding-left: 0; }
 :where(:root[data-look='pages']) :is(input, select, textarea) { border: 0; border-bottom: 1.5px dotted rgb(var(--line-rgb) / .5); border-radius: 0; background: transparent; font-family: var(--text); font-size: 18px; color: var(--ink); }
-:where(:root[data-look='pages']) textarea { border: 1px solid rgb(var(--line-rgb) / .3); border-radius: 4px; background: repeating-linear-gradient(transparent 0 25px, rgb(var(--line-rgb) / .14) 25px 26px); line-height: 26px; }
+:where(:root[data-look='pages']) textarea { border: 1px solid rgb(var(--line-rgb) / .3); border-radius: 4px; background: repeating-linear-gradient(transparent 0 calc(var(--rule, 28px) - 1px), rgb(var(--line-rgb) / .14) calc(var(--rule, 28px) - 1px) var(--rule, 28px)) local; line-height: 26px; padding-block: 0; }
 :where(:root[data-look='pages']) :is(input, select, textarea):focus { outline: 0; background-color: rgb(255 250 235 / .45); border-color: var(--accent); }
 :root[data-look='pages'] input.num { font-family: var(--num); }
 :root[data-look='pages'] .card,
@@ -619,8 +619,8 @@
 :root[data-look='pages'] .note-editor .icon-btn.on { background: none; filter: none; }
 :root[data-look='pages'] .note-editor .icon-btn:not(.on) { opacity: .75; }
 :root[data-look='pages'] .note-editor .chip.on.cat-chip { background: none; color: var(--accent); }
-:root[data-look='pages'] .note-editor .note-text { border: 0; border-radius: 0; padding: 0 2px; background: repeating-linear-gradient(transparent 0 27px, rgb(var(--line-rgb) / .2) 27px 28px); line-height: 28px; font: 18px/28px var(--text); resize: none; }
-:root[data-look='pages'] .note-editor .note-text:focus { box-shadow: none; background: repeating-linear-gradient(transparent 0 27px, rgb(var(--accent-rgb) / .3) 27px 28px); }
+:root[data-look='pages'] .note-editor .note-text { border: 0; border-radius: 0; padding: 0 2px; background: repeating-linear-gradient(transparent 0 calc(var(--rule, 28px) - 1px), rgb(var(--line-rgb) / .2) calc(var(--rule, 28px) - 1px) var(--rule, 28px)) local; line-height: 28px; font: 18px/28px var(--text); resize: none; }
+:root[data-look='pages'] .note-editor .note-text:focus { box-shadow: none; background: repeating-linear-gradient(transparent 0 calc(var(--rule, 28px) - 1px), rgb(var(--accent-rgb) / .3) calc(var(--rule, 28px) - 1px) var(--rule, 28px)) local; }
 :root[data-look='pages'] .feat-source { font: 400 16px var(--round); letter-spacing: .03em; text-transform: none; color: var(--accent); border-bottom: 1px solid rgb(var(--accent-rgb) / .3); padding-bottom: 2px; }
 :root[data-look='pages'] .feature .feat-name b { font: 400 19px var(--text); }
 :root[data-look='pages'] .feat-caret { color: var(--accent); }
@@ -631,8 +631,8 @@
 :root[data-look='pages'] .lv-bars i.d { background: rgb(var(--accent-rgb) / .55); }
 :root[data-look='pages'] .lv-bars i.n { background: var(--accent); box-shadow: none; }
 /* v1.84: item card notes are ruled lines on the card, like Notes */
-:root[data-look='pages'] .item-card label.area textarea { border: 0; border-radius: 0; padding: 0 2px; resize: none; background: repeating-linear-gradient(transparent 0 27px, rgb(var(--line-rgb) / .2) 27px 28px); font: 17px/28px var(--text); min-height: 84px; }
-:root[data-look='pages'] .item-card label.area textarea:focus { box-shadow: none; background: repeating-linear-gradient(transparent 0 27px, rgb(var(--accent-rgb) / .35) 27px 28px); }
+:root[data-look='pages'] .item-card label.area textarea { border: 0; border-radius: 0; padding: 0 2px; resize: none; background: repeating-linear-gradient(transparent 0 calc(var(--rule, 28px) - 1px), rgb(var(--line-rgb) / .2) calc(var(--rule, 28px) - 1px) var(--rule, 28px)) local; font: 17px/28px var(--text); min-height: calc(var(--rule, 28px) * 3); }
+:root[data-look='pages'] .item-card label.area textarea:focus { box-shadow: none; background: repeating-linear-gradient(transparent 0 calc(var(--rule, 28px) - 1px), rgb(var(--accent-rgb) / .35) calc(var(--rule, 28px) - 1px) var(--rule, 28px)) local; }
 /* v1.85: radio choices are an inked circle with a red ink dot (no native radio, no focus underline) */
 :root[data-look='pages'] input[type='radio'] {
   -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 20px; height: 20px; margin: 0 8px 0 0; padding: 0;
@@ -842,7 +842,9 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
   height: 40px; padding-left: 2px; border: 0; border-bottom: 1.5px solid rgb(var(--line-rgb) / .45); border-radius: 0; background-color: transparent; font: 17px var(--text);
 }
 :root[data-look='pages'] .item-form :is(input, select):focus { border-bottom-color: var(--accent); }
-:root[data-look='pages'] .item-form textarea { min-height: 88px; padding: 0 2px; border: 0; border-radius: 0; resize: none; font: 17px/28px var(--text); background: repeating-linear-gradient(transparent 0 27px, rgb(var(--line-rgb) / .3) 27px 28px) local; }
+:root[data-look='pages'] .item-form textarea { padding: 0 2px; border: 0; border-radius: 0; resize: none; font: 17px/28px var(--text); background: repeating-linear-gradient(transparent 0 calc(var(--rule, 28px) - 1px), rgb(var(--line-rgb) / .3) calc(var(--rule, 28px) - 1px) var(--rule, 28px)) local; }
+:root[data-look='pages'] .cast-row { border-color: rgb(var(--line-rgb) / .35); }
+:root[data-look='pages'] .cast-row b { font: 400 19px var(--text); }
 :root[data-look='pages'] .item-form .seg { padding: 0; background: none; border: 0; }
 :root[data-look='pages'] .item-form .seg button, :root[data-look='pages'] .item-form .seg button:is(:hover, :focus, :active) { flex: none; padding: 8px 12px 8px 2px; background: none; border: 0; box-shadow: none; font: italic 17px var(--text); color: rgb(var(--line-rgb) / .8); }
 :root[data-look='pages'] .item-form .seg button.on { color: var(--accent); }
@@ -988,6 +990,10 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 /* v1.200: This turn, circled drawings in ink */
 :root[data-look='pages'] .turn-mark { color: var(--ink); }
 :root[data-look='pages'] .turn-mark .orb::before { background: rgb(255 250 235 / .28); border-width: 1.8px; filter: url(#ink-rough); }
+:root[data-look='pages'] .day-marks .turn-mark:not([aria-checked='true']) { color: var(--ink); }
+:root[data-look='pages'] .day-marks .turn-mark[aria-checked='true'] { color: var(--accent); }
+:root[data-look='pages'] .day-marks [aria-checked='true'] .orb::before { border-width: 2.6px; }
+:root[data-look='pages'] .day-marks .turn-mark small { font: italic 15px var(--text); }
 :root[data-look='pages'] .turn-mark .strike { fill: var(--accent-line); }
 :root[data-look='pages'] .turn-name { font: 700 16px/1.2 var(--round); font-variant: small-caps; color: var(--ink); }
 /* The ring by the attacks and the long ring use the marks' ink; red once the action is used */

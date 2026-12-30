@@ -4,12 +4,18 @@ import { ContainerArt } from './ContainerArt';
 import { ItemArt } from './ItemArt';
 import { containerInfo, holdsText } from '../lib/containers';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { addItem, hasNoAmount, kindHas, modTargets } from '../lib/items';
 import { attackDamage, attackToHit, MASTERIES_2024, signed } from '../lib/rules';
 import { DAMAGE_TYPES, ITEM_KINDS, RARITIES, RECHARGE_AMOUNTS, RECHARGE_TIMES, WEAPON_PROPERTIES, type ArmorInfo, type CoinUnit, type Item, type ItemKind, type ItemModifier, type OnHit, type RechargeTime, type WeaponInfo } from '../lib/types';
-import type { ContainerIcon, Character } from '../lib/types';
+import type { ContainerIcon, Character, ItemCast } from '../lib/types';
 import { parseDice } from '../lib/dice';
-import { NumInput } from './fields';
+import { castList, newCast, readSpells } from '../lib/itemSpells';
+import { idRules } from '../lib/editions';
+import { isSpellAttack, spellSave } from '../lib/metamagic';
+import { LEVEL_LABEL, srdSpell } from '../lib/spells';
+import { AddSpellSheet } from './spells/AddSpell';
+import { NumInput, Writing } from './fields';
 import { useBack } from './back';
 import { FormPage } from './FormPage';
 
@@ -128,6 +134,76 @@ export function ModRows({ modifiers, onChange }: { modifiers: ItemModifier[]; on
       ))}
       <button type="button" className="add" onClick={() => onChange([...modifiers, { target: 'ac', amount: 1 }])}>+ Bonus</button>
     </>
+  );
+}
+
+const upTo = (from: number, to: number, also?: number) => { const l = Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i); return also !== undefined && !l.includes(also) ? [...l, also].sort((x, y) => x - y) : l; };
+
+/** The spells the item casts, every field in view (Omer chose A; project files item-spells/). Read from its text until the player changes one. */
+function CastRows({ c, it, onChange }: { c: Character; it: Item; onChange: (casts?: ItemCast[]) => void }) {
+  const [picking, setPicking] = useState(false);
+  const { spells } = idRules(c);
+  const list = castList(c, it), max = it.charges?.max ?? 0;
+  const read = it.casts ? readSpells(c, it) : [];
+  const put = (i: number, patch: Partial<ItemCast>) => onChange(list.map((x, k) => (k === i ? { ...x, ...patch } : x)));
+  return (
+    <div className="form-sec">
+      <h4>Spells it casts</h4>
+      {it.casts
+        ? read.length > 0 && <p className="hint">This is your own list. <button type="button" className="link" onClick={() => onChange(undefined)}>Go by the description again</button></p>
+        : <p className="hint">{list.length ? 'Read from the description. Change anything that isn’t right.' : 'Add them here, or write them in the description.'}</p>}
+      {list.map((x, i) => {
+        const rule = spells.find((s) => s.id === x.id) ?? spells.find((s) => s.name === x.name);
+        const s = rule && { ...srdSpell(rule), id: x.id };
+        const save = !!s && !!spellSave(s), attack = !!s && !save && isSpellAttack(s);
+        const grows = !!x.upTo && x.upTo > x.cost;
+        return (
+          <div key={x.id} className="cast-row" role="group" aria-label={x.name}>
+            <div className="row"><b className="grow">{x.name}</b><button type="button" className="mini" aria-label={`Remove ${x.name}`} onClick={() => onChange(list.filter((_, k) => k !== i))}>×</button></div>
+            <div className="grid3">
+              <Field label="Charges">
+                <select value={x.cost ? `${x.cost}${grows ? '+' : ''}` : x.limited ? 'some' : '0'} onChange={(e) => {
+                  const v = e.target.value, n = parseInt(v, 10) || 0;
+                  put(i, { cost: n, upTo: v.endsWith('+') ? max : undefined, limited: v === 'some' || undefined });
+                }}>
+                  <option value="0">At will</option>
+                  <option value="some">Limited</option>
+                  {upTo(1, max, x.cost || undefined).map((n) => <option key={n} value={n}>{n}</option>)}
+                  {x.level > 0 && x.level < 9 && upTo(1, Math.min(3, max - 1), grows ? x.cost : undefined).map((n) => <option key={`${n}+`} value={`${n}+`}>{n}+</option>)}
+                </select>
+              </Field>
+              {attack ? (
+                <Field label="To hit">
+                  <select value={x.attack ?? ''} onChange={(e) => put(i, { attack: Number(e.target.value) || undefined })}>
+                    <option value="">Yours</option>
+                    {upTo(3, 14, x.attack).map((n) => <option key={n} value={n}>{signed(n)}</option>)}
+                  </select>
+                </Field>
+              ) : (
+                <Field label="Save DC">
+                  <select value={save ? x.dc ?? '' : ''} disabled={!save} onChange={(e) => put(i, { dc: Number(e.target.value) || undefined })}>
+                    <option value="">{save ? 'Yours' : '—'}</option>
+                    {save && upTo(10, 25, x.dc).map((n) => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                </Field>
+              )}
+              <Field label="Level">
+                <select value={x.level} disabled={!rule || rule.level === 0} onChange={(e) => put(i, { level: Number(e.target.value) })}>
+                  {upTo(rule?.level ?? x.level, rule?.level === 0 ? 0 : 9, x.level).map((n) => <option key={n} value={n}>{n === 0 ? 'Cantrip' : LEVEL_LABEL[n]}</option>)}
+                </select>
+              </Field>
+            </div>
+            {grows && <p className="hint">Each extra charge casts it one level higher.</p>}
+            {x.limited && !x.cost && <p className="hint">The app doesn’t count its uses.</p>}
+            {x.cost > max && <p className="hint warn">{max ? `The item only has ${max === 1 ? '1 charge' : `${max} charges`}.` : 'The item has no charges. Set them above.'}</p>}
+            {!rule && <p className="hint warn">Its book is switched off in the Library.</p>}
+          </div>
+        );
+      })}
+      <button type="button" className="add" onClick={() => setPicking(true)}>+ Spell</button>
+      {picking && createPortal(
+        <AddSpellSheet c={c} item={list.map((x) => x.id)} onClose={() => setPicking(false)} onPick={(id) => { const s = spells.find((x) => x.id === id); if (s) onChange([...list, newCast(it, s)]); }} />, document.body)}
+    </div>
   );
 }
 
@@ -295,6 +371,8 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
         )}
       </div>
 
+      {(has.charges || it.armor || it.casts || castList(c, it).length > 0) && <CastRows c={c} it={it} onChange={(casts) => set({ casts })} />}
+
       <div className="form-sec">
         <h4>Bonuses to your character</h4>
         <p className="hint">These count while the item is equipped{it.requiresAttunement ? ' and you are attuned' : ''}.</p>
@@ -347,7 +425,7 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
           </Field>
         </div>
         <label className="area"><span>Description</span>
-          <textarea rows={3} placeholder="What it does, in your words or from the book" value={it.description ?? ''} onChange={(e) => set({ description: e.target.value })} />
+          <Writing rows={3} placeholder="What it does, in your words or from the book" value={it.description ?? ''} onChange={(e) => set({ description: e.target.value })} />
         </label>
       </div>
 

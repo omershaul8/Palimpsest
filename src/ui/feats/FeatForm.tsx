@@ -1,3 +1,4 @@
+import { Writing } from '../fields';
 import { useEffect, useState } from 'react';
 import type { CustomFeat } from '../../lib/addFeat';
 import { ABILITIES } from '../../lib/rules';
@@ -26,7 +27,7 @@ export function FeatForm(props: { initial: CustomFeat; isNew: boolean; byHand: b
       back={isNew ? 'All feats' : 'Cancel'} action={isNew ? 'Add feat' : 'Save'} ready={!!f.name.trim()} onClose={onClose} onSave={() => props.onSave(f)}>
       <Field label="Name"><input className="text" value={f.name} placeholder="Feat name" onChange={(e) => set({ name: e.target.value })} /></Field>
       <label className="area"><span>What it does</span>
-        <textarea rows={3} placeholder="In your words or from the book" value={f.description} onChange={(e) => set({ description: e.target.value })} />
+        <Writing rows={3} placeholder="In your words or from the book" value={f.description} onChange={(e) => set({ description: e.target.value })} />
       </label>
       <div className="form-sec">
         <h4>Uses</h4>

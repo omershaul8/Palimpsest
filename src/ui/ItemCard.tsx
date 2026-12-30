@@ -2,11 +2,12 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { idRules } from '../lib/editions';
 import { EdTag } from './Editions';
 import type { Character, Item } from '../lib/types';
-import { canEquip, itemTitle, masteryKnown, modText, onHitText, studied, useCharges } from '../lib/items';
+import { canEquip, itemTitle, masteryKnown, modText, onHitText, studied } from '../lib/items';
 import { rollDice } from '../lib/dice';
 import { ABILITIES } from '../lib/rules';
 import { bookLine } from './library/BookTag';
-import { Check, NumInput, Pips } from './fields';
+import { Check, NumInput, Writing } from './fields';
+import { ItemCasts, setUsed, Sparks } from './ItemCast';
 import { scrimClose } from './outside';
 import { containerInfo, holdsText } from '../lib/containers';
 import { Inside, KeepIn, PutIn } from './Containers';
@@ -59,11 +60,7 @@ export function ItemCard(props: {
         </header>
         <ItemFacts c={c} item={item} hit={item.onHit?.some((o) => o.lasting) && <Check label="Switched on" checked={!!item.lit} onChange={(v) => onChange((it) => { it.lit = v; })} />}>
           {item.charges && (
-            <div className="row wrap charges">
-              <span className="small">Charges {item.charges.max - item.charges.used}/{item.charges.max}</span>
-              <Pips count={item.charges.max} filled={item.charges.used} label="Charge used" onChange={(n) => onChange((it) => { it.charges = useCharges(it, n - it.charges!.used).charges; })} />
-              {item.charges.when !== 'never' && <small className="muted">Regains {item.charges.regain === 'all' ? 'all' : item.charges.regain} at {item.charges.when}</small>}
-            </div>
+            <Sparks item={item} onChange={(n) => onChange((it) => { it.charges = setUsed(it, n); })} />
           )}
           {gear?.magic?.rollCharges && !item.charges && (
             <button type="button" className="ghost accent roll-charges" onClick={() => {
@@ -71,6 +68,7 @@ export function ItemCard(props: {
               onChange((it) => { it.charges = { max: n, used: 0, regain: 'all', when: 'never' }; });
             }}>Roll its charges ({gear.magic.rollCharges.replace(/([+-])/, ' $1 ')})</button>
           )}
+          <ItemCasts c={c} item={item} replace={props.onMove} onCast={(summons) => { if (summons) onClose(); }} />
           {study && (
             <div className="row wrap study">
               <button type="button" className={read ? 'ghost' : 'ghost accent'} onClick={props.onStudy}>{read ? 'Take it back' : `Study it: +2 ${study.name}`}</button>
@@ -89,7 +87,7 @@ export function ItemCard(props: {
         <KeepIn key={item.id} c={c} item={item} onMove={props.onMove} />
         {armor && c.locked && <p className="hint">Equipping this changes your AC.</p>}
         <label className="area"><span>Notes</span>
-          <textarea rows={2} value={item.notes ?? ''} onChange={(e) => onChange((it) => { it.notes = e.target.value; })} />
+          <Writing rows={2} value={item.notes ?? ''} onChange={(e) => onChange((it) => { it.notes = e.target.value; })} />
         </label>
         <div className="row">
           {!confirmDelete && <><ActButton act="edit" label="Edit item" onClick={props.onEdit} /><span className="grow" /></>}

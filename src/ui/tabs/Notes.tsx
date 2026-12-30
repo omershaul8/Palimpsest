@@ -1,3 +1,4 @@
+import { Writing } from '../fields';
 import { Icon } from '../icons';
 import { useEffect, useRef, useState } from 'react';
 import { CAT_NAMES, groupNotes, newNote, NOTE_CATS, noteDate, preview, type Note, type NoteCat } from '../../lib/notes';
@@ -97,15 +98,7 @@ export function NotesTab({ c, edit }: TabProps) {
 function NoteEditor({ note, journal, edit, onClose }: { note: Note; journal: Note[]; edit: TabProps['edit']; onClose: () => void }) {
   const [confirm, setConfirm] = useState(false);
   useBack(onClose);
-  const text = useRef<HTMLTextAreaElement>(null);
   const change = (fn: (n: Note) => void) => edit((d) => { const n = d.journal?.find((x) => x.id === note.id); if (n) { fn(n); n.updatedAt = Date.now(); } });
-  // Grow the text box with its content.
-  useEffect(() => {
-    const t = text.current;
-    if (!t) return;
-    t.style.height = 'auto';
-    t.style.height = `${Math.max(260, t.scrollHeight + 4)}px`;
-  }, [note.text]);
   // Long titles take as many lines as they need.
   const title = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -146,7 +139,7 @@ function NoteEditor({ note, journal, edit, onClose }: { note: Note; journal: Not
           <span className={note.done ? 'toggle on' : 'toggle'} /><span>Quest done</span>
         </button>
       )}
-      <textarea ref={text} className="note-text" value={note.text} placeholder="Write here…" aria-label="Note text" onChange={(e) => change((n) => { n.text = e.target.value; })} />
+      <Writing className="note-text" value={note.text} placeholder="Write here…" aria-label="Note text" onChange={(e) => change((n) => { n.text = e.target.value; })} />
       <p className="muted small">Saved as you type · changed {noteDate(note.updatedAt)}, {new Date(note.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
     </section>
   );

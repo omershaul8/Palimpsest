@@ -3,6 +3,15 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.223', lines: [
+    'Cast spells from magic items: tap “✦ cast” next to an item on the Bag page, open its card, or look under “From items” on the Spells page. The app spends the charges and your action, and rolls the damage.',
+    'Edit an item to set the spells it casts, with their charges, save DC and level. Spells the app finds in the description are filled in for you.',
+    'Text boxes grow as you write, and their ruled lines follow the text at any text size.',
+    'Charges are gold sparks on an item’s card. Tap one to spend it, or to give it back.',
+    'When you spend the last charge of a wand or staff, the app offers to roll the d20 that decides what happens to it.',
+    'Rest has a “Time of day” tab: dawn, dusk or midnight recharges the items that go by it when time passes without a rest.',
+    'Finishing a rest rolls the charges you haven’t rolled yourself, so no item misses out.',
+  ] },
   { version: '1.222', lines: [
     'When concentration ends, a message tells you why and what happens to the creatures you summoned. Tap “Undo” to bring both back.',
     'Being incapacitated, stunned, paralyzed, petrified or unconscious ends concentration, and so does a rest that outlasts the spell.',

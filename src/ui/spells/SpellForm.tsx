@@ -1,3 +1,4 @@
+import { Writing } from '../fields';
 import { useEffect, useState } from 'react';
 import { LEVEL_LABEL, SCHOOLS } from '../../lib/spells';
 import { ABILITIES } from '../../lib/rules';
@@ -117,10 +118,10 @@ export function SpellForm(props: { c: Character; initial: Spell; isNew: boolean;
 
       <h4>Text</h4>
       <label className="area"><span>Description</span>
-        <textarea rows={4} placeholder="What the spell does" value={s.description ?? ''} onChange={(e) => set({ description: e.target.value })} />
+        <Writing rows={4} placeholder="What the spell does" value={s.description ?? ''} onChange={(e) => set({ description: e.target.value })} />
       </label>
       <label className="area"><span>{s.level === 0 ? 'Cantrip upgrade' : 'At higher levels'}</span>
-        <textarea rows={2} placeholder={s.level === 0 ? 'Damage increases at levels 5, 11 and 17' : 'Extra effect from a higher slot'} value={s.higher ?? ''} onChange={(e) => set({ higher: e.target.value })} />
+        <Writing rows={2} placeholder={s.level === 0 ? 'Damage increases at levels 5, 11 and 17' : 'Extra effect from a higher slot'} value={s.higher ?? ''} onChange={(e) => set({ higher: e.target.value })} />
       </label>
     </FormPage>
   );

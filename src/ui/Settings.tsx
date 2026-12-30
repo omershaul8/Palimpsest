@@ -1,3 +1,4 @@
+import { Writing } from './fields';
 import { useState } from 'react';
 import { parseSaveFile, toSaveFile } from '../lib/character';
 import { APP_LOOKS, useAppLook } from './appLook';
@@ -120,7 +121,7 @@ export function Settings(props: {
         {exportText !== null && (
           <>
             {moving && <p className="hint">Animated portraits are too big for text, so this copy has their still frames. {inFrame ? 'The backup file on the website has the animations too.' : 'The backup file has the animations too.'}</p>}
-            <textarea rows={6} readOnly value={exportText} onFocus={(e) => e.target.select()} />
+            <Writing fixed rows={6} readOnly value={exportText} onFocus={(e) => e.target.select()} />
             <button type="button" className="ghost" onClick={() => { navigator.clipboard?.writeText(exportText).then(() => setMessage('Copied.'), () => setMessage('Select the text and copy it.')); }}>Copy</button>
           </>
         )}
@@ -133,7 +134,7 @@ export function Settings(props: {
           if (f) f.text().then(doImport);
           e.target.value = '';
         }} />
-        <textarea rows={4} placeholder="…or paste backup text here" value={importText} onChange={(e) => setImportText(e.target.value)} />
+        <Writing fixed rows={4} placeholder="…or paste backup text here" value={importText} onChange={(e) => setImportText(e.target.value)} />
         <button type="button" disabled={!importText.trim()} onClick={() => doImport(importText)}>Import pasted text</button>
         {message && <p className="hint">{message}</p>}
       </section>

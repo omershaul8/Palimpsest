@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newCharacter } from './character';
-import { canRest, diceChargeItems, longRestLines, regainItem, shortRestLines, spendHitDie } from './rest';
+import { canRest, dayTimeCount, dayTimeLines, diceChargeItems, passTime, longRestLines, regainItem, shortRestLines, spendHitDie } from './rest';
 import { longRest } from './rules';
 import type { Character } from './types';
 
@@ -13,6 +13,18 @@ const hero = (): Character => {
 };
 
 describe('rests', () => {
+  it('a time of day only recharges the items that go by it', () => {
+    const c = hero();
+    const item = (id: string, when: 'dawn' | 'dusk' | 'long rest', regain: string) => ({ id, name: id, qty: 1, weight: 0, equipped: false, attuned: false, charges: { max: 7, used: 5, regain, when } });
+    c.items = [item('staff', 'dawn', 'all'), item('wand', 'dawn', '1d6+1'), item('cloak', 'dusk', 'all'), item('rod', 'long rest', 'all')];
+    expect(['dawn', 'dusk', 'midnight'].map((t) => dayTimeCount(c, t as 'dawn'))).toEqual([2, 1, 0]);
+    expect(dayTimeLines(c, 'dawn')).toEqual([{ label: 'staff', detail: '2 → 7 charges' }]);
+    expect(diceChargeItems(c, 'dawn').map((i) => i.id)).toEqual(['wand']);
+    const after = passTime(c, 'dawn');
+    expect(after.items.map((i) => i.charges!.used)).toEqual([0, 5, 5, 5]);
+    expect({ ...after, items: c.items }).toEqual(c);
+    expect(longRest(c).items.map((i) => i.charges!.used)).toEqual([0, 5, 0, 0]);
+  });
   it('spending a hit die heals the roll plus CON and marks it used', () => {
     const { c, heal } = spendHitDie(hero(), 0, 5);
     expect(heal).toBe(7);

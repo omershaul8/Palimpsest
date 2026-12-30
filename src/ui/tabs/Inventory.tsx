@@ -13,6 +13,9 @@ import { ItemForm } from '../ItemForm';
 import { ItemCard } from '../ItemCard';
 import { HoldItem, Places, PutIn } from '../Containers';
 import { Check, NumInput, Section } from '../fields';
+import { canCast, chargesLeft, itemSpells } from '../../lib/itemSpells';
+import { ItemCasts } from '../ItemCast';
+import { Floating } from '../outside';
 import type { TabProps } from '../types';
 import type { Character, Item } from '../../lib/types';
 
@@ -40,6 +43,8 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
   const [money, setMoney] = useState<'pay' | 'receive' | 'exchange' | null>(null);
   /** The item in the full form: a new custom item, or one being changed. */
   const [form, setForm] = useState<{ item: Item; isNew: boolean } | null>(null);
+  /** The item whose spells are open under its line. */
+  const [castId, setCastId] = useState<string | null>(null);
   /** The container that is being filled. */
   const [putId, setPutId] = useState<string | null>(null);
   const putBox = c.items.find((i) => i.id === putId);
@@ -79,18 +84,28 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
         <p className={weight > cap ? 'warn' : 'hint'}>Carrying {weight} / {cap} lb · Tap an item for its card.{c.items.some((i) => i.inside) ? ' Hold one in a container to take it out.' : ''}</p>
         {c.items.length === 0 && <p className="hint">No items yet.</p>}
         <Places c={c} onFold={(id) => edit((d) => { const x = d.items.find((i) => i.id === id)!; x.folded = !x.folded || undefined; })} onOpen={setOpenId} onPut={setPutId} onMove={replace} row={(it) => (
-          <div key={it.id} className={crowded(it) ? 'row item crowded' : 'row item'}>
+          <div key={it.id}>
+          <div className={crowded(it) || itemSpells(c, it).length ? 'row item crowded' : 'row item'}>
             <HoldItem c={c} item={it} className="item-name grow" onTap={() => setOpenId(it.id)} onMove={replace}>
               {itemTitle(it)}{it.qty !== 1 && <span className="muted"> ×{it.qty}</span>}
             </HoldItem>
             <span className="item-tags">
             <EdTag edition={it.edition} />
-            {it.charges && <span className="tag">{it.charges.max - it.charges.used}/{it.charges.max} ch</span>}
+            {it.charges && <span className="tag charge-tag" aria-label={`${chargesLeft(it)} of ${it.charges.max} charges left`}>{chargesLeft(it)} of {it.charges.max} <span aria-hidden>✦</span></span>}
             {it.rarity && it.rarity !== 'mundane' && <span className={`tag rarity-${it.rarity.replace(' ', '-')}`}>{it.rarity}</span>}
             {it.armor && <span className="tag">{it.armor.category === 'Shield' ? `+${it.armor.base} AC` : `AC ${it.armor.base}`}</span>}
             {it.attuned && <span className="att-mark">attuned</span>}
             </span>
+            <span className="item-end">
+            {itemSpells(c, it).length > 0 && <button type="button" className={canCast(c, it) ? 'cast-word' : 'cast-word spent'} aria-label={`Cast from ${it.name}`} aria-expanded={castId === it.id} onClick={() => setCastId(castId === it.id ? null : it.id)}>✦ cast</button>}
             {canEquip(it) ? <Check label="Equipped" hideLabel checked={it.equipped} onChange={(v) => edit((d) => setEquipped(d, d.items.findIndex((x) => x.id === it.id), v))} /> : <span className="equip-gap" aria-hidden />}
+            </span>
+          </div>
+          {castId === it.id && (
+            <Floating reveal className="cast-float" onClose={() => setCastId(null)} keep=".cast-word, .info-scrim">
+              <ItemCasts slip c={c} item={it} replace={replace} onCast={() => setCastId(null)} />
+            </Floating>
+          )}
           </div>
         )} />
         <p className="hint">Tick the box of a weapon, armor or worn item to equip it.</p>

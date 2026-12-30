@@ -54,6 +54,7 @@ button.add { background: transparent; color: var(--accent); border: 1px dashed r
 input, select, textarea { font: inherit; color: inherit; background: var(--input); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; }
 input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 textarea { width: 100%; resize: vertical; }
+textarea.grows { resize: none; overflow: hidden; }
 input.num { width: 56px; text-align: center; }
 input.grow, .grow { flex: 1 1 120px; min-width: 0; }
 .icon-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 12px; background: transparent; border-color: transparent; color: var(--muted); }
@@ -393,7 +394,29 @@ button.accent { color: var(--accent); }
 .attack-preview { margin-top: 8px; background: linear-gradient(90deg, rgb(var(--gold-rgb) / .12), rgb(var(--gold-rgb) / .02)); border: 1px solid rgb(var(--gold-rgb) / .45); border-radius: 16px; padding: 10px 12px; }
 .attack-preview small { color: var(--muted); }
 .attack-preview b { font: 700 18px var(--round); color: var(--gold); }
-.charges { gap: 8px; }
+.charges { display: grid; gap: 4px; margin: 6px 0; }
+.charges-line > b { font-size: 18px; }
+/* 28 px each, so ten fit in a row on a narrow phone; the tap area is the full height of the row. */
+.sparks { display: flex; flex-wrap: wrap; margin: 0 -3px; }
+.spark { position: relative; width: 29px; height: 34px; padding: 0; border: 0; background: none; display: grid; place-items: center; }
+.spark svg { width: 24px; height: 24px; }
+.spark .star { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.spark .gone { stroke: var(--bad); stroke-width: 1.8; }
+.spark:not(.on) svg { opacity: .5; }
+.spark.on .star { fill: var(--spark, #d9a531); stroke: var(--gold); }
+.spark.on .gone { display: none; }
+.charge-tag { color: var(--gold); white-space: nowrap; }
+.item-end { display: flex; align-items: center; gap: 12px; }
+.item-casts > .label-caps { margin-top: 12px; }
+.item-cast { padding: 7px 0; border-top: 1px solid var(--line); }
+.item-casts:not(.cast-slip) .item-cast:last-child { border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.item-cast .item-name { min-width: 0; text-align: left; white-space: normal; text-decoration: none; }
+.item-cast .item-name small { display: block; margin-top: 1px; white-space: normal; overflow-wrap: anywhere; }
+.item-cast .primary { min-width: 74px; min-height: 40px; flex: none; }
+.item-cast .chips { margin: 6px 0 0; }
+.item-cast .hint { margin: 2px 0 0; }
+.from-items { margin-bottom: 10px; }
+.from-items .link { font-size: 15px; min-height: 36px; }
 .item-card .row > button { white-space: nowrap; }
 
 /* Item form: match the mockup (soft filled fields, custom dropdown arrow, switches) */
@@ -417,6 +440,8 @@ button.accent { color: var(--accent); }
 .mod-row { display: grid; grid-template-columns: 1fr auto auto 32px; gap: 6px; align-items: center; }
 .mod-row { padding-bottom: 4px; }
 .mod-row .mod-when { grid-column: 1 / -1; font-size: 13px; padding: 5px 10px; }
+.cast-row { display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.cast-row b { font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
 .hit-row { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; border-bottom: 1px dashed var(--line-strong); }
 .hint.warn { color: var(--bad-ink); }
 .roll-opts { display: flex; flex-direction: column; gap: 6px; }
@@ -944,7 +969,7 @@ html, body { touch-action: pan-x pan-y; }
 .lib-list .bad-line { color: var(--bad-ink); }
 .lib-fix { background: transparent; padding: 3px 12px; align-self: center; }
 .lib-edit { flex: 1 0 100%; display: flex; flex-direction: column; gap: 8px; }
-.lib-json { width: 100%; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace !important; white-space: pre; overflow: auto; box-sizing: border-box; }
+.lib-json { width: 100%; padding: 6px 8px; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace !important; white-space: pre; overflow: auto; box-sizing: border-box; }
 .lib-file { align-self: flex-start; cursor: pointer; position: relative; overflow: hidden; }
 label.lib-file { background: var(--accent); color: var(--accent-ink); border-radius: 12px; padding: 9px 16px; font-weight: 700; }
 .lib-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
@@ -1548,8 +1573,16 @@ button.box-fold:active { transform: none !important; filter: none !important; }
 .side .orb .drawn { width: 24px; height: 24px; stroke-width: 2.8; }
 @media (prefers-reduced-motion: reduce) { .new-turn .drawn.flip { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .turn-mark .strike { transition: none !important; } }
+/* Time of day on the rest sheet, drawn like the marks of This turn */
+.rest-sheet .seg button { padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+.day-marks { display: grid; grid-template-columns: repeat(3, 1fr); }
+.day-marks .turn-mark small { font-size: 13px; color: var(--muted); }
+.day-marks .turn-mark, .day-marks .turn-mark:is(:hover, :focus, :active):not(:disabled) { color: var(--muted); }
+.day-marks .turn-mark[aria-checked='true'], .day-marks .turn-mark[aria-checked='true']:is(:hover, :focus, :active):not(:disabled) { color: var(--accent); }
+.day-marks [aria-checked='true'] .orb::before { border-width: 2.6px; }
+.day-marks [aria-checked='true'] .turn-name { color: var(--accent); }
 /* Midnight's floating d20 stays clear of this section, of an added feat's buttons, and of a follower's trash can, at the end of the page */
-:root:not([data-look='pages']) .sheet:has(.turn-marks, .feat-added, .ally-card) { padding-bottom: 164px; }
+:root:not([data-look='pages']) .sheet:has(.turn-marks, .feat-added, .ally-card, .item-end .cast-word) { padding-bottom: 164px; }
 
 /* v1.201: What's new after an update: the list scrolls, the title and Continue stay */
 .info-pop:has(.news) { display: flex; flex-direction: column; max-height: calc(var(--app-h, 100vh) - 40px); overflow: hidden; }

@@ -249,6 +249,9 @@ export const metaComboOk = (picked: string[], limit: number): boolean => picked.
 
 const ORD = ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
 
+/** Spells whose text has dice that casting them doesn't roll: mishaps, burning webs, what a weapon does afterwards. */
+const NO_DAMAGE = ['Dimension Door', 'Teleport', 'Wish', 'Web', 'Enlarge/Reduce', 'Ray of Enfeeblement'];
+
 /**
  * The spell's damage dice at a slot level: the first "NdM" in its text, plus "increases by XdY for each slot level
  * above N" (leveled spells) or the cantrip steps at character levels 5, 11 and 17. Empty when it has none.
@@ -256,7 +259,7 @@ const ORD = ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
 export function spellDamage(s: Spell, slotLevel: number, charLevel: number): string {
   const text = s.description ?? '';
   const m = text.match(/(\d+)d(\d+)(?:\s*\+\s*(\d+)\b)?/);
-  if (!m || !/damage/i.test(text)) return '';
+  if (NO_DAMAGE.includes(s.name) || !m || !/damage/i.test(text)) return '';
   let count = Number(m[1]);
   const sides = Number(m[2]);
   const up = (s.higher ?? '').match(/(?:increases|increase) by (\d+)d(\d+) for (?:each|every) (?:spell )?slot level above/i);

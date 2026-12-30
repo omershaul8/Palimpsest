@@ -1,3 +1,4 @@
+import { castItem, chargeWord, itemBlocked } from '../../lib/itemSpells';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -433,20 +434,23 @@ function FromSpell({ c, spells, cast, replace, onAdd, onKept }: { c: Character; 
   const slot = cast ?? (slotKey === NO_SLOT ? undefined : slots.find((x) => x.key === slotKey) ?? slots[0]);
   const level = slot?.level ?? bare;
   const metas = cast?.metas ?? [];
-  const blocked = slot && spellBlocked(c, mineSpell!, metas, slot.key);
+  /** Cast from a magic item: its charges pay. */
+  const from = cast?.item, fromItem = from && c.items.find((i) => i.id === from.id);
+  const blocked = from ? (fromItem ? itemBlocked(c, fromItem, from.x) : 'The item is gone.') : slot && spellBlocked(c, mineSpell!, metas, slot.key);
   const surge = blocked && c.edition === '2014' && spellCost(mineSpell!, metas) === 'action' ? surgeReady(c) : null;
   const takes = slot && spellCost(mineSpell!, metas, slot.key);
   const noSlot = !slot || slot.key === 'ritual' || slot.label === 'At will';
   const costs = [
-    noSlot ? '' : /^\d$/.test(slot.key) ? `the ${slot.label}-level slot` : slot.key === 'pact' ? 'the pact slot' : 'the free casting',
+    from ? (from.cost ? `${chargeWord(from.cost)} of your ${fromItem?.name ?? 'item'}` : '') : noSlot ? '' : /^\d$/.test(slot.key) ? `the ${slot.label}-level slot` : slot.key === 'pact' ? 'the pact slot' : 'the free casting',
     takes ? `your ${takes === 'bonus' ? 'bonus action' : takes}` : '',
   ].filter(Boolean).join(' and ');
   const uses = !mineSpell ? 'Uses no slot.' : !slot ? 'Use “No slot” when a scroll or a magic item casts the spell, or when the creatures are already with you.' : costs ? `Summoning uses ${costs}.` : 'Uses no slot.';
   const pay = (): Character | null => {
-    const from = ends ? letGo(c, ends.spell, true) : c;
-    if (!slot) return from;
+    const start = ends ? letGo(c, ends.spell, true) : c;
+    if (!slot) return start;
+    if (cast?.item) return castItem(start, cast.item.id, cast.item.x, cast.item.cost);
     const die = recallDie(c, slot.key, level), lines = cast?.lines ?? [];
-    return castSpell(from, mineSpell!, slot.key, metas, die === null ? lines : [...lines, recallLine(die, level)], die);
+    return castSpell(start, mineSpell!, slot.key, metas, die === null ? lines : [...lines, recallLine(die, level)], die);
   };
   const keep = slot ? canKeep(c, s) : [];
   const options = summonOptions(c, s, level);

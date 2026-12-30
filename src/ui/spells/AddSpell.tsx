@@ -11,14 +11,14 @@ import { useBack } from '../back';
 import { Curl } from '../Curl';
 
 /** Bottom sheet: search the rules spells, tap one to read its page and add it from there, or start a custom spell. */
-export function AddSpellSheet(props: { c: Character; onPick: (srdId: string) => void; onCustom: () => void; onClose: () => void }) {
-  const { c, onClose } = props;
+export function AddSpellSheet(props: { c: Character; onPick: (srdId: string) => void; onCustom?: () => void; onClose: () => void; /** Picking for a magic item: the ids of the spells it has already. */ item?: string[] }) {
+  const { c, onClose, item } = props;
   const srd = everyVersion(c), other = c.edition === '2024' ? '2014' : '2024';
   const mine = classIds(c);
   const className = c.classes.map((k) => k.name.trim()).filter(Boolean).join(' / ');
   const [q, setQ] = useState('');
   const [level, setLevel] = useState<number | null>(null);
-  const [mineOnly, setMineOnly] = useState(mine.some((k) => srd.spells.some((s) => s.classes.includes(k))));
+  const [mineOnly, setMineOnly] = useState(!item && mine.some((k) => srd.spells.some((s) => s.classes.includes(k))));
   const [book, setBook] = useState<string | null>(null);
   const [added, setAdded] = useState<string | null>(null);
   /** The spell whose page is open. */
@@ -52,9 +52,9 @@ export function AddSpellSheet(props: { c: Character; onPick: (srdId: string) => 
         )}
         <SourceFilter edition={c.edition} both={c.bothEditions} value={book} onChange={setBook} />
         <ul className="catalog">
-          {shown.length === 0 && <li className="hint">Nothing matches. Make it a custom spell below.</li>}
+          {shown.length === 0 && <li className="hint">{item ? 'Nothing matches.' : 'Nothing matches. Make it a custom spell below.'}</li>}
           {shown.map(({ x: s, also }) => {
-            const known = hasSpell(c, s.id) || !!otherVersion(c, s);
+            const known = item ? item.includes(s.id) : hasSpell(c, s.id) || !!otherVersion(c, s);
             return (
               <li key={s.id}>
                 <button type="button" className={known ? 'cat-row known' : 'cat-row'} aria-haspopup="dialog" onClick={() => setViewing(s)}>
@@ -62,29 +62,29 @@ export function AddSpellSheet(props: { c: Character; onPick: (srdId: string) => 
                   <EdTag edition={s.edition} also={also && other} />
                   {s.concentration && <span className="tag mark" title="Concentration">C</span>}
                   {s.ritual && <span className="tag mark" title="Ritual">R</span>}
-                  {known && <span className="tag teal">Known</span>}
+                  {known && <span className="tag teal">{item ? 'Added' : 'Known'}</span>}
                 </button>
               </li>
             );
           })}
         </ul>
-        <p className="hint">{added ? `Added ${added}.` : `Tap one to read it and add it (${listNote(c.edition, c.bothEditions)}).`}</p>
-        <button type="button" className="add wide" onClick={props.onCustom}>+ Custom spell (not in the rules)</button>
+        <p className="hint">{added ? `Added ${added}.` : `Tap one to read it and add it${item ? ' to the item' : ''} (${listNote(c.edition, c.bothEditions)}).`}</p>
+        {props.onCustom && <button type="button" className="add wide" onClick={props.onCustom}>+ Custom spell (not in the rules)</button>}
       </div>
     </div>
     {viewing && (
-      <SpellPage c={c} versions={versionsOf(viewing, srd.spells)} start={viewing} onClose={() => setViewing(null)} onAdd={(s) => { props.onPick(s.id); setAdded(s.edition ? `${s.name} (${s.edition})` : s.name); setViewing(null); }} />
+      <SpellPage c={c} item={item} versions={versionsOf(viewing, srd.spells)} start={viewing} onClose={() => setViewing(null)} onAdd={(s) => { props.onPick(s.id); setAdded(s.edition ? `${s.name} (${s.edition})` : s.name); setViewing(null); }} />
     )}
   </>);
 }
 
 /** A rules spell's page before it's on the sheet: its full text and Add. */
-function SpellPage(props: { c: Character; versions: SrdSpell[]; start: SrdSpell; onAdd: (s: SrdSpell) => void; onClose: () => void }) {
-  const { c } = props;
+function SpellPage(props: { c: Character; item?: string[]; versions: SrdSpell[]; start: SrdSpell; onAdd: (s: SrdSpell) => void; onClose: () => void }) {
+  const { c, item } = props;
   const [spell, setSpell] = useState(props.start);
-  const known = c.spells.some((s) => s.srdId === spell.id);
+  const known = item ? item.includes(spell.id) : c.spells.some((s) => s.srdId === spell.id);
   // One version of a spell at a time: the other one takes its place.
-  const swap = !known && !!otherVersion(c, spell);
+  const swap = !item && !known && !!otherVersion(c, spell);
   const version = `the ${spell.edition ?? c.edition} version`;
   return (
     <div className="overlay over-sheet" {...scrimClose(props.onClose)}>
@@ -98,7 +98,7 @@ function SpellPage(props: { c: Character; versions: SrdSpell[]; start: SrdSpell;
         <SpellFacts c={c} spell={{ ...srdSpell(spell), id: 'preview' }} />
         <div className="row item-add">
           <span className="grow" />
-          <button type="button" className="primary" disabled={known} onClick={() => props.onAdd(spell)}>{known ? 'Already known' : swap ? `Switch to ${version}` : spell.edition ? `Add ${version}` : 'Add spell'}</button>
+          <button type="button" className="primary" disabled={known} onClick={() => props.onAdd(spell)}>{known ? (item ? 'Already added' : 'Already known') : swap ? `Switch to ${version}` : spell.edition ? `Add ${version}` : 'Add spell'}</button>
         </div>
       </div>
     </div>

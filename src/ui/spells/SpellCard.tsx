@@ -1,3 +1,4 @@
+import { Writing } from '../fields';
 import { useEffect, useState } from 'react';
 import { abilityName } from '../../lib/creation';
 import { signed, spellAttack, spellSaveDC } from '../../lib/rules';
@@ -49,7 +50,7 @@ export function SpellCard(props: {
         {props.replace && <CastBlock c={c} spell={s} replace={props.replace} onCast={onClose} />}
         {s.srdId && <SpellSourceFields c={c} spell={s} onChange={(patch) => onChange((x) => { Object.assign(x, patch); if (!patch.source && 'source' in patch) delete x.source; if (!patch.ability && 'ability' in patch) delete x.ability; })} />}
         <label className="area"><span>Notes</span>
-          <textarea rows={2} value={s.notes ?? ''} onChange={(e) => onChange((x) => { x.notes = e.target.value; })} />
+          <Writing rows={2} value={s.notes ?? ''} onChange={(e) => onChange((x) => { x.notes = e.target.value; })} />
         </label>
         <div className="row">
           {!confirmDelete && !s.srdId && <ActButton act="edit" label="Edit spell" onClick={props.onEdit} />}

@@ -6,7 +6,10 @@ import { everyVersion, otherVersion, switchVersion } from '../../lib/editions';
 import { EdTag } from '../Editions';
 import { ActButton } from '../ActIcon';
 import { AddSpellSheet } from '../spells/AddSpell';
-import { SpellCard } from '../spells/SpellCard';
+import { SpellCard, SpellFacts } from '../spells/SpellCard';
+import { asSpell, castingItems, chargesLeft, costWords, itemBlocked } from '../../lib/itemSpells';
+import { InfoPop } from '../create/parts';
+import { ItemCasts } from '../ItemCast';
 import { SpellForm } from '../spells/SpellForm';
 import { spellBlocked } from '../../lib/turn';
 import { CastBlock, SorcerySection } from '../spells/Sorcery';
@@ -21,6 +24,48 @@ import { Check, NumInput, Pips, Section } from '../fields';
 import type { TabProps } from '../types';
 
 const LEVEL_NAME = ['Cantrips', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
+
+/** Spells your magic items cast, above your own (Omer's pick, project files charges/with-it.png). */
+function FromItems({ c, replace }: Pick<TabProps, 'c' | 'replace'>) {
+  const [castId, setCastId] = useState<string | null>(null);
+  const [opened, setOpened] = useState<string[]>([]);
+  const [reading, setReading] = useState<Spell | null>(null);
+  const list = castingItems(c);
+  if (!list.length) return null;
+  return (
+    <div className="from-items">
+      <h4>From items</h4>
+      {list.map(({ item, spells }) => {
+        // A Staff of the Magi has nineteen: long lists stay closed until asked for.
+        const long = spells.length > 6, open = !long || opened.includes(item.id);
+        return (
+          <div key={item.id} className="spell-group">
+            <p className="spell-src">{item.name}{item.charges && spells.some((x) => x.cost) ? ` · ${chargesLeft(item)} of ${item.charges.max} ${item.charges.max === 1 ? 'charge' : 'charges'}` : ''}</p>
+            {open && spells.map((x) => {
+              const key = `${item.id}:${x.spell.id}`, s = asSpell(item, x);
+              return (
+                <div key={key}>
+                  <div className="row spell">
+                    <button type="button" className="item-name grow" onClick={() => setReading(s)}>{s.name}<small className="muted"> · {costWords(item, x)}</small></button>
+                    {s.concentration && <span className="tag mark" title="Concentration">C</span>}
+                    <button type="button" className={x.cost > chargesLeft(item) || itemBlocked(c, item, x) ? 'cast-word spent' : 'cast-word'} aria-label={`Cast ${s.name} from ${item.name}`} aria-expanded={castId === key} onClick={() => setCastId(castId === key ? null : key)}>✦ cast</button>
+                  </div>
+                  {castId === key && (
+                    <Floating reveal className="cast-float" onClose={() => setCastId(null)} keep=".cast-word, .info-scrim">
+                      <ItemCasts slip c={c} item={item} only={x.spell.id} replace={replace} onCast={() => setCastId(null)} />
+                    </Floating>
+                  )}
+                </div>
+              );
+            })}
+            {long && <button type="button" className="link" aria-expanded={open} onClick={() => setOpened(open ? opened.filter((i) => i !== item.id) : [...opened, item.id])}>{open ? 'Hide its spells' : `Show its ${spells.length} spells`}</button>}
+          </div>
+        );
+      })}
+      {reading && <InfoPop title={reading.name} onClose={() => setReading(null)}><SpellFacts c={c} spell={reading} /></InfoPop>}
+    </div>
+  );
+}
 
 export function SpellsTab({ c, edit, replace }: TabProps) {
   const [openId, setOpenId] = useState<string | null>(null);
@@ -167,6 +212,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
       )}
 
       <Section title="Spells" actions={<ActButton act="add" label="Add a spell" onClick={() => setAdding(true)} />}>
+        <FromItems c={c} replace={replace} />
         {c.spells.length === 0 && <p className="hint">No spells yet.</p>}
         {levels.map((lvl) => (
           <div key={lvl}>
