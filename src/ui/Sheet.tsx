@@ -6,7 +6,7 @@ import { PortraitSheet } from './Portrait';
 import { RestSheet } from './Rest';
 import { LevelUp } from './levelup/LevelUp';
 import { Icon, type IconName } from './icons';
-import { AlliesTab } from './tabs/Allies';
+import { AlliesTab, SummonSheet } from './tabs/Allies';
 import { AbilitiesTab } from './tabs/Abilities';
 import { CombatTab } from './tabs/Combat';
 import { FeaturesTab } from './tabs/Features';
@@ -14,6 +14,7 @@ import { InventoryTab } from './tabs/Inventory';
 import { NotesTab } from './tabs/Notes';
 import { SpellsTab } from './tabs/Spells';
 import type { Edit, TabProps } from './types';
+import { SummonContext, type SummonCast } from './summoning';
 import { currentLook } from './appLook';
 import { PageTurner, RunningHead, useSwipe } from './Pages';
 
@@ -32,6 +33,7 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
   const [pad, setPad] = useState(false);
   const [portrait, setPortrait] = useState(false);
   const [resting, setResting] = useState(false);
+  const [summoning, setSummoning] = useState<SummonCast | null>(null);
   const [leveling, setLeveling] = useState(false);
   const [heroGone, setHeroGone] = useState(false);
   const heroEnd = useRef<HTMLDivElement>(null);
@@ -82,6 +84,7 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
 
   return (
     <DiceProvider c={c} edit={edit}>
+    <SummonContext.Provider value={setSummoning}>
     <div className="sheet" ref={leaf} {...(pages ? swipe : {})}>
       <h1 className="sr-only">{c.name || 'Unnamed'}: {TABS[idx].name}</h1>
       {heroGone && !pages && <MiniBar c={c} onBack={onBack} onHp={() => setPad(true)} />}
@@ -110,10 +113,12 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
       </nav>
       </>)}
       {pad && <HpPad {...props} onClose={() => setPad(false)} />}
+      {summoning && <SummonSheet {...props} cast={summoning} onClose={() => setSummoning(null)} onDone={() => { setSummoning(null); if (pages) turnTo('allies', 1); else pick('allies'); }} />}
       {resting && <RestSheet c={c} replace={onChange} onClose={() => setResting(false)} />}
       {portrait && <PortraitSheet c={c} edit={edit} onClose={() => setPortrait(false)} />}
       {!pages && <DiceFab />}
     </div>
+    </SummonContext.Provider>
     </DiceProvider>
   );
 }

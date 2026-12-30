@@ -5,7 +5,12 @@ import {
   fromMonster, healFollower, KIND_NAMES, monsterTypes, newFollower, newHireling, setFollowerTemp, setSteedLanguage, SPIRITS, spiritTypes, spokenLanguages, steedLanguage,
   type Monster, type SummonSpell,
 } from '../../lib/followers';
-import { allSummons, changeGroup, groupName, memberOf, optionCreatures, plural, slotMatters, standing, summonGroup, summonHint, summonOptions, turnsHostile } from '../../lib/summons';
+import { canKeep, changeGroup, groupName, memberOf, optionCreatures, plural, slotMatters, standing, summonGroup, summonHint, summonFor, summonList, sheetSpell, summonOptions, turnsHostile } from '../../lib/summons';
+import { castSlots, castSpell } from '../../lib/metamagic';
+import { recallDie, recallLine } from '../../lib/featEffects';
+import { actionSurge, newTurn, spellBlocked, spellCost, surgeReady } from '../../lib/turn';
+import { slotCount } from '../spells/Sorcery';
+import type { SummonCast } from '../summoning';
 import { matches } from '../../lib/search';
 import { pressKey, type PadKey } from '../../lib/hpPad';
 import { ABILITIES, CONDITIONS, signed, SKILLS } from '../../lib/rules';
@@ -14,7 +19,7 @@ import { RollButton, useDice } from '../dice/Dice';
 import { Area, NumInput, TextInput } from '../fields';
 import { Icon } from '../icons';
 import { Cropper, PickFromFiles, PickImage } from '../Portrait';
-import type { Edit, TabProps } from '../types';
+import type { Replace, TabProps } from '../types';
 import { creature } from '../../lib/freeRules';
 import { EdTag, listNote, rowsOf, VersionTabs, versionsOf } from '../Editions';
 import { EntryText } from '../library/FreeRules';
@@ -45,7 +50,7 @@ function subline(f: Follower): string {
 
 const ordinal = (n: number) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
 
-export function AlliesTab({ c, edit }: TabProps) {
+export function AlliesTab({ c, edit, replace }: TabProps) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [hpFor, setHpFor] = useState<{ id: string; who?: number | 'all' } | null>(null);
@@ -93,7 +98,7 @@ export function AlliesTab({ c, edit }: TabProps) {
             ))}
         </ul>
       </section>
-      {adding && <AddFollowerSheet c={c} edit={edit} onClose={() => setAdding(false)} onAdded={(id) => { setOpenId(id); setAdding(false); }} />}
+      {adding && <AddFollowerSheet c={c} replace={replace} onClose={() => setAdding(false)} onAdded={(id) => { setOpenId(id); setAdding(false); }} />}
       {hpF && <FollowerHp f={hpF} who={hpFor?.who} editF={editF(hpF.id)} onClose={() => setHpFor(null)} />}
     </>
   );
@@ -349,18 +354,37 @@ type Mode = 'spell' | 'creature' | 'custom' | 'hireling';
 const CR_STEPS = [0, 0.125, 0.25, 0.5, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30];
 const crLabel = (n: number) => (n === 0.125 ? '1/8' : n === 0.25 ? '1/4' : n === 0.5 ? '1/2' : String(n));
 
-function AddFollowerSheet({ c, edit, onClose, onAdded }: { c: Character; edit: Edit; onClose: () => void; onAdded: (id: string) => void }) {
-  const other: Edition = c.edition === '2024' ? '2014' : '2024';
-  const spells = [...allSummons(c.edition), ...(c.bothEditions ? allSummons(other).map((s) => ({ ...s, id: `${other}:${s.id}`, edition: other })) : [])];
+/** The sheet with a new follower. A concentration summon starts concentrating on it (ending any other concentration). */
+const withFollower = (c: Character, f: Follower): Character => ({
+  ...c, followers: [...(c.followers ?? []), f], ...(f.spell?.concentration ? { spellcasting: { ...c.spellcasting, concentration: f.spell.name } } : {}),
+});
+
+/** After Cast on a summoning spell: choose what appears. Closing it spends nothing. */
+export function SummonSheet({ c, replace, cast, onClose, onDone }: { c: Character; replace: Replace; cast: SummonCast; onClose: () => void; onDone: () => void }) {
+  const s = summonFor(c, cast.spell);
+  useBack(onClose);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [onClose]);
+  if (!s) return null;
+  return (
+    <div className="scrim" {...scrimClose(onClose)}>
+      <div className="pad add-sheet" role="dialog" aria-modal="true" aria-label={`Summon: ${s.name}`}>
+        <Curl onClose={onClose} />
+        <div className="grab" />
+        <div className="row curl-head"><h3 className="grow sheet-title">{s.name}</h3></div>
+        <FromSpell c={c} spells={[s]} cast={cast} replace={replace} onAdd={(f, paid = c) => { replace(withFollower(paid, f)); onDone(); }} onKept={onDone} />
+      </div>
+    </div>
+  );
+}
+
+function AddFollowerSheet({ c, replace, onClose, onAdded }: { c: Character; replace: Replace; onClose: () => void; onAdded: (id: string) => void }) {
+  const spells = summonList(c);
   const [mode, setMode] = useState<Mode>(spells.length ? 'spell' : 'creature');
-  const add = (f: Follower) => {
-    edit((d) => {
-      d.followers = [...(d.followers ?? []), f];
-      // Casting a concentration summon starts concentrating on it (ending any other concentration).
-      if (f.spell?.concentration) d.spellcasting.concentration = f.spell.name;
-    });
-    onAdded(f.id);
-  };
+  const add = (f: Follower, paid = c) => { replace(withFollower(paid, f)); onAdded(f.id); };
 
   useBack(onClose);
   useEffect(() => {
@@ -380,7 +404,7 @@ function AddFollowerSheet({ c, edit, onClose, onAdded }: { c: Character; edit: E
             <button key={k} type="button" role="tab" aria-selected={mode === k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{name}</button>
           ))}
         </div>
-        {mode === 'spell' && <FromSpell c={c} spells={spells} onAdd={add} />}
+        {mode === 'spell' && <FromSpell c={c} spells={spells} replace={replace} onAdd={add} onKept={onClose} />}
         {mode === 'creature' && <FromCreature c={c} onAdd={add} />}
         {mode === 'custom' && <div className="add-scroll"><CustomForm onCancel={onClose} onSave={add} /></div>}
         {mode === 'hireling' && <HirelingForm onAdd={add} />}
@@ -389,13 +413,17 @@ function AddFollowerSheet({ c, edit, onClose, onAdded }: { c: Character; edit: E
   );
 }
 
-function FromSpell({ c, spells, onAdd }: { c: Character; spells: SummonSpell[]; onAdd: (f: Follower) => void }) {
-  const known = (s: SummonSpell) => c.spells.some((x) => x.name.toLowerCase() === s.name.toLowerCase());
+const NO_SLOT = 'none';
+
+/** Summon with a spell. The slot (and the action, if the spell takes one) is spent by the Summon button and nothing before it. */
+function FromSpell({ c, spells, cast, replace, onAdd, onKept }: { c: Character; spells: SummonSpell[]; cast?: SummonCast; replace: Replace; onAdd: (f: Follower, paid?: Character) => void; onKept: () => void }) {
+  const known = (s: SummonSpell) => !!sheetSpell(c, s);
   const name = (s: SummonSpell) => `${s.name}${s.edition ? ` (${s.edition})` : ''}`;
   const mine = spells.filter(known), others = spells.filter((x) => !known(x));
   const [id, setId] = useState((mine[0] ?? spells[0])?.id);
   const s = spells.find((x) => x.id === id)!;
-  const [level, setLevel] = useState(s?.level ?? 1);
+  const [slotKey, setSlotKey] = useState<string | null>(null);
+  const [bare, setBare] = useState(s?.level ?? 1);
   const [pick, setPick] = useState(0);
   const [form, setForm] = useState('');
   const [n, setN] = useState<number | null>(null);
@@ -403,6 +431,26 @@ function FromSpell({ c, spells, onAdd }: { c: Character; spells: SummonSpell[]; 
   const [spirit, setSpirit] = useState(SPIRITS[1]);
   if (!s) return <p className="hint">No summoning spells in the {c.edition} SRD.</p>;
   const edition = s.edition ?? c.edition;
+  const mineSpell = cast?.spell ?? sheetSpell(c, s);
+  const slots = mineSpell ? castSlots(c, mineSpell) : [];
+  const slot = cast ?? (slotKey === NO_SLOT ? undefined : slots.find((x) => x.key === slotKey) ?? slots[0]);
+  const level = slot?.level ?? bare;
+  const metas = cast?.metas ?? [];
+  const blocked = slot && spellBlocked(c, mineSpell!, metas, slot.key);
+  const surge = blocked && c.edition === '2014' && spellCost(mineSpell!, metas) === 'action' ? surgeReady(c) : null;
+  const takes = slot && spellCost(mineSpell!, metas, slot.key);
+  const noSlot = !slot || slot.key === 'ritual' || slot.label === 'At will';
+  const costs = [
+    noSlot ? '' : /^\d$/.test(slot.key) ? `the ${slot.label}-level slot` : slot.key === 'pact' ? 'the pact slot' : 'the free casting',
+    takes ? `your ${takes === 'bonus' ? 'bonus action' : takes}` : '',
+  ].filter(Boolean).join(' and ');
+  const uses = !mineSpell ? 'Uses no slot.' : !slot ? 'No slot is for a scroll, a magic item or creatures that are already with you.' : costs ? `Summoning uses ${costs}.` : 'Uses no slot.';
+  const pay = (): Character | null => {
+    if (!slot) return c;
+    const die = recallDie(c, slot.key, level), lines = cast?.lines ?? [];
+    return castSpell(c, mineSpell!, slot.key, metas, die === null ? lines : [...lines, recallLine(die, level)], die);
+  };
+  const keep = slot ? canKeep(c, s) : [];
   const options = summonOptions(c, s, level);
   const o = options[Math.min(pick, options.length - 1)];
   const all = optionCreatures(edition, o);
@@ -411,26 +459,33 @@ function FromSpell({ c, spells, onAdd }: { c: Character; spells: SummonSpell[]; 
   const chosen = all.find((m) => m.id === form) ?? (all.length === 1 ? all[0] : undefined);
   const count = Math.min(n ?? o.n, o.n);
   const what = o.block?.name ?? (s.id.endsWith('phantom-steed') ? 'Phantom Steed' : chosen?.name);
-  const start = (next: SummonSpell) => { setId(next.id); setLevel(next.level); setPick(0); setForm(''); setN(null); setQ(''); };
+  const start = (next: SummonSpell) => { setId(next.id); setSlotKey(null); setBare(next.level); setPick(0); setForm(''); setN(null); setQ(''); };
   const f = (x: SummonSpell) => <option key={x.id} value={x.id}>{name(x)}</option>;
   return (
     <>
       <div className="add-scroll summon">
-        <div className="row summon-spell">
+        {!cast && <div className="row summon-spell">
           <label className="field grow"><span>Spell</span>
             <select value={id} onChange={(e) => start(spells.find((x) => x.id === e.target.value)!)}>
               {mine.length > 0 ? <><optgroup label="Your spells">{mine.map(f)}</optgroup><optgroup label="Other spells">{others.map(f)}</optgroup></> : others.map(f)}
             </select>
           </label>
-          {slotMatters(s) && (
-            <label className="field"><span>Slot</span>
-              <select value={level} onChange={(e) => { setLevel(Number(e.target.value)); setN(null); }}>
-                {Array.from({ length: 10 - s.level }, (_, i) => s.level + i).map((l) => <option key={l} value={l}>{ordinal(l)}</option>)}
-              </select>
-            </label>
-          )}
-        </div>
-        {(s.concentration || summonHint(s) || !known(s)) && <p className="hint">{[s.concentration && 'Needs concentration.', summonHint(s), !known(s) && 'Not on your spell list.'].filter(Boolean).join(' ')}</p>}
+        </div>}
+        {!cast && mineSpell && (
+          <div className="row wrap filter-chips summon-what" role="group" aria-label="Cast with">
+            <span className="muted small what">Cast with{slots.length ? '' : ' (no slots left)'}</span>
+            {slots.map((x) => { const left = slotCount(c, x.key); return <button key={x.key} type="button" className={x === slot ? 'chip on' : 'chip'} aria-pressed={x === slot} onClick={() => { setSlotKey(x.key); setN(null); }}>{x.label}{left && ` · ${left} left`}</button>; })}
+            <button type="button" className={slot ? 'chip' : 'chip on'} aria-pressed={!slot} onClick={() => { setSlotKey(NO_SLOT); setN(null); }}>No slot</button>
+          </div>
+        )}
+        {!slot && slotMatters(s) && (
+          <div className="row">
+            <span className="grow muted small">Cast at level</span>
+            <span className="stepper-mini"><button type="button" aria-label="Lower level" onClick={() => { setBare(Math.max(s.level, bare - 1)); setN(null); }}>−</button><b>{bare}</b><button type="button" aria-label="Higher level" onClick={() => { setBare(Math.min(9, bare + 1)); setN(null); }}>+</button></span>
+          </div>
+        )}
+        <p className="hint">{[uses, s.concentration && 'Needs concentration.', summonHint(s), !mineSpell && 'It isn’t on your spell list.'].filter(Boolean).join(' ')}</p>
+        {keep.length > 0 && !blocked && <button type="button" className="ghost summon-keep" onClick={() => { const paid = pay(); if (paid) { replace(paid); onKept(); } }}>Cast again to keep: {keep.map(groupName).join(', ')}</button>}
         {options.length > 1 && (
           <div className="row wrap filter-chips summon-what" role="group" aria-label="What appears">
             <span className="muted small what">{s.scaling === 'dragon' ? 'Damage type of its breath' : 'What appears'}</span>
@@ -467,8 +522,15 @@ function FromSpell({ c, spells, onAdd }: { c: Character; spells: SummonSpell[]; 
           </ul>
         )}
       </div>
-      <button type="button" className="primary summon-go" disabled={!what} onClick={() => onAdd(summonGroup(c, s, level, o, chosen?.id ?? '', count, spirit)!)}>
-        {!what ? 'Choose a creature' : count > 1 ? `Summon ${count} ${plural(what).toLowerCase()}` : `Summon ${/^[aeiou]/i.test(what) ? 'an' : 'a'} ${what.toLowerCase()}`}
+      {blocked && (
+        <div className="row wrap spent-line">
+          <span className="grow">{blocked}</span>
+          {surge && <button type="button" className="ghost" onClick={() => replace(actionSurge(c))}>Action Surge</button>}
+          <button type="button" className="ghost" onClick={() => replace({ ...c, turn: newTurn() })}>New turn</button>
+        </div>
+      )}
+      <button type="button" className="primary summon-go" disabled={!what || !!blocked} onClick={() => { const paid = pay(); if (paid) onAdd(summonGroup(c, s, level, o, chosen?.id ?? '', count, spirit)!, paid); }}>
+        {!what ? 'Choose a creature' : count > 1 ? `Summon ${count} ${plural(what).toLowerCase()}` : `Summon ${/^[aeiou]/i.test(what) ? 'an' : 'a'} ${what.toLowerCase()}`}{what && slot ? ` · ${slot.label}${/^\d$/.test(slot.key) ? ' slot' : ''}` : ''}
       </button>
     </>
   );

@@ -5,7 +5,7 @@ import {
   type Monster, type SummonSpell,
 } from './followers';
 import { abilityMod, proficiencyBonus, spellAttack, spellSaveDC, totalLevel } from './rules';
-import type { Ability, Character, Edition, Follower, StatBlock } from './types';
+import type { Ability, Character, Edition, Follower, Spell, StatBlock } from './types';
 
 /** One of the things a spell can bring: up to `n` creatures. */
 export interface SummonOption {
@@ -119,7 +119,7 @@ const insects2014 = (): SummonOption[] => ([['giant-centipede', 10, 'centipedes'
 const spell = (id: string, name: string, level: number, concentration: boolean, options: GroupSpell['options'], more: Partial<GroupSpell> = {}): GroupSpell =>
   ({ id, name, level, concentration, kind: 'summon', options, grows: true, ...more });
 
-const CONTROL = 'You control them for 24 hours. Cast the spell on them again before that to keep them.';
+const CONTROL = 'You control them for 24 hours. Cast the spell again before that to keep them.';
 const dead = spell('animate-dead', 'Animate Dead', 3, false, deadOptions, { hint: `Skeletons from bones, zombies from corpses. ${CONTROL}` });
 const undead = spell('create-undead', 'Create Undead', 6, false, undeadOptions, { hint: CONTROL });
 const steed = spell('phantom-steed', 'Phantom Steed', 3, false, () => [{ id: 'steed', label: 'One', n: 1, forms: ['riding-horse'] }], { kind: 'mount', change: phantom, grows: false, hint: 'It stays for an hour, or until it takes damage.' });
@@ -128,7 +128,7 @@ const byTwos = (first: number) => (level: number) => (level >= first + 2 ? 3 : l
 const GROUPS: Record<Edition, GroupSpell[]> = {
   '2014': [
     dead,
-    spell('animate-objects', 'Animate Objects', 5, true, objects2014, { hint: 'For objects of different sizes, summon one size and come back for the next. They share the spell’s limit.' }),
+    spell('animate-objects', 'Animate Objects', 5, true, objects2014, { hint: 'For objects of different sizes, summon one size, then come back with “No slot” for the next. They share the spell’s limit.' }),
     spell('conjure-animals', 'Conjure Animals', 3, true, herd(['beast'], byTwos(5)), { change: (b) => { b.type = `${b.type} (fey)`; } }),
     spell('conjure-celestial', 'Conjure Celestial', 7, true, one(['celestial'], (l) => (l >= 9 ? 5 : 4))),
     spell('conjure-elemental', 'Conjure Elemental', 5, true, one(['elemental'], (l) => l), { hint: 'If your concentration breaks, it turns on you.' }),
@@ -141,7 +141,7 @@ const GROUPS: Record<Edition, GroupSpell[]> = {
   ],
   '2024': [
     dead,
-    spell('animate-objects', 'Animate Objects', 5, true, objects2024, { hint: 'For objects of different sizes, summon one size and come back for the next. They share the spell’s limit.' }),
+    spell('animate-objects', 'Animate Objects', 5, true, objects2024, { hint: 'For objects of different sizes, summon one size, then come back with “No slot” for the next. They share the spell’s limit.' }),
     undead,
     spell('giant-insect', 'Giant Insect', 4, true, insects2024),
     steed,
@@ -152,6 +152,22 @@ const isGroup = (s: SummonSpell): s is GroupSpell => 'options' in s;
 
 /** Every spell of the free rules that brings a creature with a stat block. */
 export const allSummons = (edition: Edition): SummonSpell[] => [...summonSpells(edition), ...GROUPS[edition]].sort((a, b) => a.name.localeCompare(b.name));
+/** The summoning spells this character can use here: with both editions on, the other one's too (ids like "2014:conjure-animals"). */
+export function summonList(c: Character): SummonSpell[] {
+  const other: Edition = c.edition === '2024' ? '2014' : '2024';
+  return [...allSummons(c.edition), ...(c.bothEditions ? ofEdition(other) : [])];
+}
+const ofEdition = (edition: Edition): SummonSpell[] => allSummons(edition).map((s) => ({ ...s, id: `${edition}:${s.id}`, edition }));
+const sameSpell = (c: Character, s: SummonSpell, x: Spell): boolean =>
+  x.name.toLowerCase() === s.name.toLowerCase() && (x.edition ?? c.edition) === (s.edition ?? c.edition);
+/** The sheet's own copy of a summoning spell, and the summoning spell behind a spell on the sheet. */
+export const sheetSpell = (c: Character, s: SummonSpell): Spell | undefined => c.spells.find((x) => sameSpell(c, s, x));
+export const summonFor = (c: Character, x: Spell): SummonSpell | undefined =>
+  (x.edition && x.edition !== c.edition ? ofEdition(x.edition) : allSummons(c.edition)).find((s) => sameSpell(c, s, x));
+/** Undead that stay yours when you cast the spell again before the 24 hours are over. */
+export const canKeep = (c: Character, s: SummonSpell): Follower[] =>
+  /^(Animate Dead|Create Undead)$/.test(s.name) ? (c.followers ?? []).filter((f) => f.spell?.name === s.name) : [];
+
 /** Does the slot level matter for this spell? */
 export const slotMatters = (s: SummonSpell): boolean => (isGroup(s) ? s.grows : !!s.scaling);
 export const summonHint = (s: SummonSpell): string => (isGroup(s) && s.hint) || '';

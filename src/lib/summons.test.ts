@@ -3,7 +3,7 @@ import { newCharacter } from './character';
 import { crValue, damageFollower, endedSummons, healFollower } from './followers';
 import { longRestLines } from './rest';
 import { longRest } from './rules';
-import { allSummons, changeGroup, groupName, optionCreatures, plural, slotMatters, standing, summonGroup, summonOptions, turnsHostile } from './summons';
+import { allSummons, canKeep, sheetSpell, summonFor, summonList, changeGroup, groupName, optionCreatures, plural, slotMatters, standing, summonGroup, summonOptions, turnsHostile } from './summons';
 import type { Character, Edition } from './types';
 import { parseDice } from './dice';
 
@@ -103,5 +103,25 @@ describe('groups', () => {
     c.followers = [wolves(), fire];
     expect(endedSummons(c)).toHaveLength(2);
     expect(c.followers.map((f) => turnsHostile(c, f))).toEqual([false, true]);
+  });
+});
+
+describe('the spell on the sheet', () => {
+  it('goes with the summoning spell of its own edition', () => {
+    const c = caster('2024');
+    const mine = (name: string, edition?: Edition) => ({ name, edition } as Character['spells'][number]);
+    c.spells = [mine('Giant Insect'), mine('Conjure Animals'), mine('Conjure Animals', '2014'), mine('Fireball')];
+    expect(c.spells.map((x) => summonFor(c, x)?.id)).toEqual(['giant-insect', undefined, '2014:conjure-animals', undefined]);
+    expect(summonList(c).some((s) => s.edition)).toBe(false);
+    c.bothEditions = true;
+    expect(sheetSpell(c, summonList(c).find((s) => s.id === '2014:conjure-animals')!)).toBe(c.spells[2]);
+    expect(sheetSpell(c, summonList(c).find((s) => s.id === '2014:giant-insect')!)).toBeUndefined();
+  });
+  it('undead can be kept by casting it again', () => {
+    const c = caster('2014'), s = spell('2014', 'animate-dead');
+    expect(canKeep(c, s)).toEqual([]);
+    c.followers = [summonGroup(c, s, 4, summonOptions(c, s, 4)[0], 'zombie')!];
+    expect(canKeep(c, s)).toHaveLength(1);
+    expect(canKeep(c, spell('2014', 'create-undead'))).toEqual([]);
   });
 });

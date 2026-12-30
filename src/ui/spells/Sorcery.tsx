@@ -6,6 +6,8 @@ import {
 } from '../../lib/metamagic';
 import { recallDie, recallLine } from '../../lib/featEffects';
 import { signed, spellAttack } from '../../lib/rules';
+import { summonFor } from '../../lib/summons';
+import { useSummoning } from '../summoning';
 import type { Character, Spell } from '../../lib/types';
 import { useDice } from '../dice/Dice';
 import { Pips, Section } from '../fields';
@@ -118,7 +120,7 @@ function FontSheet({ c, replace, onClose }: { c: Character; replace: Replace; on
 }
 
 /** How many casts a slot choice has left ("2 left"), for the chips. */
-function slotCount(c: Character, key: string): string {
+export function slotCount(c: Character, key: string): string {
   if (key === 'ritual' || key === 'arcanum' || key === 'free') return '';
   const n = key === 'pact' ? c.spellcasting.pact.max - c.spellcasting.pact.used : slotsLeft(c, Number(key));
   return String(n);
@@ -135,6 +137,9 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
   const seeking = !!pts && known.length < knownMetamagic(c).length;
   const meta = !!pts && known.length > 0;
   const { roll } = useDice();
+  // A spell that brings creatures opens the summoning page; the slot is spent there, once they are summoned.
+  const summoning = useSummoning();
+  const brings = !!summoning && !!summonFor(c, s);
   const slots = castSlots(c, s);
   const [slotKey, setSlotKey] = useState<string>(() => slots[0]?.key ?? '');
   const [picked, setPicked] = useState<string[]>([]);
@@ -148,14 +153,14 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
   const cost = meta ? metaTotal(c, s, level, picked) : 0;
   const canPay = !pts || cost <= pts.left;
   const needSlot = s.level > 0 && !slot;
-  const dmg = spellDamage(s, effect, charLevel(c));
+  const dmg = brings ? '' : spellDamage(s, effect, charLevel(c));
   const transmuted = picked.includes('Transmuted Spell');
   const types = transmuteTypes(s).to;
   const dmgType = transmuted ? transmutedType(s, toType) : spellDamageType(s);
   const needType = transmuted && !toType;
   const lines = metaLines(c, s, level, picked, targets, transmuted ? toType : '');
-  const save = spellSave(s);
-  const attack = isSpellAttack(s);
+  const save = brings ? '' : spellSave(s);
+  const attack = !brings && isSpellAttack(s);
   const beams = spellBeams(s, charLevel(c));
   const spent = spellBlocked(c, s, picked, s.level > 0 ? slot?.key ?? null : null);
   const surge = spent && c.edition === '2014' && spellCost(s, picked) === 'action' ? surgeReady(c) : null;
@@ -173,6 +178,7 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
     setPicked(next);
   };
   const cast = () => {
+    if (brings) { onCast(); summoning({ spell: s, key: slot.key, level, label: slot.label, metas: picked, lines }); return; }
     const key = s.level > 0 ? slot.key : null;
     const die = recallDie(c, key, level);
     const said = die === null ? lines : [...lines, recallLine(die, level)];
@@ -278,7 +284,7 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
       {slotRow}
       {spentLine}
       <div className="row">
-        <span className="grow muted small">{!canPay ? `Needs ${cost} points, you have ${pts!.left}.` : dmg ? `Rolls ${dmg}${picked.includes('Empowered Spell') ? `, reroll up to ${empowerDice(c)} dice` : ''}` : attack ? 'Rolls the spell attack' : s.level > 0 && slot && slot.key !== 'ritual' ? (slot.key !== 'free' ? 'Spends the slot' : slot.label === 'At will' ? 'Costs no slot' : 'Spends the free casting') : ''}</span>
+        <span className="grow muted small">{!canPay ? `Needs ${cost} points, you have ${pts!.left}.` : dmg ? `Rolls ${dmg}${picked.includes('Empowered Spell') ? `, reroll up to ${empowerDice(c)} dice` : ''}` : attack ? 'Rolls the spell attack' : brings ? 'Next, choose what appears' : s.level > 0 && slot && slot.key !== 'ritual' ? (slot.key !== 'free' ? 'Spends the slot' : slot.label === 'At will' ? 'Costs no slot' : 'Spends the free casting') : ''}</span>
         {button}
       </div>
     </div>

@@ -623,7 +623,10 @@ artifact build, Pages workflow, version = commit count).
   the third die is rolled along and only counts with advantage. DEX, INT, WIS and CHA attacks and spell attacks, not STR or followers. Its text reminders are gone from the roll card.
 - v1.219: every summoning spell of the free rules under Add follower › From a spell, and groups (Omer picked A, one line for the group, from mockups in project files `summons/`). `src/lib/summons.ts`: `GROUPS` per edition (Animate Dead, Animate Objects, the 2014 Conjure spells, Create Undead, Giant Insect, Phantom Steed;
   the 2024 Conjure spells bring effects, not creatures), `summonOptions(c, spell, slot)` says what can appear and how many, `optionCreatures` which creatures fit (books' creatures too), `summonGroup` makes the follower. `Follower.group` = hit points of each creature, `hp.max` = one creature's maximum; `hp.current` isn't used then. **Use `groupName` and
-  `changeGroup` for followers**, not `f.name` and `f.hp`. Conditions, name and picture are shared by the group. The 2014 Conjure Elemental and Conjure Fey turn on you when concentration ends (`turnsHostile`). Summoning doesn't spend the spell slot (as before).
+  `changeGroup` for followers**, not `f.name` and `f.hp`. Conditions, name and picture are shared by the group. The 2014 Conjure Elemental and Conjure Fey turn on you when concentration ends (`turnsHostile`). Summoning didn't spend a slot until v1.220.
+- v1.220: summoning uses a slot (Omer picked A, slot chips, from mockups in project files `summons/slots/`, and: **the slot is spent only when the summoning actually happened**). `FromSpell` in Allies.tsx pays with `castSpell` when Summon is tapped (`pay`), so also the action, a free casting or a ritual; "No slot" is for scrolls, items and creatures
+  already there, and the default when the spell isn't on the sheet (`sheetSpell`). Cast on a summoning spell (`summonFor`) opens `SummonSheet` through `SummonContext` (`src/ui/summoning.ts`, provided by the Sheet) with the slot and Metamagic picked there; closing it spends nothing, summoning turns to the Allies page. Animate Dead and Create Undead have
+  "Cast again to keep: …" for undead you already control (`canKeep`).
 
 ## Backlog / ideas raised
 

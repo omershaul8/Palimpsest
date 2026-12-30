@@ -1689,3 +1689,4 @@ button.act-remove { color: var(--muted); }
 .cat-row.on .summon-dot { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 45%, transparent 50%); }
 .cat-row.on .cat-name { color: var(--accent); }
 .summon-go { flex: none; }
+.summon-keep { align-self: flex-start; }
