@@ -1658,3 +1658,34 @@ button.act-remove { color: var(--muted); }
 .moved-ok { color: var(--accent-line); }
 .moved-go { display: grid; gap: 10px; margin-top: 16px; }
 .moved-go button { width: 100%; margin: 0; min-height: 44px; }
+
+/* ---------- summoning: groups of equal creatures (v1.219) ---------- */
+.ally-row .ally-info > .row { flex-wrap: wrap; row-gap: 2px; }
+.ally-row .ally-name { flex: 1 1 auto; }
+.group-hp { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px; width: 100%; }
+.group-hp .char-hp, .group-grid .char-hp { display: block; width: 100%; max-width: none; }
+.group-tip { margin: 0; }
+.group-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.group-grid button { min-width: 0; padding: 7px 6px 9px; text-align: center; display: block; }
+.group-grid button > small { display: block; color: var(--muted); }
+.group-grid b { display: block; font: 700 18px/1.25 var(--round); margin-bottom: 4px; white-space: nowrap; }
+.group-grid b small { color: var(--muted); font: 400 12px var(--round); }
+.group-grid button.gone { opacity: .5; }
+.group-all { gap: 8px; }
+.remove-ask { flex-wrap: wrap; justify-content: flex-end; }
+.conc-banner.ended { flex-wrap: wrap; }
+.conc-banner.ended > .grow { flex: 1 1 130px; min-width: 0; }
+.summon-spell { align-items: flex-end; gap: 10px; }
+.summon-spell .field { min-width: 0; }
+.summon-spell .field select { width: 100%; background-color: var(--chip); border: 1px solid var(--line-strong); border-radius: 12px; padding: 8px; color: var(--ink); min-width: 0; }
+.summon-spell .field:not(.grow) { flex: none; width: 84px; }
+.summon .hint, .summon-block { margin: 0; }
+.summon .summon-what { column-gap: 14px; row-gap: 6px; }
+:root[data-look='midnight'] .summon .summon-what { column-gap: 8px; }
+.summon .what { flex-basis: 100%; }
+.summon > * { flex: none; }
+.summon > .catalog { overflow: visible; min-height: 0; }
+.summon-dot { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--line-strong); }
+.cat-row.on .summon-dot { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 45%, transparent 50%); }
+.cat-row.on .cat-name { color: var(--accent); }
+.summon-go { flex: none; }

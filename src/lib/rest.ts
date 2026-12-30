@@ -1,3 +1,4 @@
+import { groupName } from './summons';
 import { abilityMod, applyHealing, longRest, shortRest } from './rules';
 import { restoreAmount, setPoints, shortRestPoints, sorceryPoints, sorcerousRestoration } from './metamagic';
 import { baseName } from './featureUses';
@@ -97,7 +98,9 @@ export function longRestLines(c: Character): RestLine[] {
   c.items.forEach((i, n) => {
     if (i.charges && after.items[n].charges!.used < i.charges.used) out.push({ label: i.name, detail: chargesBack(i.charges.max, i.charges.used) });
   });
-  const allies = (c.followers ?? []).filter((f) => f.block && (f.hp.current < f.hp.max || f.hp.temp)).map((f) => (f.hp.current < f.hp.max ? `${f.name} ${f.hp.current}→${f.hp.max} HP` : `${f.name} (temp HP ends)`));
+  const groups = (c.followers ?? []).filter((f) => f.group?.some((x) => (x.current > 0 && x.current < f.hp.max) || x.temp)).map((f) => `${groupName(f)} back to ${f.hp.max} HP each`);
+  const allies = (c.followers ?? []).filter((f) => f.block && !f.group && (f.hp.current < f.hp.max || f.hp.temp)).map((f) => (f.hp.current < f.hp.max ? `${f.name} ${f.hp.current}→${f.hp.max} HP` : `${f.name} (temp HP ends)`));
+  allies.push(...groups);
   if (allies.length) out.push({ label: 'Allies', detail: allies.join(' · ') });
   return out;
 }

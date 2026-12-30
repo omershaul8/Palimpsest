@@ -513,6 +513,8 @@ export interface Follower {
   /** Hirelings may have no stat block. */
   block: StatBlock | null;
   hp: { max: number; current: number; temp: number };
+  /** Several equal creatures kept as one follower: the hit points of each. `hp.max` is then one creature's maximum. */
+  group?: { current: number; temp: number }[];
   conditions: string[];
   notes: string;
   /** Summoned by a spell: shown on the card; a concentration summon is flagged when your concentration ends. */

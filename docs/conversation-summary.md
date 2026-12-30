@@ -621,9 +621,12 @@ artifact build, Pages workflow, version = commit count).
   for concentration (War Caster in books, the Eldritch Mind invocation by its text) is set by itself. "Kept it" and "Lost it" stay for real dice.
 - v1.218: Elven Accuracy (from books, by name) rolls three d20s with advantage and the highest counts (Omer picked C, three dice at once, from mockups in project files `elven-accuracy/`). `threeDice` in featEffects.ts, `diceUsed` in dice.ts;
   the third die is rolled along and only counts with advantage. DEX, INT, WIS and CHA attacks and spell attacks, not STR or followers. Its text reminders are gone from the roll card.
+- v1.219: every summoning spell of the free rules under Add follower › From a spell, and groups (Omer picked A, one line for the group, from mockups in project files `summons/`). `src/lib/summons.ts`: `GROUPS` per edition (Animate Dead, Animate Objects, the 2014 Conjure spells, Create Undead, Giant Insect, Phantom Steed;
+  the 2024 Conjure spells bring effects, not creatures), `summonOptions(c, spell, slot)` says what can appear and how many, `optionCreatures` which creatures fit (books' creatures too), `summonGroup` makes the follower. `Follower.group` = hit points of each creature, `hp.max` = one creature's maximum; `hp.current` isn't used then. **Use `groupName` and
+  `changeGroup` for followers**, not `f.name` and `f.hp`. Conditions, name and picture are shared by the group. The 2014 Conjure Elemental and Conjure Fey turn on you when concentration ends (`turnsHostile`). Summoning doesn't spend the spell slot (as before).
 
 ## Backlog / ideas raised
 
 - Both editions, later steps if Omer asks: subclasses, species and backgrounds of the other edition; then whole classes.
 - Magic items: effects that last a while (Potion of Climbing) and once-a-day powers without charges are only in the item's text.
-- Followers: no summon spells beyond the SRD's.
+- Followers: summoning spells from books aren't under From a spell yet.

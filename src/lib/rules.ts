@@ -385,7 +385,7 @@ export function longRest(c: Character): Character {
     // A long rest stands in for a night: dawn, dusk and midnight items recharge too.
     items: regainCharges(s.items, ['long rest', 'dawn', 'dusk', 'midnight']),
     // Allies rest with you.
-    followers: c.followers?.map((f) => (f.block ? { ...f, hp: { ...f.hp, current: f.hp.max, temp: 0 } } : f)),
+    followers: c.followers?.map((f) => (f.block ? { ...f, hp: { ...f.hp, current: f.hp.max, temp: 0 }, ...(f.group ? { group: f.group.map((x) => ({ current: x.current > 0 ? f.hp.max : 0, temp: 0 })) } : {}) } : f)),
   };
 }
 

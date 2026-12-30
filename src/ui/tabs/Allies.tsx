@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   asSpirit, avatarFor, blockInit, creatures, blockMod, blockSave, blockSkill, damageFollower, emptyBlock, endedSummons, findMonsters,
-  fromMonster, healFollower, KIND_NAMES, monsterTypes, newFollower, newHireling, setFollowerTemp, setSteedLanguage, SPIRITS, spiritTypes, spokenLanguages, steedLanguage, srdMonster, summon,
-  summonSpells, type Monster, type SummonSpell,
+  fromMonster, healFollower, KIND_NAMES, monsterTypes, newFollower, newHireling, setFollowerTemp, setSteedLanguage, SPIRITS, spiritTypes, spokenLanguages, steedLanguage,
+  type Monster, type SummonSpell,
 } from '../../lib/followers';
+import { allSummons, changeGroup, groupName, memberOf, optionCreatures, plural, slotMatters, standing, summonGroup, summonHint, summonOptions, turnsHostile } from '../../lib/summons';
+import { matches } from '../../lib/search';
 import { pressKey, type PadKey } from '../../lib/hpPad';
 import { ABILITIES, CONDITIONS, signed, SKILLS } from '../../lib/rules';
 import { FOLLOWER_KINDS, type BlockAction, type BlockEntry, type Character, type Edition, type Follower, type FollowerKind, type StatBlock } from '../../lib/types';
@@ -30,6 +32,7 @@ function Avatar({ f, className = 'ally-av' }: { f: Follower; className?: string 
     : <span className={className} aria-hidden>{avatarFor(f)}</span>;
 }
 
+const Bar = ({ at }: { at: number }) => <span className={at <= 0.25 ? 'char-hp low' : 'char-hp'}><i style={{ width: `${Math.max(0, Math.min(1, at)) * 100}%` }} /></span>;
 const hpFrac = (f: Follower) => (f.hp.max > 0 ? Math.max(0, Math.min(1, f.hp.current / f.hp.max)) : 0);
 
 function subline(f: Follower): string {
@@ -45,20 +48,23 @@ const ordinal = (n: number) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 
 export function AlliesTab({ c, edit }: TabProps) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const [hpFor, setHpFor] = useState<string | null>(null);
+  const [hpFor, setHpFor] = useState<{ id: string; who?: number | 'all' } | null>(null);
   const list = c.followers ?? [];
   const ended = endedSummons(c);
   const editF = (id: string): FEdit => (fn) => edit((d) => { const f = d.followers?.find((x) => x.id === id); if (f) fn(f); });
-  const hpF = list.find((f) => f.id === hpFor);
+  const hpF = list.find((f) => f.id === hpFor?.id);
+  const hostile = ended.length > 0 && ended.every((f) => turnsHostile(c, f));
 
   return (
     <>
       {ended.length > 0 && (
-        <div className="conc-banner" role="status">
+        <div className="conc-banner ended" role="status">
           <span className="conc-dot" aria-hidden>◉</span>
-          <div className="grow"><span className="muted small">Concentration ended</span><b>{ended.map((f) => f.name).join(', ')} {ended.length === 1 ? 'vanishes' : 'vanish'}</b></div>
-          <button type="button" className="danger" onClick={() => edit((d) => { const gone = new Set(ended.map((f) => f.id)); d.followers = (d.followers ?? []).filter((f) => !gone.has(f.id)); })}>Dismiss</button>
-          <button type="button" className="ghost" onClick={() => edit((d) => { for (const f of d.followers ?? []) if (ended.some((e) => e.id === f.id) && f.spell) f.spell.concentration = false; })}>Keep</button>
+          <div className="grow"><span className="muted small">Concentration ended</span><b>{ended.map(groupName).join(', ')} {ended.length === 1 && !ended[0].group ? (hostile ? 'turns on you for up to an hour' : 'vanishes') : hostile ? 'turn on you for up to an hour' : 'vanish'}</b></div>
+          <div className="row">
+            <button type="button" className="danger" onClick={() => edit((d) => { const gone = new Set(ended.map((f) => f.id)); d.followers = (d.followers ?? []).filter((f) => !gone.has(f.id)); })}>Dismiss</button>
+            <button type="button" className="ghost" onClick={() => edit((d) => { for (const f of d.followers ?? []) if (ended.some((e) => e.id === f.id) && f.spell) f.spell.concentration = false; })}>Keep</button>
+          </div>
         </div>
       )}
       <section className="card">
@@ -69,32 +75,33 @@ export function AlliesTab({ c, edit }: TabProps) {
         {list.length === 0 && <EmptyAllies onAdd={() => setAdding(true)} />}
         <ul className="plain allies">
           {list.map((f) => openId === f.id
-            ? <li key={f.id}><FollowerCard f={f} edition={f.edition ?? c.edition} languages={spokenLanguages(c)} editF={editF(f.id)} onClose={() => setOpenId(null)} onHp={() => setHpFor(f.id)}
+            ? <li key={f.id}><FollowerCard f={f} edition={f.edition ?? c.edition} languages={spokenLanguages(c)} editF={editF(f.id)} onClose={() => setOpenId(null)} onHp={(who) => setHpFor({ id: f.id, who })}
                 onRemove={() => { edit((d) => { d.followers = (d.followers ?? []).filter((x) => x.id !== f.id); }); setOpenId(null); }} /></li>
             : (
               <li key={f.id}>
                 <button type="button" className="ally-row" onClick={() => setOpenId(f.id)}>
                   <Avatar f={f} />
                   <span className="grow ally-info">
-                    <span className="row"><b className="grow ally-name">{f.name}</b><EdTag edition={f.edition} />{f.spell?.concentration && <span className="tag purple">concentration</span>}</span>
+                    <span className="row"><b className="grow ally-name">{groupName(f)}</b><EdTag edition={f.edition} />{f.spell?.concentration && <span className="tag purple">concentration</span>}</span>
                     <small>{subline(f)}</small>
-                    {f.block && <span className={hpFrac(f) <= 0.25 ? 'char-hp low' : 'char-hp'}><i style={{ width: `${hpFrac(f) * 100}%` }} /></span>}
+                    {f.group ? <span className="group-hp" style={{ ['--n' as string]: Math.min(12, f.group.length) }}>{f.group.map((x, i) => <Bar key={i} at={x.current / f.hp.max} />)}</span>
+                      : f.block && <span className={hpFrac(f) <= 0.25 ? 'char-hp low' : 'char-hp'}><i style={{ width: `${hpFrac(f) * 100}%` }} /></span>}
                   </span>
-                  {f.block && <span className="ally-hp"><b>{f.hp.current}</b><small>of {f.hp.max}{f.hp.temp ? ` +${f.hp.temp}` : ''}</small></span>}
+                  {f.group ? <span className="ally-hp"><b>{standing(f)}</b><small>of {f.group.length}</small></span> : f.block && <span className="ally-hp"><b>{f.hp.current}</b><small>of {f.hp.max}{f.hp.temp ? ` +${f.hp.temp}` : ''}</small></span>}
                 </button>
               </li>
             ))}
         </ul>
       </section>
       {adding && <AddFollowerSheet c={c} edit={edit} onClose={() => setAdding(false)} onAdded={(id) => { setOpenId(id); setAdding(false); }} />}
-      {hpF && <FollowerHp f={hpF} editF={editF(hpF.id)} onClose={() => setHpFor(null)} />}
+      {hpF && <FollowerHp f={hpF} who={hpFor?.who} editF={editF(hpF.id)} onClose={() => setHpFor(null)} />}
     </>
   );
 }
 
 // ---------- the full card ----------
 
-function FollowerCard({ f, edition, languages, editF, onClose, onHp, onRemove }: { f: Follower; edition: Edition; languages: string[]; editF: FEdit; onClose: () => void; onHp: () => void; onRemove: () => void }) {
+function FollowerCard({ f, edition, languages, editF, onClose, onHp, onRemove }: { f: Follower; edition: Edition; languages: string[]; editF: FEdit; onClose: () => void; onHp: (who?: number | 'all') => void; onRemove: () => void }) {
   const { roll } = useDice();
   const [confirm, setConfirm] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -116,7 +123,7 @@ function FollowerCard({ f, edition, languages, editF, onClose, onHp, onRemove }:
           <span className="ally-cam" aria-hidden><Icon name="camera" size={12} /></span>
         </span>
         <div className="grow ally-info">
-          <b className="ally-name">{f.name}</b>
+          <b className="ally-name">{groupName(f)}</b>
           <small>{b ? [b.name !== f.name ? b.name : '', `${b.size} ${b.type}`, KIND_NAMES[f.kind].toLowerCase() + (f.spell ? ` (${f.spell.name}${f.spell.level ? `, ${ordinal(f.spell.level)}` : ''})` : '')].filter(Boolean).join(' · ') : subline(f)}</small>
         </div>
         <EdTag edition={f.edition} />
@@ -128,9 +135,27 @@ function FollowerCard({ f, edition, languages, editF, onClose, onHp, onRemove }:
         <>
           <div className="ally-stats">
             <div className="stat"><b>{b.ac}</b><span>AC{b.acNote ? '*' : ''}</span></div>
-            <button type="button" className="stat" onClick={onHp} aria-label="Change hit points"><b>{f.hp.current}/{f.hp.max}{f.hp.temp ? <small className="temp"> +{f.hp.temp}</small> : null}</b><span>HP · tap</span></button>
+            {f.group ? <div className="stat"><b>{standing(f)}/{f.group.length}</b><span>Standing</span></div> : <button type="button" className="stat" onClick={() => onHp()} aria-label="Change hit points"><b>{f.hp.current}/{f.hp.max}{f.hp.temp ? <small className="temp"> +{f.hp.temp}</small> : null}</b><span>HP · tap</span></button>}
             <RollButton className="stat" label={label('Initiative')} onTap={() => roll({ kind: 'initiative', label: label('Initiative'), bonus: blockInit(b), ability: 'dex', who })}><b>{signed(blockInit(b))}</b><span>Init</span></RollButton>
           </div>
+          {f.group && (
+            <>
+              <p className="muted small group-tip">Tap one to change its hit points</p>
+              <div className="group-grid">
+                {f.group.map((x, i) => (
+                  <button key={i} type="button" className={x.current > 0 ? '' : 'gone'} aria-label={`${f.name} ${i + 1}: ${x.current} of ${f.hp.max} hit points. Change`} onClick={() => onHp(i)}>
+                    <small>No. {i + 1}</small><b>{x.current}<small>/{f.hp.max}{x.temp ? ` +${x.temp}` : ''}</small></b><Bar at={x.current / f.hp.max} />
+                  </button>
+                ))}
+              </div>
+              {confirm ? <RemoveAsk word="Dismiss" name={`all ${f.group.length}`} onRemove={onRemove} onCancel={() => setConfirm(false)} /> : (
+                <div className="row group-all">
+                  <button type="button" className="grow" disabled={!standing(f)} onClick={() => onHp('all')}>Damage all</button>
+                  <button type="button" className="grow" onClick={() => setConfirm(true)}>Dismiss all</button>
+                </div>
+              )}
+            </>
+          )}
           {spiritTypes(edition, f).length > 0 && (
             <div className="row wrap chips" role="group" aria-label="Creature type">
               <span className="muted small">Creature type</span>
@@ -197,7 +222,7 @@ function FollowerCard({ f, edition, languages, editF, onClose, onHp, onRemove }:
       )}
 
       <div className="row wrap chips">
-        <span className="muted small">Conditions</span>
+        <span className="muted small">Conditions{f.group ? ' of all of them' : ''}</span>
         {f.conditions.map((k) => <button key={k} type="button" className="chip cond" onClick={() => editF((x) => { x.conditions = x.conditions.filter((y) => y !== k); })} aria-label={`Remove ${k}`}>{k} ×</button>)}
         <select className="chip-select" value="" aria-label="Add condition" onChange={(e) => { const v = e.target.value; if (v) editF((x) => { x.conditions = [...x.conditions, v]; }); }}>
           <option value="">+ Condition</option>
@@ -219,17 +244,19 @@ function FollowerCard({ f, edition, languages, editF, onClose, onHp, onRemove }:
         {b && !f.srdId && !f.spell && <button type="button" className="ghost" onClick={() => setEditing(true)}>Edit stats</button>}
         {f.photo && <button type="button" className="ghost" onClick={() => editF((x) => { delete x.photo; })}>Remove picture</button>}
         <span className="grow" />
-        {confirm ? (
-          <>
-            <span className="muted small">Remove {f.name}?</span>
-            <button type="button" className="danger" onClick={onRemove}>Remove</button>
-            <button type="button" className="ghost" onClick={() => setConfirm(false)}>Cancel</button>
-          </>
-        ) : <button type="button" className="ghost" onClick={() => setConfirm(true)}>Remove</button>}
+        {f.group ? null : confirm ? <RemoveAsk name={f.name} onRemove={onRemove} onCancel={() => setConfirm(false)} /> : <button type="button" className="ghost" onClick={() => setConfirm(true)}>Remove</button>}
       </div>
     </div>
   );
 }
+
+const RemoveAsk = ({ name, word = 'Remove', onRemove, onCancel }: { name: string; word?: string; onRemove: () => void; onCancel: () => void }) => (
+  <div className="row remove-ask">
+    <span className="muted small">{word} {name}?</span>
+    <button type="button" className="danger" onClick={onRemove}>{word}</button>
+    <button type="button" className="ghost" onClick={onCancel}>Cancel</button>
+  </div>
+);
 
 /** A list of stat block entries; attacks roll to hit (and damage), damage and healing roll dice. */
 function Actions({ title, list, f, open }: { title: string; list: (BlockEntry | BlockAction)[]; f: Follower; open?: boolean }) {
@@ -270,11 +297,15 @@ const KEYS: { key: PadKey; label: string }[] = [
   { key: '0', label: '0' }, { key: 'back', label: '⌫' },
 ];
 
-function FollowerHp({ f, editF, onClose }: { f: Follower; editF: FEdit; onClose: () => void }) {
+/** Hit points of a follower; in a group, of one creature (`who` is its place) or of all that still stand. */
+function FollowerHp({ f: whole, who, editF, onClose }: { f: Follower; who?: number | 'all'; editF: FEdit; onClose: () => void }) {
+  const one = whole.group && typeof who === 'number' && who < whole.group.length ? who : null;
+  const f = one !== null ? memberOf(whole, one) : whole;
+  const all = !!whole.group && one === null;
   const [amount, setAmount] = useState('');
   const n = Number(amount);
   const ready = amount !== '' && n > 0;
-  const apply = (fn: (x: Follower) => Follower) => { editF((x) => { Object.assign(x, fn(x)); }); setAmount(''); };
+  const apply = (fn: (x: Follower) => Follower) => { editF((x) => { Object.assign(x, x.group ? changeGroup(x, one ?? 'all', fn) : fn(x)); }); setAmount(''); };
   useBack(onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -291,7 +322,7 @@ function FollowerHp({ f, editF, onClose }: { f: Follower; editF: FEdit; onClose:
     <div className="scrim hp-scrim" onClick={onClose}>
       <div className="pad hp-pad" role="dialog" aria-label={`${f.name} hit points`} onClick={(e) => e.stopPropagation()}>
         <div className="grab" />
-        <p className="pad-now">{f.name}: {f.hp.current} / {f.hp.max} HP · Temp {f.hp.temp}</p>
+        <p className="pad-now">{all ? `${groupName(f)}: the same for each one standing` : `${f.name}: ${f.hp.current} / ${f.hp.max} HP · Temp ${f.hp.temp}`}</p>
         <div className={amount ? 'pad-amt' : 'pad-amt empty'} aria-live="polite">{amount || '0'}</div>
         <div className="keys">
           {KEYS.map(({ key, label }) => <button key={key} type="button" className={key === 'back' ? 'key wide' : 'key'} onClick={() => setAmount((a) => pressKey(a, key))} aria-label={key === 'back' ? 'Delete digit' : label}>{label}</button>)}
@@ -301,10 +332,10 @@ function FollowerHp({ f, editF, onClose }: { f: Follower; editF: FEdit; onClose:
           <button type="button" className="heal" disabled={!ready} onClick={() => apply((x) => healFollower(x, n))}>Heal</button>
           <button type="button" className="temp" disabled={!ready} onClick={() => apply((x) => setFollowerTemp(x, n))} title="Gain this many temporary HP">Temp</button>
         </div>
-        {f.hp.current === 0 && <p className="hint center-text">{f.name} is at 0 HP. Summons and familiars disappear; others are dying or knocked out.</p>}
+        {!all && f.hp.current === 0 && <p className="hint center-text">{f.name} is at 0 HP. Summons and familiars disappear; others are dying or knocked out.</p>}
         <div className="pad-fine">
-          <label>Current <NumInput value={f.hp.current} min={0} max={f.hp.max} label="Current HP" onChange={(v) => editF((x) => { x.hp.current = v; })} /></label>
-          <label>Max <NumInput value={f.hp.max} min={1} label="Max HP" onChange={(v) => editF((x) => { x.hp.max = v; x.hp.current = Math.min(x.hp.current, v); })} /></label>
+          {!whole.group && <><label>Current <NumInput value={f.hp.current} min={0} max={f.hp.max} label="Current HP" onChange={(v) => editF((x) => { x.hp.current = v; })} /></label>
+          <label>Max <NumInput value={f.hp.max} min={1} label="Max HP" onChange={(v) => editF((x) => { x.hp.max = v; x.hp.current = Math.min(x.hp.current, v); })} /></label></>}
           <button type="button" className="ghost" onClick={onClose}>Done</button>
         </div>
       </div>
@@ -320,7 +351,7 @@ const crLabel = (n: number) => (n === 0.125 ? '1/8' : n === 0.25 ? '1/4' : n ===
 
 function AddFollowerSheet({ c, edit, onClose, onAdded }: { c: Character; edit: Edit; onClose: () => void; onAdded: (id: string) => void }) {
   const other: Edition = c.edition === '2024' ? '2014' : '2024';
-  const spells = [...summonSpells(c.edition), ...(c.bothEditions ? summonSpells(other).map((s) => ({ ...s, id: `${other}:${s.id}`, edition: other })) : [])];
+  const spells = [...allSummons(c.edition), ...(c.bothEditions ? allSummons(other).map((s) => ({ ...s, id: `${other}:${s.id}`, edition: other })) : [])];
   const [mode, setMode] = useState<Mode>(spells.length ? 'spell' : 'creature');
   const add = (f: Follower) => {
     edit((d) => {
@@ -359,54 +390,87 @@ function AddFollowerSheet({ c, edit, onClose, onAdded }: { c: Character; edit: E
 }
 
 function FromSpell({ c, spells, onAdd }: { c: Character; spells: SummonSpell[]; onAdd: (f: Follower) => void }) {
-  const known = new Set(c.spells.map((s) => s.name.toLowerCase()));
-  const [id, setId] = useState(spells.find((s) => known.has(s.name.toLowerCase()))?.id ?? spells[0]?.id);
+  const known = (s: SummonSpell) => c.spells.some((x) => x.name.toLowerCase() === s.name.toLowerCase());
+  const name = (s: SummonSpell) => `${s.name}${s.edition ? ` (${s.edition})` : ''}`;
+  const mine = spells.filter(known), others = spells.filter((x) => !known(x));
+  const [id, setId] = useState((mine[0] ?? spells[0])?.id);
   const s = spells.find((x) => x.id === id)!;
   const [level, setLevel] = useState(s?.level ?? 1);
+  const [pick, setPick] = useState(0);
+  const [form, setForm] = useState('');
+  const [n, setN] = useState<number | null>(null);
+  const [q, setQ] = useState('');
   const [spirit, setSpirit] = useState(SPIRITS[1]);
-  useEffect(() => { if (s) setLevel(s.level); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!s) return <p className="hint">No summoning spells in the {c.edition} SRD.</p>;
+  const edition = s.edition ?? c.edition;
+  const options = summonOptions(c, s, level);
+  const o = options[Math.min(pick, options.length - 1)];
+  const all = optionCreatures(edition, o);
+  const found = q.trim() ? all.filter((m) => matches(q, m.name)) : all;
+  // With a single creature to choose from, it is chosen.
+  const chosen = all.find((m) => m.id === form) ?? (all.length === 1 ? all[0] : undefined);
+  const count = Math.min(n ?? o.n, o.n);
+  const what = o.block?.name ?? (s.id.endsWith('phantom-steed') ? 'Phantom Steed' : chosen?.name);
+  const start = (next: SummonSpell) => { setId(next.id); setLevel(next.level); setPick(0); setForm(''); setN(null); setQ(''); };
+  const f = (x: SummonSpell) => <option key={x.id} value={x.id}>{name(x)}</option>;
   return (
-    <div className="add-scroll">
-      <div className="row wrap filter-chips">
-        {spells.map((x) => <button key={x.id} type="button" className={x.id === id ? 'chip on' : 'chip'} onClick={() => setId(x.id)}>{x.name}{x.edition ? ` (${x.edition})` : ''}{known.has(x.name.toLowerCase()) ? ' ★' : ''}</button>)}
-      </div>
-      <p className="hint">{s.name}: level {s.level}{s.concentration ? ', concentration' : ''}. {s.scaling ? 'The stat block grows with the slot level.' : 'Pick a form.'}{known.has(s.name.toLowerCase()) ? '' : ' (Not on your spell list.)'}</p>
-      {s.scaling && (
-        <>
-          <label className="field"><span>Slot level</span>
-            <select value={level} onChange={(e) => setLevel(Number(e.target.value))}>
-              {Array.from({ length: 10 - s.level }, (_, i) => s.level + i).map((l) => <option key={l} value={l}>{ordinal(l)}</option>)}
+    <>
+      <div className="add-scroll summon">
+        <div className="row summon-spell">
+          <label className="field grow"><span>Spell</span>
+            <select value={id} onChange={(e) => start(spells.find((x) => x.id === e.target.value)!)}>
+              {mine.length > 0 ? <><optgroup label="Your spells">{mine.map(f)}</optgroup><optgroup label="Other spells">{others.map(f)}</optgroup></> : others.map(f)}
             </select>
           </label>
-          <p className="muted small">{s.scaling === 'steed' ? 'Choose the steed’s creature type:' : 'Choose the Breath Weapon damage type:'}</p>
-          <div className="row wrap">
-            {s.variants!.map((v) => <button key={v} type="button" className="primary" onClick={() => onAdd(summon(c, s, level, v)!)}>{v}</button>)}
-          </div>
-        </>
-      )}
-      {s.types && (
-        <div className="row wrap chips" role="group" aria-label="Creature type">
-          <span className="muted small">It’s a spirit in animal form:</span>
-          {s.types.map((t) => <button key={t} type="button" className={spirit === t ? 'chip on' : 'chip'} aria-pressed={spirit === t} onClick={() => setSpirit(t)}>{t}</button>)}
+          {slotMatters(s) && (
+            <label className="field"><span>Slot</span>
+              <select value={level} onChange={(e) => { setLevel(Number(e.target.value)); setN(null); }}>
+                {Array.from({ length: 10 - s.level }, (_, i) => s.level + i).map((l) => <option key={l} value={l}>{ordinal(l)}</option>)}
+              </select>
+            </label>
+          )}
         </div>
-      )}
-      {s.forms && (
-        <ul className="catalog">
-          {s.forms.map((fid) => {
-            const m = srdMonster(s.edition ?? c.edition, fid)!;
-            return (
-              <li key={fid}>
-                <button type="button" className="cat-row" onClick={() => onAdd(summon(c, s, s.level, fid, spirit)!)}>
-                  <span className="ally-av sm" aria-hidden>{avatarFor({ srdId: fid, block: m })}</span>
-                  <span className="grow"><span className="cat-name">{m.name}</span><small>{m.size}{s.types ? '' : ` ${m.type}`} · AC {m.ac} · {m.hp} HP · {m.speed}</small></span>
+        {(s.concentration || summonHint(s) || !known(s)) && <p className="hint">{[s.concentration && 'Needs concentration.', summonHint(s), !known(s) && 'Not on your spell list.'].filter(Boolean).join(' ')}</p>}
+        {options.length > 1 && (
+          <div className="row wrap filter-chips summon-what" role="group" aria-label="What appears">
+            <span className="muted small what">{s.scaling === 'dragon' ? 'Damage type of its breath' : 'What appears'}</span>
+            {options.map((x, i) => <button key={x.id} type="button" className={x === o ? 'chip on' : 'chip'} aria-pressed={x === o} onClick={() => { setPick(i); setN(null); }}>{x.label}</button>)}
+          </div>
+        )}
+        {o.n > 1 && (
+          <div className="row">
+            <span className="grow muted small">How many (up to {o.n})</span>
+            <span className="stepper-mini"><button type="button" aria-label="Fewer" onClick={() => setN(Math.max(1, count - 1))}>−</button><b>{count}</b><button type="button" aria-label="More" onClick={() => setN(Math.min(o.n, count + 1))}>+</button></span>
+          </div>
+        )}
+        {s.types && (
+          <div className="row wrap chips" role="group" aria-label="Creature type">
+            <span className="muted small">It’s a spirit in animal form:</span>
+            {s.types.map((t) => <button key={t} type="button" className={spirit === t ? 'chip on' : 'chip'} aria-pressed={spirit === t} onClick={() => setSpirit(t)}>{t}</button>)}
+          </div>
+        )}
+        {all.length > 12 && <input className="search" type="search" placeholder="Search creatures" aria-label="Search creatures" value={q} onChange={(e) => setQ(e.target.value)} />}
+        {o.block && <p className="small summon-block"><b>{o.block.name}</b><span className="muted"> · {o.block.size} {o.block.type} · AC {o.block.ac} · {o.block.hp} HP · {o.block.speed}</span></p>}
+        {all.length > 0 && (
+          <ul className="catalog" role="radiogroup" aria-label="Creature">
+            {found.length === 0 && <li className="hint">Nothing matches.</li>}
+            {found.map((m) => (
+              <li key={m.id}>
+                <button type="button" role="radio" aria-checked={m === chosen} className={m === chosen ? 'cat-row on' : 'cat-row'} onClick={() => setForm(m.id)}>
+                  <span className="ally-av sm" aria-hidden>{avatarFor({ srdId: m.id, block: m })}</span>
+                  <span className="grow"><span className="cat-name">{m.name}</span><small>{m.size}{s.types ? '' : ` ${m.type}`} · AC {m.ac} · {m.hp} HP · {m.speed}<BookWords book={m.book} /></small></span>
+                  {(o.types || o.forms!.length > 1) && <span className="tag gold">CR {m.cr}</span>}
+                  <span className="summon-dot" aria-hidden />
                 </button>
               </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
+            ))}
+          </ul>
+        )}
+      </div>
+      <button type="button" className="primary summon-go" disabled={!what} onClick={() => onAdd(summonGroup(c, s, level, o, chosen?.id ?? '', count, spirit)!)}>
+        {!what ? 'Choose a creature' : count > 1 ? `Summon ${count} ${plural(what).toLowerCase()}` : `Summon ${/^[aeiou]/i.test(what) ? 'an' : 'a'} ${what.toLowerCase()}`}
+      </button>
+    </>
   );
 }
 
