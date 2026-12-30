@@ -19,7 +19,7 @@ The user reviews changes on the artifact first and decides when GitHub is update
    A change that players can see also gets an entry for that version at the top of `src/data/changes.ts` (the What's new
    pop-up after an update): a line or two in plain words, what it does for them.
 3. **Only when the user says to update the repo:** push the work branch and fast-forward `main`.
-   Pushing `main` deploys GitHub Pages (check the "Deploy to GitHub Pages" workflow run).
+   Pushing `main` deploys the site to Firebase Hosting (check the "Deploy to Firebase Hosting" workflow run).
 
 Artifact preview URL: https://claude.ai/artifact/CkJNKsEJnmFbkUQCBoNd6R (slug `5f2035e8-a6b7-4de5-bf5a-5dd4b9a697f2`;
 republish with `publish_files` passing that slug and the latest version).
@@ -27,7 +27,7 @@ republish with `publish_files` passing that slug and the latest version).
 ## Notes
 
 - The site version ("v1.N" next to the title) is the commit count, computed in `vite.config.ts`; every commit
-  advances it. Keep `fetch-depth: 0` in the Pages workflow so the count is right there.
+  advances it. Keep `fetch-depth: 0` in the deploy workflow so the count is right there.
 - The artifact viewer blocks downloads, `prompt()` and `confirm()`; use in-page UI.
 - Hash routes should be plain names so they survive in artifact links.
 - Pure logic goes in `src/lib/` with Vitest tests next to it.

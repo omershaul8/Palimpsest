@@ -1,0 +1,39 @@
+name: Deploy to Firebase Hosting
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+jobs:
+  # The address is "site" in firebase.json. The deploy key is the repository secret FIREBASE_SERVICE_ACCOUNT; the project is read from it.
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history: the site version counts commits
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - id: key
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::The FIREBASE_SERVICE_ACCOUNT secret is missing, so the site can't be deployed."
+            exit 1
+          fi
+          echo "project=$(jq -r .project_id <<< "$KEY")" >> "$GITHUB_OUTPUT"
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ${{ steps.key.outputs.project }}
+          channelId: live

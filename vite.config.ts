@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react';
 
 /**
  * Site version "1.N": N is the number of commits. A build made from uncommitted changes counts the commit they
- * are about to become, so the artifact preview and the later GitHub Pages build of that commit show the same number.
+ * are about to become, so the artifact preview and the later build for the site of that commit show the same number.
  */
 function appVersion(): string {
   try {

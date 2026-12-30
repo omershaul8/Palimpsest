@@ -8,6 +8,5 @@ export const GOOGLE_CLIENT_ID = '411254107481-c90ab07kafquakeappvilh4jl5m0d8ve.a
 export const GOOGLE_ORIGINS = [
   'https://palimpsest-tome.web.app',
   'https://palimpsest-tome.firebaseapp.com',
-  'https://omershaul8.github.io',
   'http://localhost:5173',
 ];

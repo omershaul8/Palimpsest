@@ -17,11 +17,11 @@ Kept so a new session can continue without the full history. Update **Current st
 ## Product
 
 A **D&D character tracking web app** (browser only). The toolchain is the same as in battlegrounds (Vite 5, React 18, TypeScript, Vitest, one-file
-artifact build, Pages workflow, version = commit count).
+artifact build, deploy workflow, version = commit count).
 
 ## Current state
 
-- Live at https://palimpsest-tome.web.app (Firebase Hosting). Repo public; GitHub Pages (https://omershaul8.github.io/Palimpsest/) is the old address and points there. Artifact preview: https://claude.ai/artifact/CkJNKsEJnmFbkUQCBoNd6R
+- Live at https://palimpsest-tome.web.app (Firebase Hosting). Repo public; GitHub Pages, the old address, is shut down (v1.224). Artifact preview: https://claude.ai/artifact/CkJNKsEJnmFbkUQCBoNd6R
 - Layout: Characters list / Character sheet / Settings. Sheet = tabs (Abilities, Combat, Spells, Inventory, Features,
   Notes) under a pinned header. Player-only. Both 5e 2014 and 2024 rules, chosen per character. Data in localStorage
   with backup/restore in Settings.
@@ -641,6 +641,7 @@ artifact build, Pages workflow, version = commit count).
   Rests roll the charges the player left unrolled. `NO_DAMAGE` in metamagic.ts: spells whose dice casting doesn't roll (Wish, Teleport, Web…). Items without charges that have a limit ("until the next dawn") say "limited uses" and aren't counted.
   Time of day (Omer picked A, a third tab on the rest sheet, from mockups in project files `time-of-day/`): dawn, dusk and midnight recharge only the items that go by them (`passTime`, `dayTimeLines` in rest.ts); a long rest still covers all three.
   Text boxes: **use `Writing` (fields.tsx), not `<textarea>`**: it grows with its text and measures the line height for the ruled lines (`--rule`), since a phone's own text size (90% on Omer's) changes the text but not a background's px (Omer picked 1).
+- v1.224: GitHub Pages is shut down (Omer): `.github/workflows/deploy.yml` (was `pages.yml`) only deploys to Firebase Hosting, and the pop-up and redirect of v1.216 (`moved.ts`, `Moved.tsx`) are gone.
 
 ## Backlog / ideas raised
 
