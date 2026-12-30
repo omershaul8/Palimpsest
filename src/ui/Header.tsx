@@ -5,6 +5,7 @@ import { afterCut, damageCuts, spendReaction, type Reaction } from '../lib/react
 import { newTurn } from '../lib/turn';
 import { acSituations, saveNotes } from '../lib/situations';
 import { useEffect, useRef, useState } from 'react';
+import { endConcentration } from '../lib/concentration';
 import {
   acBreakdown, applyDamage, applyHealing, classSummary, concentrationDC, saveBonus, CONDITIONS, exhaustionEffects, initiative, inspirationLabel,
   maxHp, type Part, profBonus, signed, speedBreakdown,
@@ -229,7 +230,7 @@ const KEYS: { key: PadKey; label: string }[] = [
 export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () => void }) {
   const [amount, setAmount] = useState('');
   /** After damage while concentrating: the CON save to make. */
-  const [check, setCheck] = useState<{ dc: number; spell: string; damage: number; ended?: boolean } | null>(null);
+  const [check, setCheck] = useState<{ dc: number; spell: string; damage: number } | null>(null);
   const n = Number(amount);
   const ready = amount !== '' && n > 0;
   /** A reaction that rolled to lower the damage: what it did, while the rest waits for the Damage button. */
@@ -241,7 +242,7 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
     const next = applyDamage(from, damage);
     const spell = from.spellcasting.concentration;
     // A concentration save still needs answering here; otherwise close at once.
-    if (spell && damage > 0) { apply(next); setCheck({ dc: concentrationDC(c.edition, damage), spell, damage, ended: !next.spellcasting.concentration }); }
+    if (next.spellcasting.concentration && damage > 0) { apply(next); setCheck({ dc: concentrationDC(c.edition, damage), spell, damage }); }
     else applyClose(next);
   };
   const react = (r: Reaction) => {
@@ -296,17 +297,12 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
           </div>
         ))}
         {check ? (
-          check.ended ? (
-            <div className="conc-check" role="alert">
-              <p>You dropped to 0 HP, so your concentration on {check.spell} ended.</p>
-              <div className="pad-go"><button type="button" onClick={() => { setCheck(null); onClose(); }}>OK</button></div>
-            </div>
-          ) : <div className="conc-check" role="alert">
+          <div className="conc-check" role="alert">
             <p><b>Concentration check:</b> you took {check.damage} damage. Make a CON save, DC {check.dc}, to keep {check.spell}. Your CON save: {signed(saveBonus(c, 'con'))}{saveNotes(c, 'concentration').map((x) => `, ${x.replace(/^(.*?): (.*)$/, '$2 ($1)')}`)}.</p>
             <div className="pad-go">
               <button type="button" className="temp conc-roll" onClick={() => { onClose(); roll({ kind: 'save', label: 'Concentration save', ability: 'con', bonus: saveBonus(c, 'con'), keep: { spell: check.spell, dc: check.dc } }); }}>Roll the save</button>
               <button type="button" onClick={() => { setCheck(null); onClose(); }}>Kept it</button>
-              <button type="button" className="hurt" onClick={() => { edit((d) => { d.spellcasting.concentration = ''; }); setCheck(null); onClose(); }}>Lost it (stop)</button>
+              <button type="button" className="hurt" onClick={() => { edit((d) => endConcentration(d, 'save')); setCheck(null); onClose(); }}>Lost it (stop)</button>
             </div>
           </div>
         ) : (

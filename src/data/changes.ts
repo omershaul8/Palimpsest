@@ -3,12 +3,18 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
-  { version: '1.221', lines: ['Add follower › From a spell shows your character’s own summoning spells first. “Another spell” has all the rest.'] },
-  { version: '1.220', lines: ['Summoning uses a spell slot. Pick one you have left, or “No slot” for a scroll, a magic item or creatures that are already with you. It’s spent when you tap Summon.', 'Cast on the Spells page opens the summoning page for spells that bring creatures. If you close it, nothing is spent.'] },
-  { version: '1.219', lines: ['Add follower › From a spell has every summoning spell of the free rules, such as Conjure Animals, Animate Dead and Animate Objects. Pick the slot, and the app shows what can appear and how many.', 'Several equal creatures are one line on the Allies page, such as “8 wolves”. Open it to change the hit points of one of them, or of all at once.'] },
+  { version: '1.222', lines: [
+    'When concentration ends, a message tells you why and what happens to the creatures you summoned. Tap “Undo” to bring both back.',
+    'Being incapacitated, stunned, paralyzed, petrified or unconscious ends concentration, and so does a rest that outlasts the spell.',
+    'Cast and Summon ask before they end another concentration spell. When your last summoned creature is gone, the app asks if you want to stop concentrating.',
+    'The abilities on a follower’s card have larger text.',
+  ] },
+  { version: '1.221', lines: ['Add follower › From a spell shows your character’s own summoning spells first. The others are under “Another spell”.'] },
+  { version: '1.220', lines: ['Summoning uses a spell slot, which is only spent when you tap Summon. Pick “No slot” when a scroll or a magic item casts the spell, or when the creatures are already with you.', 'When you cast a summoning spell on the Spells page, you pick the creatures next. If you close that window, nothing is spent.'] },
+  { version: '1.219', lines: ['Add follower › From a spell has every summoning spell of the free rules, such as Conjure Animals, Animate Dead and Animate Objects. Pick the slot, and the app shows what can appear and how many.', 'A group of the same creature is one line on the Allies page, such as “8 wolves”. Open it to change the hit points of one of them, or of all at once.'] },
   { version: '1.218', lines: ['With Elven Accuracy, an attack with advantage rolls three d20s and the highest counts. It works for attacks with DEX, INT, WIS or CHA, spell attacks included.'] },
   { version: '1.217', lines: ['When damage threatens your concentration, tap “Roll the save” in the HP menu. The roll card tells you whether you keep the spell, and stops concentrating if you don’t.'] },
-  { version: '1.216', lines: ['Palimpsest’s address is palimpsest-tome.web.app. If you open the old one, it helps you bring your characters over.'] },
+  { version: '1.216', lines: ['Palimpsest has moved to palimpsest-tome.web.app. If you open the old address, it helps you bring your characters over.'] },
   { version: '1.215', lines: ['Feats have their own group at the top of Features and traits, with the plus next to its heading. Each one shows where it came from and what it does.'] },
   { version: '1.214', lines: ['Edit the Abilities page by hand: tap the quill next to Ability scores, then change any score, saving throw, skill or other proficiency. Everything you change can be put back.', 'When a feat raises a score that’s already as high as it can go, the score is crossed out and the reason is under it.'] },
   { version: '1.213', lines: ['New turn on the Combat page is drawn like Action, Bonus, Reaction and Movement. Its hourglass runs out once you’ve used your action or bonus action, and turns over when you tap it.'] },

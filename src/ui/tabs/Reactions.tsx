@@ -43,7 +43,7 @@ export function Reactions({ c, replace }: { c: Character; replace: TabProps['rep
               </div>
               {open && <p className="react-text">{r.text}</p>}
               {casting === r.id && r.spell && !off && (
-                <Floating reveal className="cast-float" onClose={() => setCasting(null)} keep=".react-go">
+                <Floating reveal className="cast-float" onClose={() => setCasting(null)} keep=".react-go, .conc-scrim">
                   <CastBlock compact c={c} spell={r.spell} replace={replace} onCast={() => setCasting(null)} />
                 </Floating>
               )}

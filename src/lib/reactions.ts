@@ -38,7 +38,7 @@ export interface Reaction {
 interface Unarmed { bonus: number; damage: string; ability: Ability }
 
 /** Conditions that stop you from taking reactions. */
-const STOPS = ['Incapacitated', 'Paralyzed', 'Petrified', 'Stunned', 'Unconscious'];
+export const STOPS = ['Incapacitated', 'Paralyzed', 'Petrified', 'Stunned', 'Unconscious'];
 
 /** Why the character can't react at all right now, or null. */
 export function noReactions(c: Character): string | null {

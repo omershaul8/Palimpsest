@@ -6,6 +6,7 @@ import {
 import { newId } from '../../lib/character';
 import { compose, dieFaces, dot, rollPath, tilt, rotate, rotationCss, type Vec } from '../../lib/polyhedra';
 import { canAim, fateReady, greatWeapon, greatWeaponDice, greatWeaponLine, savageFor, setFate, threeDice } from '../../lib/featEffects';
+import { endConcentration } from '../../lib/concentration';
 import { checkParts, concentrationSave, critFrom, damageParts, initiativeParts, type Part, saveParts, signed, skillParts, toHitParts } from '../../lib/rules';
 import { paySeeking, seekCost } from '../../lib/metamagic';
 import { canPay, rollSituations, settle, type RollOption } from '../../lib/situations';
@@ -139,8 +140,8 @@ export interface RollRequest {
 /** The roll for the extra attack with the off-hand weapon. */
 export const offHandRoll = (x: ExtraAttack): RollRequest => ({ kind: 'attack', label: `${x.attack.name} (off hand)`, bonus: x.toHit, ability: x.attack.ability, damage: x.damage, damageType: x.attack.damageType, attackId: x.attack.id, offHand: true, cost: extraCost(x) });
 
-interface DiceApi { roll: (r: RollRequest) => void; openDrawer: () => void }
-const DiceContext = createContext<DiceApi>({ roll: () => {}, openDrawer: () => {} });
+interface DiceApi { roll: (r: RollRequest) => void; openDrawer: () => void; /** A roll card is open. */ busy: boolean }
+const DiceContext = createContext<DiceApi>({ roll: () => {}, openDrawer: () => {}, busy: false });
 export const useDice = () => useContext(DiceContext);
 
 export function DiceProvider({ c, edit, children }: { c: Character; edit: Edit; children: React.ReactNode }) {
@@ -148,13 +149,15 @@ export function DiceProvider({ c, edit, children }: { c: Character; edit: Edit; 
   const [drawer, setDrawer] = useState(false);
   const latest = useRef(edit);
   latest.current = edit;
+  const busy = !!req;
   const api = useMemo<DiceApi>(() => ({
     roll: (r) => {
       spend(latest.current, r);
       setDrawer(false); setReq({ r, key: newId() });
     },
     openDrawer: () => { setReq(null); setDrawer(true); },
-  }), []);
+    busy,
+  }), [busy]);
   return (
     <DiceContext.Provider value={api}>
       {children}
@@ -392,7 +395,8 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   useEffect(() => {
     edit((d) => {
       if (death) { d.deathSaves = death.saves; d.hp.current = death.hp; }
-      if (conc) d.spellcasting.concentration = conc.good ? req.keep!.spell : '';
+      if (conc?.good) d.spellcasting.concentration = req.keep!.spell;
+      else if (conc) endConcentration(d, 'save', req.keep!.spell);
       if (test) d.rollLog = addToLog(d.rollLog, { id: ids.test, label: req.label, total: test.total, detail: d20Detail(test), crit: test.kept === 20, fumble: test.kept === 1 });
       if (round.dmg) d.rollLog = addToLog(d.rollLog, { id: ids.dmg, label: req.kind === 'damage' ? req.label : `${req.label} damage`, total: dmgTotal, detail: [diceDetail({ ...round.dmg, flat: dmgFlat }), ...extras.map((e) => `+ ${e.roll.total} ${e.o.type}`), ...psiDamage.map((x) => `+ ${x.total} force`), ...(sneaked ? picks.map((s) => `· ${s.name}`) : []), crit ? '· crit' : ''].filter(Boolean).join(' '), crit });
     });

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  asSpirit, avatarFor, blockInit, creatures, blockMod, blockSave, blockSkill, damageFollower, emptyBlock, endedSummons, findMonsters,
+  asSpirit, avatarFor, blockInit, creatures, blockMod, blockSave, blockSkill, damageFollower, emptyBlock, findMonsters,
   fromMonster, healFollower, KIND_NAMES, monsterTypes, newFollower, newHireling, setFollowerTemp, setSteedLanguage, SPIRITS, spiritTypes, spokenLanguages, steedLanguage,
   type Monster, type SummonSpell,
 } from '../../lib/followers';
-import { canKeep, changeGroup, groupName, memberOf, optionCreatures, plural, slotMatters, standing, summonGroup, summonHint, summonFor, summonList, sheetSpell, summonOptions, turnsHostile } from '../../lib/summons';
+import { castEnds, joinsCasting, letGo } from '../../lib/concentration';
+import { SwitchAsk } from '../ConcEnd';
+import { canKeep, changeGroup, groupName, memberOf, optionCreatures, plural, slotMatters, standing, summonGroup, summonHint, summonFor, summonList, sheetSpell, summonOptions } from '../../lib/summons';
 import { castSlots, castSpell } from '../../lib/metamagic';
 import { recallDie, recallLine } from '../../lib/featEffects';
 import { actionSurge, newTurn, spellBlocked, spellCost, surgeReady } from '../../lib/turn';
@@ -55,23 +57,11 @@ export function AlliesTab({ c, edit, replace }: TabProps) {
   const [adding, setAdding] = useState(false);
   const [hpFor, setHpFor] = useState<{ id: string; who?: number | 'all' } | null>(null);
   const list = c.followers ?? [];
-  const ended = endedSummons(c);
   const editF = (id: string): FEdit => (fn) => edit((d) => { const f = d.followers?.find((x) => x.id === id); if (f) fn(f); });
   const hpF = list.find((f) => f.id === hpFor?.id);
-  const hostile = ended.length > 0 && ended.every((f) => turnsHostile(c, f));
 
   return (
     <>
-      {ended.length > 0 && (
-        <div className="conc-banner ended" role="status">
-          <span className="conc-dot" aria-hidden>◉</span>
-          <div className="grow"><span className="muted small">Concentration ended</span><b>{ended.map(groupName).join(', ')} {ended.length === 1 && !ended[0].group ? (hostile ? 'turns on you for up to an hour' : 'vanishes') : hostile ? 'turn on you for up to an hour' : 'vanish'}</b></div>
-          <div className="row">
-            <button type="button" className="danger" onClick={() => edit((d) => { const gone = new Set(ended.map((f) => f.id)); d.followers = (d.followers ?? []).filter((f) => !gone.has(f.id)); })}>Dismiss</button>
-            <button type="button" className="ghost" onClick={() => edit((d) => { for (const f of d.followers ?? []) if (ended.some((e) => e.id === f.id) && f.spell) f.spell.concentration = false; })}>Keep</button>
-          </div>
-        </div>
-      )}
       <section className="card">
         <div className="card-head">
           <h3>Allies</h3>
@@ -87,7 +77,7 @@ export function AlliesTab({ c, edit, replace }: TabProps) {
                 <button type="button" className="ally-row" onClick={() => setOpenId(f.id)}>
                   <Avatar f={f} />
                   <span className="grow ally-info">
-                    <span className="row"><b className="grow ally-name">{groupName(f)}</b><EdTag edition={f.edition} />{f.spell?.concentration && <span className="tag purple">concentration</span>}</span>
+                    <span className="row"><b className="grow ally-name">{groupName(f)}</b><EdTag edition={f.edition} />{f.spell?.concentration && <span className="tag purple">concentration</span>}{f.spell?.turned && <span className="tag turned">turned on you</span>}</span>
                     <small>{subline(f)}</small>
                     {f.group ? <span className="group-hp" style={{ ['--n' as string]: Math.min(12, f.group.length) }}>{f.group.map((x, i) => <Bar key={i} at={x.current / f.hp.max} />)}</span>
                       : f.block && <span className={hpFrac(f) <= 0.25 ? 'char-hp low' : 'char-hp'}><i style={{ width: `${hpFrac(f) * 100}%` }} /></span>}
@@ -131,6 +121,7 @@ function FollowerCard({ f, edition, languages, editF, onClose, onHp, onRemove }:
           <b className="ally-name">{groupName(f)}</b>
           <small>{b ? [b.name !== f.name ? b.name : '', `${b.size} ${b.type}`, KIND_NAMES[f.kind].toLowerCase() + (f.spell ? ` (${f.spell.name}${f.spell.level ? `, ${ordinal(f.spell.level)}` : ''})` : '')].filter(Boolean).join(' · ') : subline(f)}</small>
         </div>
+        {f.spell?.turned && <span className="tag turned">turned on you</span>}
         <EdTag edition={f.edition} />
         <ActButton act="close" label="Close" onClick={onClose} />
       </div>
@@ -249,14 +240,17 @@ function FollowerCard({ f, edition, languages, editF, onClose, onHp, onRemove }:
         {b && !f.srdId && !f.spell && <button type="button" className="ghost" onClick={() => setEditing(true)}>Edit stats</button>}
         {f.photo && <button type="button" className="ghost" onClick={() => editF((x) => { delete x.photo; })}>Remove picture</button>}
         <span className="grow" />
-        {f.group ? null : confirm ? <RemoveAsk name={f.name} onRemove={onRemove} onCancel={() => setConfirm(false)} /> : <button type="button" className="ghost" onClick={() => setConfirm(true)}>Remove</button>}
+        {f.group ? null : confirm ? <RemoveAsk name={f.name} onRemove={onRemove} onCancel={() => setConfirm(false)} /> : <ActButton act="remove" label={`Remove ${f.name}`} onClick={() => setConfirm(true)} />}
       </div>
     </div>
   );
 }
 
+/** The question can open behind the floating d20, so bring it above. */
+const intoView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: 'nearest' });
+
 const RemoveAsk = ({ name, word = 'Remove', onRemove, onCancel }: { name: string; word?: string; onRemove: () => void; onCancel: () => void }) => (
-  <div className="row remove-ask">
+  <div className="row remove-ask" ref={intoView}>
     <span className="muted small">{word} {name}?</span>
     <button type="button" className="danger" onClick={onRemove}>{word}</button>
     <button type="button" className="ghost" onClick={onCancel}>Cancel</button>
@@ -431,6 +425,7 @@ function FromSpell({ c, spells, cast, replace, onAdd, onKept }: { c: Character; 
   const [n, setN] = useState<number | null>(null);
   const [q, setQ] = useState('');
   const [spirit, setSpirit] = useState(SPIRITS[1]);
+  const [asking, setAsking] = useState(false);
   if (!s) return <p className="hint">No summoning spells in the {c.edition} SRD.</p>;
   const edition = s.edition ?? c.edition;
   const mineSpell = cast?.spell ?? sheetSpell(c, s);
@@ -446,11 +441,12 @@ function FromSpell({ c, spells, cast, replace, onAdd, onKept }: { c: Character; 
     noSlot ? '' : /^\d$/.test(slot.key) ? `the ${slot.label}-level slot` : slot.key === 'pact' ? 'the pact slot' : 'the free casting',
     takes ? `your ${takes === 'bonus' ? 'bonus action' : takes}` : '',
   ].filter(Boolean).join(' and ');
-  const uses = !mineSpell ? 'Uses no slot.' : !slot ? 'No slot is for a scroll, a magic item or creatures that are already with you.' : costs ? `Summoning uses ${costs}.` : 'Uses no slot.';
+  const uses = !mineSpell ? 'Uses no slot.' : !slot ? 'Use “No slot” when a scroll or a magic item casts the spell, or when the creatures are already with you.' : costs ? `Summoning uses ${costs}.` : 'Uses no slot.';
   const pay = (): Character | null => {
-    if (!slot) return c;
+    const from = ends ? letGo(c, ends.spell, true) : c;
+    if (!slot) return from;
     const die = recallDie(c, slot.key, level), lines = cast?.lines ?? [];
-    return castSpell(c, mineSpell!, slot.key, metas, die === null ? lines : [...lines, recallLine(die, level)], die);
+    return castSpell(from, mineSpell!, slot.key, metas, die === null ? lines : [...lines, recallLine(die, level)], die);
   };
   const keep = slot ? canKeep(c, s) : [];
   const options = summonOptions(c, s, level);
@@ -460,14 +456,17 @@ function FromSpell({ c, spells, cast, replace, onAdd, onKept }: { c: Character; 
   // With a single creature to choose from, it is chosen.
   const chosen = all.find((m) => m.id === form) ?? (all.length === 1 ? all[0] : undefined);
   const count = Math.min(n ?? o.n, o.n);
+  /** Another concentration would end. Without a slot, more creatures of the same casting just join while it has room. */
+  const ends = !slot && joinsCasting(c, s.name, count, o.n) ? null : castEnds(c, s);
   const what = o.block?.name ?? (s.id.endsWith('phantom-steed') ? 'Phantom Steed' : chosen?.name);
-  const start = (next: SummonSpell) => { setId(next.id); setSlotKey(null); setBare(next.level); setPick(0); setForm(''); setN(null); setQ(''); };
+  const summon = () => { const paid = pay(); if (paid) onAdd(summonGroup(c, s, level, o, chosen?.id ?? '', count, spirit)!, paid); };
+  const start = (next: SummonSpell) => { setAsking(false); setId(next.id); setSlotKey(null); setBare(next.level); setPick(0); setForm(''); setN(null); setQ(''); };
   const another = () => { setAny(true); start(spells.find((x) => !known(x)) ?? spells[0]); };
   if (mine.length === 0 && !any) {
     return (
       <div className="add-scroll summon">
-        <p className="hint">Your character has no summoning spells. Add one on the Spells page, or pick any spell for a scroll or a magic item.</p>
-        <button type="button" onClick={another}>Show every summoning spell</button>
+        <p className="hint">Your character has no summoning spells yet. You can add one on the Spells page, or show them all if you’re using a scroll or a magic item.</p>
+        <button type="button" onClick={another}>Show all summoning spells</button>
       </div>
     );
   }
@@ -508,7 +507,7 @@ function FromSpell({ c, spells, cast, replace, onAdd, onKept }: { c: Character; 
         {keep.length > 0 && !blocked && <button type="button" className="ghost summon-keep" onClick={() => { const paid = pay(); if (paid) { replace(paid); onKept(); } }}>Cast again to keep: {keep.map(groupName).join(', ')}</button>}
         {options.length > 1 && (
           <div className="row wrap filter-chips summon-what" role="group" aria-label="What appears">
-            <span className="muted small what">{s.scaling === 'dragon' ? 'Damage type of its breath' : 'What appears'}</span>
+            <span className="muted small what">{s.scaling === 'dragon' ? 'Breath damage' : 'What appears'}</span>
             {options.map((x, i) => <button key={x.id} type="button" className={x === o ? 'chip on' : 'chip'} aria-pressed={x === o} onClick={() => { setPick(i); setN(null); }}>{x.label}</button>)}
           </div>
         )}
@@ -549,7 +548,8 @@ function FromSpell({ c, spells, cast, replace, onAdd, onKept }: { c: Character; 
           <button type="button" className="ghost" onClick={() => replace({ ...c, turn: newTurn() })}>New turn</button>
         </div>
       )}
-      <button type="button" className="primary summon-go" disabled={!what || !!blocked} onClick={() => { const paid = pay(); if (paid) onAdd(summonGroup(c, s, level, o, chosen?.id ?? '', count, spirit)!, paid); }}>
+      {asking && ends && !blocked && what && <SwitchAsk from={ends.spell} to={s.name} text={ends.text} yes="Summon" no="Don’t summon" onYes={summon} onNo={() => setAsking(false)} />}
+      <button type="button" className="primary summon-go" disabled={!what || !!blocked} onClick={() => { if (ends) setAsking(true); else summon(); }}>
         {!what ? 'Choose a creature' : count > 1 ? `Summon ${count} ${plural(what).toLowerCase()}` : `Summon ${/^[aeiou]/i.test(what) ? 'an' : 'a'} ${what.toLowerCase()}`}{what && slot ? ` · ${slot.label}${/^\d$/.test(slot.key) ? ' slot' : ''}` : ''}
       </button>
     </>

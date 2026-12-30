@@ -634,7 +634,7 @@ button.stat { font: inherit; color: inherit; }
 .ally-block summary { cursor: pointer; font: 600 15px var(--round); color: var(--accent-line); padding: 2px 0 6px; }
 .ally-action { border-bottom: 1px solid var(--line); padding-bottom: 6px; }
 .ally-action:last-child { border-bottom: 0; }
-.ally-action p { margin: 2px 0 0; }
+.ally-action p { margin: 2px 0 0; font-size: 15px; line-height: 1.45; color: var(--ink); }
 .ally-action .atk-hit { font: 700 16px var(--round); color: var(--gold); background: rgb(var(--gold-rgb) / .08); border: 1px solid rgb(var(--gold-rgb) / .4); border-radius: 10px; padding: 2px 10px; }
 .ally-action .atk-dmg { white-space: nowrap; font-size: 13px; background: var(--chip); border: 1px solid var(--line-strong); border-radius: 10px; padding: 3px 10px; color: var(--ink); }
 .chip-select { border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 600; background: transparent; border: 1px dashed rgb(var(--accent-rgb) / .45); color: var(--accent); }
@@ -1009,8 +1009,8 @@ label.lib-file { background: var(--accent); color: var(--accent-ink); border-rad
 .note-pin { display: inline-block; margin-right: 5px; vertical-align: -2px; color: var(--gold); }
 :root:not([data-look='pages']) .hero { --muted: #a3b0d0; }
 /* Small controls answer to a tap in a wider area than they are drawn: an invisible edge around each one (--tap). */
-:where(.pip, .status .chip, button.chip, .check, .chip.exh button, button.back, button.chapter, .cast-word, button.tohit, button.dmg, .cam-dot, .tome-more, button.small-btn, button.mini, .small-seg button, .quest-tick, .conc-tag) { position: relative; }
-:is(.pip, button.chip, .check, .chip.exh button, button.back, button.chapter, .cast-word, button.tohit, button.dmg, .cam-dot, .tome-more, button.small-btn, button.mini, .small-seg button, .quest-tick, .conc-tag)::before { content: ''; position: absolute; inset: var(--tap, -8px -4px); }
+:where(.pip, .status .chip, button.chip, .check, .chip.exh button, button.back, button.chapter, .cast-word, button.tohit, button.dmg, .cam-dot, .tome-more, button.small-btn, button.mini, .small-seg button, .quest-tick, .conc-tag, .stepper-mini button, .seg button) { position: relative; }
+:is(.pip, button.chip, .check, .chip.exh button, button.back, button.chapter, .cast-word, button.tohit, button.dmg, .cam-dot, .tome-more, button.small-btn, button.mini, .small-seg button, .quest-tick, .conc-tag, .stepper-mini button, .seg button)::before { content: ''; position: absolute; inset: var(--tap, -8px -4px); }
 .pip { --tap: -10px -6px; }
 .pips, .pips.sorcery { gap: 14px 12px; }
 .slots li { min-height: 40px; }
@@ -1022,6 +1022,8 @@ button.chip { --tap: -5px -2px; }
 button.back, button.chapter { --tap: -13px -8px; }
 .cast-word { --tap: -10px -6px; }
 .cam-dot { --tap: -7px; }
+.stepper-mini button { --tap: -8px -6px; }
+.seg button { --tap: -7px 0; }
 .tome-more { --tap: -8px; }
 button.mini, .quest-tick { --tap: -10px; }
 .stepper button { padding: 9px 8px; }
@@ -1546,8 +1548,8 @@ button.box-fold:active { transform: none !important; filter: none !important; }
 .side .orb .drawn { width: 24px; height: 24px; stroke-width: 2.8; }
 @media (prefers-reduced-motion: reduce) { .new-turn .drawn.flip { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .turn-mark .strike { transition: none !important; } }
-/* Midnight's floating d20 stays clear of this section, and of an added feat's buttons, at the end of the page */
-:root:not([data-look='pages']) .sheet:has(.turn-marks, .feat-added) { padding-bottom: 164px; }
+/* Midnight's floating d20 stays clear of this section, of an added feat's buttons, and of a follower's trash can, at the end of the page */
+:root:not([data-look='pages']) .sheet:has(.turn-marks, .feat-added, .ally-card) { padding-bottom: 164px; }
 
 /* v1.201: What's new after an update: the list scrolls, the title and Continue stay */
 .info-pop:has(.news) { display: flex; flex-direction: column; max-height: calc(var(--app-h, 100vh) - 40px); overflow: hidden; }
@@ -1670,9 +1672,10 @@ button.act-remove { color: var(--muted); }
 .group-grid button > small { display: block; color: var(--muted); }
 .group-grid b { display: block; font: 700 18px/1.25 var(--round); margin-bottom: 4px; white-space: nowrap; }
 .group-grid b small { color: var(--muted); font: 400 12px var(--round); }
-.group-grid button.gone { opacity: .5; }
+.group-grid button.gone { background: var(--bg); }
+:root:not([data-look='pages']) .group-grid button.gone :is(b, small) { color: #8d9abc; }
 .group-all { gap: 8px; }
-.remove-ask { flex-wrap: wrap; justify-content: flex-end; }
+.remove-ask { scroll-margin-bottom: calc(160px + var(--safe-b, 0px)); flex-wrap: wrap; justify-content: flex-end; }
 .conc-banner.ended { flex-wrap: wrap; }
 .conc-banner.ended > .grow { flex: 1 1 130px; min-width: 0; }
 .summon-spell { align-items: flex-end; gap: 10px; }
@@ -1689,4 +1692,15 @@ button.act-remove { color: var(--muted); }
 .cat-row.on .summon-dot { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 45%, transparent 50%); }
 .cat-row.on .cat-name { color: var(--accent); }
 .summon-go { flex: none; }
+/* Nothing to summon yet: an empty place with readable words, in place of a faded button. */
+.primary.summon-go:disabled { opacity: 1; background: none; border: 1.5px dashed rgb(var(--line-rgb) / .45); color: #b6c2e0; box-shadow: none; }
 .summon-keep { align-self: flex-start; }
+
+/* v1.222: concentration ended (project files concentration-end/) */
+.conc-scrim { touch-action: none; }
+.conc-end { padding: 20px 18px 18px; text-align: center; animation: none; }
+.conc-end h3 { margin: 2px 0 6px; font: 600 25px/1.15 var(--round); color: var(--cha); overflow-wrap: anywhere; }
+.conc-end p { margin: 0; font-size: 17px; line-height: 1.35; }
+.conc-end .row { display: flex; flex-wrap: nowrap; gap: 10px; margin-top: 16px; }
+.conc-end .row button { flex: 1 1 0; min-width: 0; min-height: 46px; padding-inline: 8px; white-space: normal; line-height: 1.15; }
+.tag.turned { color: #fff; background: #c81e45; border-color: #c81e45; white-space: nowrap; }

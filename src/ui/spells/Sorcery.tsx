@@ -6,6 +6,8 @@ import {
 } from '../../lib/metamagic';
 import { recallDie, recallLine } from '../../lib/featEffects';
 import { signed, spellAttack } from '../../lib/rules';
+import { castEnds, letGo } from '../../lib/concentration';
+import { SwitchAsk } from '../ConcEnd';
 import { summonFor } from '../../lib/summons';
 import { useSummoning } from '../summoning';
 import type { Character, Spell } from '../../lib/types';
@@ -177,12 +179,16 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
     if (!metaComboOk(next, limit)) { const normal = picked.filter((n) => !STACKS.includes(n)); setPicked([...next.filter((n) => n !== normal[0])]); return; }
     setPicked(next);
   };
-  const cast = () => {
+  /** Another concentration spell would end: asked before anything is spent (a summoning asks on its own page). */
+  const [asking, setAsking] = useState(false);
+  const ends = brings ? null : castEnds(c, s);
+  const cast = (sure = false) => {
     if (brings) { onCast(); summoning({ spell: s, key: slot.key, level, label: slot.label, metas: picked, lines }); return; }
+    if (ends && !sure) { setAsking(true); return; }
     const key = s.level > 0 ? slot.key : null;
     const die = recallDie(c, key, level);
     const said = die === null ? lines : [...lines, recallLine(die, level)];
-    const next = castSpell(c, s, key, picked, said, die);
+    const next = castSpell(ends ? letGo(c, ends.spell, true) : c, s, key, picked, said, die);
     if (!next) return;
     replace(next);
     const tag = picked.length ? ` (${picked.map((n) => n.replace(/ Spell$/, '')).join(', ')})` : '';
@@ -201,9 +207,12 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
   ].filter(Boolean).join(' · ');
   const unfit = known.map((o) => ({ o, why: metaFits(o, s, c.edition) }));
   const button = (
-    <button type="button" className="primary" disabled={!canPay || needSlot || needType || !!spent} onClick={cast}>
-      Cast{s.level > 0 && slot ? ` · ${slot.label}` : ''}{cost ? ` + ${cost} pt${cost > 1 ? 's' : ''}` : ''}
-    </button>
+    <>
+      {asking && ends && <SwitchAsk from={ends.spell} to={s.name} text={ends.text} yes="Cast" no="Don’t cast" onYes={() => cast(true)} onNo={() => setAsking(false)} />}
+      <button type="button" className="primary" disabled={!canPay || needSlot || needType || !!spent} onClick={() => cast()}>
+        Cast{s.level > 0 && slot ? ` · ${slot.label}` : ''}{cost ? ` + ${cost} pt${cost > 1 ? 's' : ''}` : ''}
+      </button>
+    </>
   );
   // Who a picked option acts on (typing a name is optional), and the new type for Transmuted Spell.
   const extras = (

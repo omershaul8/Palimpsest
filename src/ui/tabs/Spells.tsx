@@ -13,6 +13,8 @@ import { CastBlock, SorcerySection } from '../spells/Sorcery';
 import { Floating } from '../outside';
 import { INNATE_ADVANTAGE, innateOn, madeSlots, seekCost } from '../../lib/metamagic';
 import { RollButton, useDice } from '../dice/Dice';
+import { creaturesEnd, endConcentration, letGo } from '../../lib/concentration';
+import { SwitchAsk } from '../ConcEnd';
 import { ABILITIES, signed, spellAttack, spellSaveDC } from '../../lib/rules';
 import type { Ability, Spell } from '../../lib/types';
 import { Check, NumInput, Pips, Section } from '../fields';
@@ -61,22 +63,16 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
   const bySource = new Set(c.spells.map(groupKey)).size > 1;
   return (
     <>
-      {(conc || switchTo) && (
+      {conc && (
         <div className="conc-banner conc-now" role="status">
           <span className="conc-dot" aria-hidden>◉</span>
-          {switchTo ? (
-            <>
-              <div className="grow"><span className="muted small">Switch concentration?</span><b>{conc} → {switchTo}</b></div>
-              <button type="button" className="primary" onClick={() => { edit((d) => { d.spellcasting.concentration = switchTo; }); setSwitchTo(null); }}>Switch</button>
-              <button type="button" className="ghost" onClick={() => setSwitchTo(null)}>Keep</button>
-            </>
-          ) : (
-            <>
-              <div className="grow"><span className="muted small">Concentrating on</span><b>{conc}</b></div>
-              <button type="button" className="danger" onClick={() => edit((d) => { d.spellcasting.concentration = ''; })}>Stop</button>
-            </>
-          )}
+          <div className="grow"><span className="muted small">Concentrating on</span><b>{conc}</b></div>
+          <button type="button" className="danger" onClick={() => edit((d) => endConcentration(d, 'stop'))}>Stop</button>
         </div>
+      )}
+      {switchTo && conc && (
+        <SwitchAsk from={conc} to={switchTo} text={creaturesEnd(c, conc, true, 'Your')} onNo={() => setSwitchTo(null)}
+          onYes={() => { const next = letGo(c, conc, true); replace({ ...next, spellcasting: { ...next.spellcasting, concentration: switchTo } }); setSwitchTo(null); }} />
       )}
       {sc.metaNote && (
         <div className="conc-banner meta-note" role="status">
@@ -197,7 +193,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
                 <button type="button" className={spellBlocked(c, s) && !s.ritual ? 'cast-word spent' : 'cast-word'} aria-expanded={castId === s.id} onClick={() => setCastId(castId === s.id ? null : s.id)}>✦ cast</button>
               </div>
               {castId === s.id && (
-                <Floating reveal className="cast-float" onClose={() => setCastId(null)} keep=".cast-word">
+                <Floating reveal className="cast-float" onClose={() => setCastId(null)} keep=".cast-word, .conc-scrim">
                   <CastBlock compact c={c} spell={s} replace={replace} onCast={() => setCastId(null)} />
                 </Floating>
               )}
@@ -216,7 +212,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
           spell={open}
           replace={replace}
           onChange={(fn) => edit((d) => { const x = d.spells.find((y) => y.id === open.id); if (x) fn(x); })}
-          onConcentrate={() => { if (conc === open.name) edit((d) => { d.spellcasting.concentration = ''; }); else { concentrate(open.name); if (conc) setOpenId(null); } }}
+          onConcentrate={() => { if (conc === open.name) edit((d) => endConcentration(d, 'stop')); else { concentrate(open.name); if (conc) setOpenId(null); } }}
           onEdit={() => setForm({ spell: open, isNew: false })}
           onDelete={() => { edit((d) => { d.spells = d.spells.filter((y) => y.id !== open.id); }); setOpenId(null); }}
           onClose={() => setOpenId(null)}

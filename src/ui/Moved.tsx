@@ -51,10 +51,10 @@ export function Moved({ cloud, characters, draft, onClose }: { cloud: Cloud; cha
   return (
     <InfoPop title="Palimpsest has moved" onClose={onClose}>
       <div className="moved">
-        <p>Its new address is <b>{HOME_NAME}</b>, and new versions come out there.</p>
+        <p>The app is now at <b>{HOME_NAME}</b>, and new versions come out there.</p>
         {things && (
           <>
-            <p>You have {things} in this browser. {one ? 'It doesn’t move by itself' : 'They don’t move by themselves'}:</p>
+            <p>You have {things} in this browser. {one ? 'To take it with you' : 'To take them with you'}:</p>
             <ol>
               <li>Save {one ? 'it' : 'them'} to your Google Drive, or as a backup file.</li>
               <li>Open the new address and sign in, or load the file in Settings.</li>

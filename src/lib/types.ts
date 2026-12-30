@@ -422,6 +422,8 @@ export interface Character {
     /** What the last spell's Metamagic does and to whom, until you clear it. */
     metaNote?: { spell: string; lines: string[] } | null;
   };
+  /** Concentration ended (or its last creature is gone) and the pop-up about it isn't answered yet. */
+  concEnded?: ConcEnded;
   spells: Spell[];
   items: Item[];
   coins: { cp: number; sp: number; ep: number; gp: number; pp: number };
@@ -518,10 +520,13 @@ export interface Follower {
   conditions: string[];
   notes: string;
   /** Summoned by a spell: shown on the card; a concentration summon is flagged when your concentration ends. */
-  spell?: { name: string; level: number; concentration: boolean } | null;
+  spell?: { name: string; level: number; concentration: boolean; /** Your concentration broke and it turned on you. */ turned?: boolean } | null;
   /** Hirelings: job and pay, e.g. "Guard", "2 sp/day". */
   role?: string;
   pay?: string;
   /** Your own picture (square JPEG data URL), shown instead of the type emoji. */
   photo?: string;
 }
+
+/** Why concentration ended, for the pop-up (concentration.ts). "gone": you still concentrate, but the spell's last creature is gone. */
+export interface ConcEnded { spell: string; why: 'save' | 'hp' | 'condition' | 'rest' | 'stop' | 'cast' | 'gone' | 'other'; detail?: string }

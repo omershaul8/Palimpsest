@@ -336,11 +336,22 @@ export function applyHealing(c: Character, amount: number): Character {
   return { ...c, hp: { ...c.hp, current }, deathSaves };
 }
 
+/** Does the spell you concentrate on end during this rest? A short rest takes an hour; spells that can last longer with a higher slot are left alone. */
+export function restEndsConcentration(c: Character, long: boolean): boolean {
+  const name = c.spellcasting.concentration;
+  if (!name || long) return !!name;
+  const s = c.spells.find((x) => x.name === name);
+  return /\b(round|minute)s?\b|\b1 hour\b/i.test(s?.duration ?? '') && !/\bhours\b/i.test(s?.higher ?? '');
+}
+const restConcentration = (c: Character, long: boolean): Pick<Character, 'concEnded'> => (restEndsConcentration(c, long)
+  ? { concEnded: { spell: c.spellcasting.concentration, why: 'rest', detail: long ? 'long' : 'short' } } : {});
+
 /** Short rest: pact slots and short-rest features come back. Hit dice are spent separately. */
 export function shortRest(c: Character): Character {
   return {
     ...c,
-    spellcasting: { ...c.spellcasting, pact: { ...c.spellcasting.pact, used: 0 }, innate: false, metaNote: null },
+    ...restConcentration(c, false),
+    spellcasting: { ...c.spellcasting, concentration: restEndsConcentration(c, false) ? '' : c.spellcasting.concentration, pact: { ...c.spellcasting.pact, used: 0 }, innate: false, metaNote: null },
     features: c.features.map((f) => restPsi(f.recharge === 'short' ? { ...f, usesUsed: 0 } : f.shortRegain ? { ...f, usesUsed: Math.max(0, f.usesUsed - f.shortRegain) } : f, false)),
     items: regainCharges(c.items, ['short rest', 'short or long rest']),
     turn: { action: false, bonus: false, reaction: false, movement: false },
@@ -374,8 +385,10 @@ export function longRest(c: Character): Character {
     hp: { ...c.hp, current: maxHp(c), temp: 0 },
     deathSaves: { successes: 0, failures: 0 },
     exhaustion: Math.max(0, c.exhaustion - 1),
+    ...restConcentration(c, true),
     spellcasting: {
       ...s.spellcasting,
+      concentration: '',
       slots: c.spellcasting.slots.map((sl) => ({ ...sl, used: 0 })),
       // Font of Magic slots vanish; Sorcerous Restoration can be used again.
       made: undefined,

@@ -128,7 +128,7 @@ const byTwos = (first: number) => (level: number) => (level >= first + 2 ? 3 : l
 const GROUPS: Record<Edition, GroupSpell[]> = {
   '2014': [
     dead,
-    spell('animate-objects', 'Animate Objects', 5, true, objects2014, { hint: 'For objects of different sizes, summon one size, then come back with “No slot” for the next. They share the spell’s limit.' }),
+    spell('animate-objects', 'Animate Objects', 5, true, objects2014, { hint: 'For objects of different sizes, summon one size first, then come back and use “No slot” for the next. Together they count toward the spell’s limit.' }),
     spell('conjure-animals', 'Conjure Animals', 3, true, herd(['beast'], byTwos(5)), { change: (b) => { b.type = `${b.type} (fey)`; } }),
     spell('conjure-celestial', 'Conjure Celestial', 7, true, one(['celestial'], (l) => (l >= 9 ? 5 : 4))),
     spell('conjure-elemental', 'Conjure Elemental', 5, true, one(['elemental'], (l) => l), { hint: 'If your concentration breaks, it turns on you.' }),
@@ -141,7 +141,7 @@ const GROUPS: Record<Edition, GroupSpell[]> = {
   ],
   '2024': [
     dead,
-    spell('animate-objects', 'Animate Objects', 5, true, objects2024, { hint: 'For objects of different sizes, summon one size, then come back with “No slot” for the next. They share the spell’s limit.' }),
+    spell('animate-objects', 'Animate Objects', 5, true, objects2024, { hint: 'For objects of different sizes, summon one size first, then come back and use “No slot” for the next. Together they count toward the spell’s limit.' }),
     undead,
     spell('giant-insect', 'Giant Insect', 4, true, insects2024),
     steed,

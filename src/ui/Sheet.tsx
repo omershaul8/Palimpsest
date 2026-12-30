@@ -12,6 +12,8 @@ import { CombatTab } from './tabs/Combat';
 import { FeaturesTab } from './tabs/Features';
 import { InventoryTab } from './tabs/Inventory';
 import { NotesTab } from './tabs/Notes';
+import { ConcEnd } from './ConcEnd';
+import { watchConcentration } from '../lib/concentration';
 import { SpellsTab } from './tabs/Spells';
 import type { Edit, TabProps } from './types';
 import { SummonContext, type SummonCast } from './summoning';
@@ -28,7 +30,8 @@ const TABS: { id: string; name: string; icon: IconName; View: (p: TabProps) => J
   { id: 'notes', name: 'Notes', icon: 'note', View: NotesTab },
 ];
 
-export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: Character) => void; onBack: () => void }) {
+export function Sheet({ c, onChange: save, onBack }: { c: Character; onChange: (next: Character) => void; onBack: () => void }) {
+  const onChange = (next: Character) => save(watchConcentration(c, next));
   const [tab, setTab] = useState('abilities');
   const [pad, setPad] = useState(false);
   const [portrait, setPortrait] = useState(false);
@@ -112,6 +115,7 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
         ))}
       </nav>
       </>)}
+      <ConcEnd c={c} replace={onChange} />
       {pad && <HpPad {...props} onClose={() => setPad(false)} />}
       {summoning && <SummonSheet {...props} cast={summoning} onClose={() => setSummoning(null)} onDone={() => { setSummoning(null); if (pages) turnTo('allies', 1); else pick('allies'); }} />}
       {resting && <RestSheet c={c} replace={onChange} onClose={() => setResting(false)} />}

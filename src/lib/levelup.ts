@@ -1116,7 +1116,7 @@ export function undoLevelUp(c: Character): Character {
   const concentration = held && known(c) && !known(b) ? '' : held;
   return repairLevels({
     ...b,
-    spellcasting: { ...b.spellcasting, concentration },
+    spellcasting: { ...b.spellcasting, concentration }, concEnded: c.concEnded,
     followers: c.followers,
     bothEditions: c.bothEditions,
     name: c.name,

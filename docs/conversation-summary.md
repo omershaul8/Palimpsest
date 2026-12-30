@@ -628,6 +628,13 @@ artifact build, Pages workflow, version = commit count).
   already there, and the default when the spell isn't on the sheet (`sheetSpell`). Cast on a summoning spell (`summonFor`) opens `SummonSheet` through `SummonContext` (`src/ui/summoning.ts`, provided by the Sheet) with the slot and Metamagic picked there; closing it spends nothing, summoning turns to the Allies page. Animate Dead and Create Undead have
   "Cast again to keep: …" for undead you already control (`canKeep`).
 - v1.221: Add follower › From a spell shows the character's own summoning spells as chips, and “Another spell” opens a dropdown with all of them (Omer picked B from mockups in project files `summons/menu/`; the menu had listed spells the character doesn't have without saying so). With none of them, one line says so, with a button to show them all.
+- v1.222: what ends concentration, and a pop-up about it (Omer picked A, a pop-up in the middle, with “Undo” instead of “Keep them”, from mockups in project files `concentration-end/`). `src/lib/concentration.ts`: `watchConcentration(before, after)` runs on every change of the sheet (`onChange` in Sheet.tsx): incapacitating
+  conditions end it, and it leaves a note in `Character.concEnded` until the pop-up (`src/ui/ConcEnd.tsx`) is answered. **End concentration in code with `endConcentration(draft, why)`**, never by clearing the field. Without creatures, a failed save or your own Stop shows no pop-up. A long rest always ends it, a short rest only spells of up to an hour
+  that can't last longer with a higher slot. Broken (save, 0 HP, condition, another spell) is told apart from stopping: only then the 2014 Conjure Elemental and Conjure Fey stay, marked “turned on you” (`spell.turned`). `castEnds` + `SwitchAsk` ask before Cast or Summon ends another concentration. Time isn't counted.
+  With it, a scan of everything since v1.215 (Omer; options in project files `ui-audit/since-v1.215/`): the Summon button is dashed until a creature is picked, fallen creatures sit in a darker box with readable numbers, `.stepper-mini` and `.seg` buttons have a wider tap area (`--tap`), and about ten texts were reworded.
+  A second casting of the same spell without a slot only joins the first while that has room (`joinsCasting`); otherwise it asks too, so two elementals can't share one concentration.
+  C on another spell, Cast and Summon all ask in the same pop-up (`SwitchAsk` in ConcEnd.tsx; Omer picked C from `concentration-end/switch-options.png`) instead of the banner at the top of the page.
+  A follower's abilities have larger, dark, slanted text (16.5 px; Midnight 15 px, upright), and Remove on its card is the trash can (Omer; options in project files `ally-card/`).
 
 ## Backlog / ideas raised
 

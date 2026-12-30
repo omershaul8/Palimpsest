@@ -1005,3 +1005,14 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 :root[data-look='pages'] .ed-ver { border-bottom-color: rgb(var(--line-rgb) / .5); }
 :root[data-look='pages'] .ed-ver button { font: 400 19px/1.2 var(--text); color: var(--ink); background: none; box-shadow: none; }
 :root[data-look='pages'] .ed-ver button.on { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* v1.222: concentration ended */
+:root[data-look='pages'] .conc-end { background: var(--parchment-slip); border-color: transparent; border-radius: 10px; }
+:root[data-look='pages'] .conc-end h3 { font: 400 27px/1.12 var(--round); color: var(--cha); }
+:root[data-look='pages'] .tag.turned { color: #f6e8c8; background: var(--bad); border-color: var(--bad); }
+:root[data-look='pages'] .group-grid button.gone, :root[data-look='pages'] .group-grid button.gone:is(:hover, :focus, :active) { background: rgb(70 45 20 / .1); }
+:root[data-look='pages'] .group-grid button.gone :is(b, small) { color: #63492b; }
+:root[data-look='pages'] .primary.summon-go:disabled { background: none; border: 1.5px dashed rgb(70 45 20 / .55); color: #5a4326; text-shadow: none; box-shadow: none; }
+
+/* A follower's abilities: larger, dark, still slanted (Omer, project files ally-card/). */
+:root[data-look='pages'] .ally-action p { font-size: 16.5px; line-height: 1.4; }
