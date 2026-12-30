@@ -136,6 +136,8 @@ export interface SrdSubclass extends FromBook { id: string; name: string; desc: 
   choices: (ClassChoice & { level: number })[];
   fx?: FeatureFx;
   spellPicks?: (SpellPick & { level: number })[];
+  /** A feature of an older subclass that the class now has its own version of (editions.ts). */
+  leftOut?: string;
   /** Magic of its own, for a class without it (a third caster). 20 rows. */
   casting?: { ability: Ability; caster: 'full' | 'half' | 'third' | 'pact'; list: string; preparedBy?: 'level' | 'half'; rows: { slots: number[]; cantrips: number; prepared: number | null }[] } }
 export interface SrdLevelFeat extends FromBook, FeatRaise {

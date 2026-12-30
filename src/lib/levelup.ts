@@ -17,9 +17,9 @@ import { applyAnswers, askedSkills, askedSpells, askedTraining, askIssues, castA
 import { ABILITIES, modifier, SKILLS, totalLevel, weaponKey, grantedSources } from './rules';
 import { addSpeciesSpells, speciesSpellsGained } from './speciesSpells';
 import { checkNeeds, facts, featLacks } from './prereq';
-import { idRules, listRules, spellIds, spellIs } from './editions';
+import { bareId, idRules, listRules, spellIds, spellIs } from './editions';
 import { srdSpell } from './spells';
-import { casterOf, keyOf, SRD, spellListOf, takenAt, withSubclassMagic, type ClassChoice, type FeatureFx, type Named, type Srd, type SrdClass, type SrdClassLevel, type SrdLevelFeat, type SrdSubclass, type SrdWeapon } from './srd';
+import { casterOf, keyOf, spellListOf, takenAt, withSubclassMagic, type ClassChoice, type FeatureFx, type Named, type Srd, type SrdClass, type SrdClassLevel, type SrdLevelFeat, type SrdSubclass, type SrdWeapon } from './srd';
 import type { Ability, Character, Feature, ClassEntry } from './types';
 
 const ARCANUM = 'Mystic Arcanum';
@@ -96,10 +96,11 @@ export function subclassOf(c: Character, k: ClassEntry): SrdSubclass | null {
   if (!cls) return null;
   const byId = cls.subclasses.find((s) => s.id === k.subclassId);
   if (byId || k.subclassId?.includes(':')) return byId ?? null;
-  const byName = cls.subclasses.find((s) => s.name === k.subclass);
+  const own = cls.subclasses.filter((s) => !s.edition);
+  const byName = own.find((s) => s.name === k.subclass);
   if (byName) return byName;
   // Older creator sheets: the level-1 subclass (Life, Draconic, Fiend) only shows as a feature.
-  if (k.level >= cls.subclassLevel) return cls.subclasses.find((s) => c.features.some((f) => f.name === s.name || f.source === s.name)) ?? null;
+  if (k.level >= cls.subclassLevel) return own.find((s) => c.features.some((f) => f.name === s.name || f.source === s.name)) ?? null;
   return null;
 }
 
@@ -114,7 +115,7 @@ export function missingBooks(c: Character): { name: string; book: string }[] {
   const out: { name: string; book: string }[] = [];
   for (const k of c.classes) {
     if (k.classId?.includes(':') && !classOfEntry(c, k)) out.push({ name: k.name, book: k.classId.split(':')[0] });
-    else if (k.subclassId?.includes(':') && !subclassOf(c, k)) out.push({ name: k.subclass ?? k.name, book: k.subclassId.split(':')[0] });
+    else if (k.subclassId?.includes(':') && !subclassOf(c, k)) out.push({ name: k.subclass ?? k.name, book: bareId(k.subclassId).split(':')[0] });
   }
   return out;
 }
@@ -226,7 +227,7 @@ export function subclassChoices(c: Character, d: LevelDraft): SrdSubclass[] {
   if (!cls) return [];
   const entry = entryFor(c, cls.id);
   if (entry && subclassOf(c, entry)) return [];
-  return newClassLevel(c, d) >= cls.subclassLevel ? cls.subclasses : [];
+  return newClassLevel(c, d) >= cls.subclassLevel ? cls.subclasses.filter((s) => c.bothEditions || !s.edition) : [];
 }
 
 const chosenSubclass = (c: Character, d: LevelDraft): SrdSubclass | null => {
@@ -236,6 +237,18 @@ const chosenSubclass = (c: Character, d: LevelDraft): SrdSubclass | null => {
   const had = entry ? subclassOf(c, entry) : null;
   return had ?? cls.subclasses.find((s) => s.id === d.subclassId) ?? null;
 };
+
+/** How a 2014 subclass fits a 2024 class, for the player to read when picking it. */
+export function subclassFits(cls: SrdClass, sub: SrdSubclass): string[] {
+  if (!sub.edition) return [];
+  const early = [...new Set(sub.features.map((f) => f.level).filter((l) => l < cls.subclassLevel))].sort((a, b) => a - b);
+  const out: string[] = [];
+  if (early.length) out.push(`Its level ${early.join(' and ')} features come at level ${cls.subclassLevel}, when you pick it.`);
+  if (sub.leftOut) out.push(`Its ${sub.leftOut} at level 8 is left out. Your class gives you Blessed Strikes at level 7.`);
+  if (sub.spells.length) out.push('Its spells are always prepared, in their 2024 version where there is one.');
+  if (keyOf(cls) === 'monk' && [...sub.features, ...sub.choices.flatMap((ch) => ch.options ?? [])].some((f) => /\bFocus\b/.test(f.desc))) out.push('It spends your Focus Points where the old rules say ki.');
+  return out.length ? out : [`Its features come at the same levels as for a 2024 ${cls.name.toLowerCase()}, so nothing changes.`];
+}
 
 /** Effects of everything this level adds (class, subclass and feat features from Library books). */
 function newFx(c: Character, d: LevelDraft): (FeatureFx | undefined)[] {
@@ -545,8 +558,9 @@ export function levelSpellGroups(c: Character, d: LevelDraft): LevelSpellGroup[]
   const secrets = keyOf(cls) === 'bard' && (c.edition === '2024' ? level >= 10 : [10, 14, 18].includes(level));
   const secretLists = c.edition === '2024' ? ['bard', 'cleric', 'druid', 'wizard'] : null;
   const lore = newSubclassFeatures(c, d).find((f) => f.name === 'Magical Discoveries' || f.name === 'Additional Magical Secrets');
-  if (lore) groups.push({ key: 'discoveries', label: lore.name, count: 2, prepared: true, options: anyList(c.edition === '2024' ? ['cleric', 'druid', 'wizard'] : null, 0, max),
-    hint: c.edition === '2024' ? 'From the Cleric, Druid or Wizard list. Always prepared.' : 'From any class.' });
+  const loreNow = lore?.name === 'Magical Discoveries';
+  if (lore) groups.push({ key: 'discoveries', label: lore.name, count: 2, prepared: true, options: anyList(loreNow ? ['cleric', 'druid', 'wizard'] : null, 0, max),
+    hint: loreNow ? 'From the Cleric, Druid or Wizard list. Always prepared.' : 'From any class.' });
   // Warlock: one spell of level 6, 7, 8 and 9, cast once per long rest without a slot.
   const arcanum = keyOf(cls) === 'warlock' && [11, 13, 15, 17].includes(level) ? (level + 1) / 2 : 0;
   if (arcanum) groups.push({ key: 'arcanum', label: `Mystic Arcanum (level ${arcanum})`, count: 1, prepared: true, options: list(arcanum, arcanum), hint: 'Cast it once per long rest without a spell slot.' });
@@ -672,8 +686,10 @@ export const knownLand = (c: Character): string | null => c.features.find((f) =>
 
 /** The lands to choose from after a long rest, or null for everyone else. */
 export function landOptions(c: Character): string[] | null {
-  if (c.edition !== '2024' || !c.locked || !knownLand(c)) return null;
-  return landCircle(c)?.choices.find(isLandPick)!.options!.map((o) => o.name) ?? null;
+  const circle = c.edition === '2024' && c.locked && knownLand(c) ? landCircle(c) : undefined;
+  // The 2014 circle keeps its land for good.
+  if (!circle || circle.edition) return null;
+  return circle.choices.find(isLandPick)!.options!.map((o) => o.name) ?? null;
 }
 
 /** Change the land: its circle spells replace the old land's. Spells the druid also has from elsewhere stay. */
@@ -700,7 +716,7 @@ function addSubclassSpells(c: Character): Character {
     if (!cls || !sub || sub.expandedList) continue;
     for (const x of sub.spells) {
       if (x.level > k.level || (x.land && x.land !== knownLand(c)) || spells.some((s) => spellIs(s, x.id))) continue;
-      const s = SRD[c.edition].spells.find((y) => y.id === x.id);
+      const s = idRules(c).spells.find((y) => y.id === x.id);
       if (s) { const cast = withSubclassMagic(cls, sub).spellcasting; spells.push({ ...srdSpell(s), id: newId(), prepared: true, source: sub.name, ...(cast ? { ability: cast.ability } : {}) }); }
     }
   }
@@ -868,6 +884,9 @@ export function computeSlots(c: Character): { slots: number[]; pact: { level: nu
   return { slots, pact };
 }
 
+/** 2014: 13 + DEX. 2024: 10 + DEX + CHA. */
+const draconicAc = (now: boolean): Character['unarmored'] => ({ name: 'Draconic Resilience', base: now ? 10 : 13, abilities: now ? ['cha'] : [], shieldAllowed: true });
+
 export function applyLevelUp(c: Character, d: LevelDraft): Character {
   const srd = srdOf(c);
   const cls = withSubclassMagic(chosenClass(c, d)!, chosenSubclass(c, d));
@@ -906,6 +925,8 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
   for (const s of d.skills) { grant(`skill:${s}`, mcSrc); if (!n.skills[s]) n.skills[s] = 1; }
   for (const s of d.expertise) { grant(`expertise:${s}`, `${cls.name} Expertise`); n.skills[s] = 2; }
   for (const ch of levelChoices(c, d)) grantChoice(n, ch, d.choices[ch.id] ?? [], grant);
+  // The free 2014 Life domain trains heavy armor.
+  if (sub && picking && cls.subclass?.name === sub.name) for (const p of cls.subclass.profs) grant(`armor:${p}`, `${sub.name} (subclass)`);
 
   // Features
   const features = n.features;
@@ -966,7 +987,7 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
   }
   if (!n.unarmored && level === 1 && keyOf(cls) === 'barbarian') n.unarmored = { name: 'Unarmored Defense', base: 10, abilities: ['con'], shieldAllowed: true };
   if (!n.unarmored && level === 1 && keyOf(cls) === 'monk') n.unarmored = { name: 'Unarmored Defense', base: 10, abilities: ['wis'], shieldAllowed: false };
-  if (!n.unarmored && subFeatures.some((f) => f.name === 'Draconic Resilience')) n.unarmored = { name: 'Draconic Resilience', base: 13, abilities: [], shieldAllowed: true };
+  if (!n.unarmored && subFeatures.some((f) => f.name === 'Draconic Resilience')) n.unarmored = draconicAc(c.edition === '2024' && !sub?.edition);
   n.profSources = sources;
   n.otherProfs = otherProfsText(sources);
 
@@ -974,7 +995,7 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
   // Each class casts its own spells with its own ability (a multiclass wizard/warlock uses INT and CHA).
   const castWith = cls.spellcasting?.ability;
   const addSpell = (id: string, prepared: boolean, source: string) => {
-    const s = srd.spells.find((x) => x.id === id);
+    const s = idRules(c).spells.find((x) => x.id === id);
     if (s && !n.spells.some((x) => spellIs(x, id))) n.spells.push({ ...srdSpell(s), id: newId(), prepared, source, ...(castWith ? { ability: castWith } : {}) });
   };
   const groupSource: Record<string, string> = { arcanum: ARCANUM };
@@ -1147,6 +1168,8 @@ export function undoLevelUp(c: Character): Character {
 export function repairLevels(c: Character): Character {
   if (!c.locked) return refreshBookFeats(refreshRules(syncFeatUses(c)));
   let out = sortTraining(c);
+  // Level up once gave the 2024 Draconic Resilience the old rule's Armor Class.
+  if (c.edition === '2024' && c.unarmored?.name === 'Draconic Resilience' && c.unarmored.base === 13 && c.features.some((f) => f.name === 'Draconic Resilience' && !f.edition)) out = { ...out, unarmored: draconicAc(true) };
   for (const k of c.classes) {
     const cls = classOfEntry(c, k);
     if (!cls) continue;

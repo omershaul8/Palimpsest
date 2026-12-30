@@ -3,7 +3,7 @@ import { baseName } from './featureUses';
 import { held, notEquipped } from './hands';
 import { itemTitle } from './items';
 import { castSlots } from './metamagic';
-import { isPsychicBlade, payPsi, psiPools, psiPowers, type PowerId } from './psionics';
+import { isPsychicBlade, psiEdition, payPsi, psiPools, psiPowers, type PowerId } from './psionics';
 import { abilityMod, attackToHit, holds, profBonus, scaled, signed } from './rules';
 import { isReactionSpell } from './spells';
 import type { Ability, Attack, Character, Feature, LessDamage, Spell } from './types';
@@ -137,7 +137,7 @@ const isMelee = (c: Character, a: Attack): boolean => {
   const w = c.items.find((i) => i.id === a.itemId)?.weapon;
   if (w) return !w.ranged;
   // 2014 Psychic Blades only come with the Attack action.
-  if (isPsychicBlade(c, a)) return c.edition === '2024';
+  if (isPsychicBlade(c, a)) return psiEdition(c) === '2024';
   return !/ammunition/i.test(a.properties) && (/finesse|thrown|reach/i.test(a.properties) || !a.range.trim() || /melee|reach|^\s*(5|10)\b/i.test(a.range));
 };
 

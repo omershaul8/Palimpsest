@@ -1,7 +1,8 @@
 // Requirements written as text ("Proficiency with medium armor", "7th-level Ranger", "Elf or Half-Elf"): what the
 // character meets, what is missing, and what only the player can say ("Eberron Campaign"). Pure logic, no React.
 import { ABILITIES, proficiencyBonus, SKILLS, totalLevel } from './rules';
-import { SRD, type Srd, type SrdLevelFeat } from './srd';
+import { classRules } from './editions';
+import type { Srd, SrdLevelFeat } from './srd';
 import type { Ability, Character } from './types';
 
 /** `no`: requirements the character doesn't meet. `ask`: those the app can't tell, for the player to confirm. */
@@ -61,7 +62,7 @@ const within = (text: string, phrase: string) => new RegExp(`(^| )(?<!half )${ph
 
 /** Everything about the character that a requirement can name. */
 export function facts(c: Character) {
-  const srd = SRD[c.edition];
+  const srd = classRules(c);
   const entries = c.classes.map((k) => {
     const cls = srd.classes.find((x) => x.id === k.classId) ?? srd.classes.find((x) => norm(x.name) === norm(k.name));
     const sub = cls?.subclasses.find((s) => s.id === k.subclassId || (k.subclass && norm(s.name) === norm(k.subclass)));

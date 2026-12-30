@@ -132,12 +132,12 @@ function LockedFeatures({ c, edit, replace }: Pick<TabProps, 'c' | 'edit' | 'rep
   const [open, setOpen] = useState<Set<string>>(new Set());
   const conditional = new Set(sometimes(c).map((f) => f.id));
   const toggle = (id: string) => setOpen((o) => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const row = ({ f, i }: { f: Feature; i: number }, feat = false) => {
+  const row = ({ f, i }: { f: Feature; i: number }, feat = false, tag = true) => {
     const shown = open.has(f.id);
     return (
       <div key={f.id} id={`feat-${f.id}`} className={shown ? 'feature open' : 'feature'}>
         {f.description || f.added
-          ? <button type="button" className="feat-name" aria-expanded={shown} onClick={() => toggle(f.id)}><b>{f.name}</b><EdTag edition={f.edition} /><span className="feat-caret" aria-hidden>{shown ? '▾' : '▸'}</span></button>
+          ? <button type="button" className="feat-name" aria-expanded={shown} onClick={() => toggle(f.id)}><b>{f.name}</b>{tag && <EdTag edition={f.edition} />}<span className="feat-caret" aria-hidden>{shown ? '▾' : '▸'}</span></button>
           : <b className="feat-name">{f.name}</b>}
         {feat && <span className="feat-from">{featFrom(f)}</span>}
         {feat && !shown && featLine(c, f) && <p className="feat-line">{featLine(c, f)}</p>}
@@ -172,8 +172,8 @@ function LockedFeatures({ c, edit, replace }: Pick<TabProps, 'c' | 'edit' | 'rep
       </div>
       {rest.map(({ source, items }) => (
         <div key={source} className="feat-group">
-          <h4 className="feat-source">{source}</h4>
-          {items.map((x) => row(x))}
+          <h4 className="feat-source">{source}{items.every(({ f }) => f.edition) && <EdTag edition={items[0].f.edition} />}</h4>
+          {items.map((x) => row(x, false, !items.every(({ f }) => f.edition)))}
         </div>
       ))}
     </Section>

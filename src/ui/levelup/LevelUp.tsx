@@ -1,15 +1,15 @@
 import { Icon } from '../icons';
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useMemo, useRef, useState } from 'react';
 import {
   applyLevelUp, averageHp, chosenClass, classOptions, cleanLevelDraft, epicBoonDue, expertiseCount, expertiseOptions, featOptions, featTaken,
   hpGain, invocationCount, invocationSwapOptions, lessonsPicked, lessonsSheet, lessonsTaken, spellSwapOptions, arcanumSwapOptions, cantripSwapOptions, initiateSwapOptions, invocationAsks, levelChoiceOptions, sheetAt, metaSwapOptions, levelInvocationOptions, masteryGain, masteryOptions, LEVEL_STEP_NAME, levelAskers, levelChanges, levelChoices, optionTaken, levelSpellGroups, levelStepIssues, levelSteps, multiclassProfs,
-  multiclassSkills, newClassFeatures, newClassLevel, newLevelDraft, newSubclassFeatures, scoresAfter, spellGroupOptions, subclassChoices,
+  multiclassSkills, newClassFeatures, newClassLevel, newLevelDraft, newSubclassFeatures, scoresAfter, spellGroupOptions, subclassChoices, subclassFits,
   subclassSpells, newSpeciesSpells, type LevelDraft, type LevelStep,
 } from '../../lib/levelup';
 import { ABILITIES, modifier, signed, SKILLS, totalLevel } from '../../lib/rules';
 import { LEVEL_LABEL } from '../../lib/spells';
 import { idRules, nameHere } from '../../lib/editions';
-import { SRD_CREDIT } from '../../lib/srd';
+import { SRD_CREDIT, type SrdClass, type SrdSubclass } from '../../lib/srd';
 import type { Ability, Character } from '../../lib/types';
 import { noAnswers } from '../../lib/featPicks';
 import { FeatAsk, NeedTicks, RaisePick } from '../create/FeatAsk';
@@ -154,6 +154,49 @@ function HpStep({ c, d, set }: StepProps) {
 
 const skillName = (id: string) => SKILLS.find((s) => s.id === id)?.name ?? id;
 
+/** One list: this edition's subclasses, then the older ones. After a pick only the chosen one stays, with how it fits. */
+function SubclassPick({ c, cls, subs, picked, onPick }: { c: Character; cls: SrdClass; subs: SrdSubclass[]; picked: string | null; onPick: (id: string) => void }) {
+  const [q, setQ] = useState('');
+  const chosen = subs.find((s) => s.id === picked);
+  const [listed, setListed] = useState(!chosen);
+  const top = useRef<HTMLDivElement>(null);
+  const folded = !!chosen && !listed && subs.length > 1;
+  const pick = (id: string) => { onPick(id); setListed(false); setQ(''); requestAnimationFrame(() => top.current?.scrollIntoView({ block: 'nearest' })); };
+  const shown = subs.filter((s) => matches(q, s.name, s.book && bookName(s.book), s.edition));
+  const card = (s: SrdSubclass) => {
+    const on = s.id === picked;
+    return (
+      <button key={s.id} type="button" className={on ? 'lv-card sub-card on' : 'lv-card sub-card'} aria-pressed={on} onClick={() => pick(s.id)}>
+        <span className="row"><b className="grow">{s.name}</b><EdTag edition={s.edition} /></span>
+        <small className={folded ? undefined : 'clamp'}><span className="book-words">{s.book ? bookName(s.book) : 'Free rules'}</span>{s.desc && ` · ${s.desc.replace(/--/g, ', ')}`}</small>
+      </button>
+    );
+  };
+  if (folded) return (
+    <div ref={top} className="sub-list">
+      {card(chosen)}
+      <button type="button" className="small-btn sub-again" onClick={() => setListed(true)}>Pick another</button>
+      {chosen.edition && (
+        <div className="sub-fits">
+          <b>How it fits the 2024 {cls.name.toLowerCase()}</b>
+          <ul>{subclassFits(cls, chosen).map((t) => <li key={t}>{t}</li>)}</ul>
+        </div>
+      )}
+    </div>
+  );
+  const older = shown.filter((s) => s.edition);
+  return (
+    <div ref={top} className="sub-list">
+      {subs.length > 6 && <ListSearch what={`${subs.length} subclasses`} value={q} onChange={setQ} />}
+      <SearchNote what="subclasses" q={q} found={shown.length} hidden={chosen && !shown.includes(chosen) ? chosen.name : undefined} />
+      {shown.filter((s) => !s.edition).map(card)}
+      {older.length > 0 && <h3 className="sub-older">From the {older[0].edition} rules</h3>}
+      {older.map(card)}
+      <p className="hint">{c.edition === '2024' && !c.bothEditions ? 'To pick from the 2014 subclasses too, turn on “Also use the 2014 rules” on the Features page. ' : ''}More subclasses come from books you import under Settings › Library.</p>
+    </div>
+  );
+}
+
 function FeaturesStep({ c, d, set }: StepProps) {
   const cls = chosenClass(c, d)!;
   const level = newClassLevel(c, d);
@@ -175,13 +218,7 @@ function FeaturesStep({ c, d, set }: StepProps) {
     <div className="step">
       {subs.length > 0 && (
         <>
-          {subs.map((s) => (
-            <button key={s.id} type="button" className={d.subclassId === s.id ? 'lv-card on' : 'lv-card'} aria-pressed={d.subclassId === s.id} onClick={() => set({ ...d, subclassId: s.id })}>
-              <span className="row"><b className="grow">{s.name}</b>{s.book ? <BookTag book={s.book} /> : <span className="tag purple">SRD subclass</span>}</span>
-              {s.desc && <small>{s.desc}</small>}
-            </button>
-          ))}
-          <p className="hint">More subclasses come from books you import under Settings › Library.</p>
+          <SubclassPick c={c} cls={cls} subs={subs} picked={d.subclassId} onPick={(id) => set({ ...d, subclassId: id })} />
         </>
       )}
       {(features.length > 0 || subFeatures.length > 0 || profs.length > 0 || granted.length > 0 || species.length > 0) && (

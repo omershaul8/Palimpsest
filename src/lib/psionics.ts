@@ -33,10 +33,13 @@ function psiFeature(c: Character, f: Feature): { kind: PsiKind; level: number } 
 
 const sidesAt = (level: number) => (level >= 17 ? 12 : level >= 11 ? 10 : level >= 5 ? 8 : 6);
 
+/** The edition whose rules the dice follow: a 2014 subclass keeps its own on a 2024 character. */
+export const psiEdition = (c: Character): Character['edition'] => c.features.find((f) => same(f.name, 'Psionic Power'))?.edition ?? c.edition;
+
 /** How many dice the feature holds: 2024 by class level, 2014 twice the proficiency bonus. Null for any other feature. */
 export function psiDice(c: Character, f: Feature): number | null {
   const p = psiFeature(c, f);
-  return p && 2 * proficiencyBonus(c.edition === '2014' ? totalLevel(c) : p.level);
+  return p && 2 * proficiencyBonus(psiEdition(c) === '2014' ? totalLevel(c) : p.level);
 }
 
 /** The character's Psionic Energy dice, one entry per subclass that has them. */
@@ -116,7 +119,7 @@ const useOf = (c: Character, pool: PsiPool, p: Power): { spent: boolean; id?: st
 export function psiPowers(c: Character, pool: PsiPool): PsiPower[] {
   const memo = c.features.find((f) => f.id === pool.id)?.psi?.used ?? [];
   const int = abilityMod(c, 'int');
-  return POWERS.filter((p) => (p.kind === pool.kind || p.kind === 'both') && p.level <= pool.level && (p.id !== 'regain' || c.edition === '2014')).map(({ kind: _k, level: _l, feature: _f, ...rest }) => {
+  return POWERS.filter((p) => (p.kind === pool.kind || p.kind === 'both') && p.level <= pool.level && (p.id !== 'regain' || psiEdition(c) === '2014')).map(({ kind: _k, level: _l, feature: _f, ...rest }) => {
     const p = POWERS.find((x) => x.id === rest.id)!;
     const flat = p.id === 'field' || p.id === 'strike' ? int : 0;
     const cost = p.type === 'regain' ? 0 : p.type === 'uses' ? (useOf(c, pool, p).spent ? p.again! : 0) : p.id === 'whispers' && !memo.includes('whispers') ? 0 : 1;
@@ -190,7 +193,7 @@ export const lacksBlades = (c: Character): boolean => psiPools(c).some((p) => p.
 export function addBlades(c: Character): Character {
   const blade = (name: string, damage: string): Attack => ({
     id: newId(), name, ability: abilityMod(c, 'dex') >= abilityMod(c, 'str') ? 'dex' : 'str', proficient: true, bonus: 0, damage, damageType: 'psychic',
-    range: c.edition === '2024' ? '60/120 ft' : '60 ft', properties: 'Finesse, Thrown', mastery: c.edition === '2024' ? 'Vex' : '',
+    range: psiEdition(c) === '2024' ? '60/120 ft' : '60 ft', properties: 'Finesse, Thrown', mastery: psiEdition(c) === '2024' ? 'Vex' : '',
   });
   return { ...c, attacks: [...c.attacks, blade('Psychic Blade', '1d6'), blade('Psychic Blade (bonus action)', '1d4')] };
 }

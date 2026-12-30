@@ -2,7 +2,8 @@
 // proficiency bonus. Applied by the creator, by Level up and when a sheet is loaded. Pure logic, no React.
 import { modifier, proficiencyBonus, totalLevel } from './rules';
 import { usesNow } from './effects';
-import { psiDice } from './psionics';
+import { psiDice, psiEdition } from './psionics';
+import { classRules } from './editions';
 import { keyOf, SRD, type SrdClass } from './srd';
 import type { Ability, Character, ClassEntry, Edition, Feature } from './types';
 
@@ -77,14 +78,14 @@ const SPECIES_LIMITS: Record<Edition, Rules> = {
 export const baseName = (name: string): string =>
   name.replace(/\s*\((\d+|\d+ uses?|\d+\/rest|d\d+|CR [^)]*|\d+ di(e|ce)|\d+ (terrain )?types?|\d+ enemies)\)$/i, '').trim();
 
-const classOf = (edition: Edition, k: ClassEntry): SrdClass | undefined =>
-  SRD[edition].classes.find((x) => x.id === k.classId) ?? (k.classId?.includes(':') ? undefined : SRD[edition].classes.find((x) => x.name.toLowerCase() === k.name.trim().toLowerCase()));
+const classOf = (c: Character, k: ClassEntry): SrdClass | undefined =>
+  classRules(c).classes.find((x) => x.id === k.classId) ?? (k.classId?.includes(':') ? undefined : classRules(c).classes.find((x) => x.name.toLowerCase() === k.name.trim().toLowerCase()));
 
 /** The limit the rules give a feature on this sheet, or null when it has none (or isn't a rules feature). */
 export function featureLimit(c: Character, f: Feature): Limit | null {
   // Psionic Energy dice: books can't say what a short rest gives back, and may have a level missing.
   const psi = psiDice(c, f);
-  if (psi) return { max: psi, recharge: 'long', ...(c.edition === '2024' ? { short: 1 } : {}) };
+  if (psi) return { max: psi, recharge: 'long', ...(psiEdition(c) === '2024' ? { short: 1 } : {}) };
   if (f.uses) {
     const n = usesNow(c, f, f.uses);
     return n === 'unlimited' ? { max: 0, recharge: f.uses.recharge, unlimited: true } : { max: n, recharge: f.uses.recharge };
@@ -93,9 +94,10 @@ export function featureLimit(c: Character, f: Feature): Limit | null {
     edition: c.edition, level, total: totalLevel(c), mod: (a) => modifier(c.abilities[a]), table: (n) => cls?.levels[level - 1]?.uses[n] ?? 0,
   });
   for (const k of c.classes) {
-    const cls = classOf(c.edition, k);
+    const cls = classOf(c, k);
     if (!cls || k.level < 1 || !(f.source === cls.name || cls.subclasses.some((s) => s.name === f.source) || cls.subclass?.name === f.source)) continue;
-    const rule = CLASS_LIMITS[c.edition][keyOf(cls)]?.[baseName(f.name)];
+    // An older subclass keeps its own uses.
+    const rule = CLASS_LIMITS[f.edition ?? c.edition][keyOf(cls)]?.[baseName(f.name)];
     return rule ? rule(ctx(k.level, cls)) : null;
   }
   const species = SRD[c.edition].species.some((s) => s.name === f.source || s.subraces.some((r) => r.name === f.source));

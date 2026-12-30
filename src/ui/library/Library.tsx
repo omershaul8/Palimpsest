@@ -5,6 +5,7 @@ import { bookFileText, describeEntry, KIND_ONE, kindCount, KINDS, parseJson, rea
 import { bookEntries, crossNotes, inFreeRules, libraryBooks, mergeBooks, saveLibrary } from '../../lib/library';
 import { loadCharacters } from '../../lib/storage';
 import { matches } from '../../lib/search';
+import { bareId } from '../../lib/editions';
 import { InfoPop, ListSearch, SearchNote } from '../create/parts';
 import { Check } from '../fields';
 import { FreeRules } from './FreeRules';
@@ -74,7 +75,7 @@ export function Library({ onBack }: { onBack: () => void }) {
 const quoted = (list: string[]): string => (list.length > 3 ? `${list.slice(0, 3).join(', ')} and ${list.length - 3} more` : list.join(' and '));
 /** Characters whose class or subclass comes from one of these books. */
 const usersOf = (ids: string[]): string[] => loadCharacters()
-  .filter((c) => c.classes.some((k) => ids.some((id) => k.classId?.startsWith(`${id}:`) || k.subclassId?.startsWith(`${id}:`)))).map((c) => c.name || 'Unnamed');
+  .filter((c) => c.classes.some((k) => ids.some((id) => k.classId?.startsWith(`${id}:`) || (k.subclassId && bareId(k.subclassId).startsWith(`${id}:`))))).map((c) => c.name || 'Unnamed');
 
 /** The books themselves: open one, switch it on or off, or pick several to remove. */
 function Shelf({ books, onOpen, onSave }: { books: Book[]; onOpen: (v: View) => void; onSave: (next: Book[], say?: string) => void }) {

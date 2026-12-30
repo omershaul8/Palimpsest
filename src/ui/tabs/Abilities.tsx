@@ -161,13 +161,13 @@ export function AbilitiesTab({ c, edit, replace }: TabProps) {
 }
 
 /** Rules, species, background and class. Lives on the Features page. */
-/** Spells, feats, items and followers of the other edition join the lists; classes, species and backgrounds never do. */
+/** Spells, feats, items and followers of the other edition join the lists, and a 2024 character can pick a 2014 subclass; the rest never mixes. */
 function BothEditions({ c, edit }: Pick<TabProps, 'c' | 'edit'>) {
   const other = otherEdition(c.edition);
   return (
     <div className="both-editions">
       <Toggle checked={!!c.bothEditions} label={`Also use the ${other} rules`} onChange={(v) => edit((d) => { if (v) d.bothEditions = true; else delete d.bothEditions; })} />
-      <p className="hint">Spells, feats, items and followers from {other} join the lists. Everything else stays {c.edition}.</p>
+      <p className="hint">Spells, feats, items and followers from {other} join the lists{c.edition === '2024' ? ', and Level up offers the 2014 subclasses' : ''}. Everything else stays {c.edition}.</p>
     </div>
   );
 }

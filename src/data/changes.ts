@@ -3,6 +3,13 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.225', lines: [
+    '2024 characters can take subclasses from the 2014 rules. Turn on “Also use the 2014 rules” on the Features page, and Level up lists them under the 2024 ones, also when both have a subclass of the same name.',
+    'Once you pick a 2014 subclass, Level up says how it fits your 2024 class: which features come later, and what is left out.',
+    'A class with many subclasses has a search box at Level up, and the list folds away after your pick.',
+    'The AC of 2024 dragon sorcerers was too high: it is now 10 + DEX + CHA, as the rules say.',
+    'A 2014 character who multiclasses into a Life cleric gets the heavy armor training.',
+  ] },
   { version: '1.223', lines: [
     'Cast spells from magic items: tap “✦ cast” next to an item on the Bag page, open its card, or look under “From items” on the Spells page. The app spends the charges and your action, and rolls the damage.',
     'Edit an item to set the spells it casts, with their charges, save DC and level. Spells the app finds in the description are filled in for you.',

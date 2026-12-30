@@ -642,9 +642,13 @@ artifact build, deploy workflow, version = commit count).
   Time of day (Omer picked A, a third tab on the rest sheet, from mockups in project files `time-of-day/`): dawn, dusk and midnight recharge only the items that go by them (`passTime`, `dayTimeLines` in rest.ts); a long rest still covers all three.
   Text boxes: **use `Writing` (fields.tsx), not `<textarea>`**: it grows with its text and measures the line height for the ruled lines (`--rule`), since a phone's own text size (90% on Omer's) changes the text but not a background's px (Omer picked 1).
 - v1.224: GitHub Pages is shut down (Omer): `.github/workflows/deploy.yml` (was `pages.yml`) only deploys to Firebase Hosting, and the pop-up and redirect of v1.216 (`moved.ts`, `Moved.tsx`) are gone.
+- v1.225: 2014 subclasses on 2024 characters (Omer: only this way round; picked A, one list, from mockups in project files `both-editions/subclasses/`, and **both versions of a subclass stay in the list**). Same switch, `Character.bothEditions`. `withOlder` in editions.ts puts them into the 2024 classes:
+  ids `2014:<id>`, features and options with `edition: '2014'` (so their limits follow the 2014 rules, `f.edition ?? c.edition`), level 1 and 2 features come at 3, a cleric's Divine Strike / Potent Spellcasting is left out (`leftOut`; Blessed Strikes replaces it), spells in their 2024 version, patron lists always prepared, "ki" reads Focus.
+  **Use `classRules(c)` for a sheet's classes**, not `SRD[c.edition].classes`; a picked one keeps working with the switch off. `subclassFits` writes the "How it fits" box, `SubclassPick` in LevelUp.tsx is the list (search above 6). Checked by levelling all 913 of Omer's books' 2014 subclasses to 20 (check script in the project files).
+  Fixed on the way: 2024 Draconic Resilience was 13 + DEX (`draconicAc`, older sheets too), and Life's heavy armor for 2014 multiclass clerics.
 
 ## Backlog / ideas raised
 
-- Both editions, later steps if Omer asks: subclasses, species and backgrounds of the other edition; then whole classes.
+- Both editions, later steps if Omer asks: species and backgrounds of the other edition, 2024 subclasses on 2014 characters; then whole classes.
 - Magic items: effects that last a while (Potion of Climbing) and once-a-day powers without charges are only in the item's text.
 - Followers: summoning spells from books aren't under From a spell yet.
