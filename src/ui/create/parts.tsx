@@ -18,7 +18,7 @@ export function ListSearch({ what, value, onChange }: { what: string; value: str
 export function SearchNote({ what, q, found, hidden }: { what: string; q: string; found: number; hidden?: string }) {
   return (
     <div role="status" className="search-note">
-      {found === 0 && <p className="hint">No {what} found for “{q.trim()}”.</p>}
+      {found === 0 && <p className="hint">No {what} found{q.trim() ? ` for “${q.trim()}”` : ''}.</p>}
       {hidden && <p className="hint">Chosen now: <b>{hidden}</b></p>}
     </div>
   );
@@ -74,6 +74,8 @@ export function ChipPick(props: {
   detail?: (o: string) => React.ReactNode;
   /** The Library book an option comes from; options then stand under their book's name. */
   book?: (o: string) => string | undefined;
+  /** What a search box over a long list looks for, such as "origin feats". */
+  search?: string;
   /** A heading per option instead, such as Skills and Tools; the options come in that order. */
   heading?: (o: string) => string;
 }) {
@@ -87,9 +89,14 @@ export function ChipPick(props: {
     else if (count === 1) onChange([o]);
     else if (valid.length < count) onChange([...valid, o]);
   };
+  const [q, setQ] = useState('');
+  const searching = !!props.search && options.length > 8;
+  const nameOf = (o: string) => (props.name ? props.name(o) : o);
+  const shown = searching ? options.filter((o) => { const b = props.book?.(o); return matches(q, nameOf(o), b && bookName(b)); }) : options;
+  const hidden = valid.filter((o) => !shown.includes(o));
   // Once everything is picked the rest fades. With one pick a faded option can still be tapped, to change your mind.
   const full = valid.length >= count;
-  const headed = (h: (o: string) => string) => [...new Set(options.map(h))].map((name) => ({ book: name, name, items: options.filter((o) => h(o) === name) }));
+  const headed = (h: (o: string) => string) => [...new Set(shown.map(h))].map((name) => ({ book: name, name, items: shown.filter((o) => h(o) === name) }));
   return (
     <div className="pick">
       <div className="pick-head">
@@ -97,9 +104,11 @@ export function ChipPick(props: {
         <span className={valid.length === room ? 'count done' : 'count'}>{valid.length} / {room}</span>
       </div>
       {props.hint && <p className="hint">{props.hint}</p>}
-      {(props.heading ? headed(props.heading) : byBook(options, (o) => props.book?.(o))).map((g, _i, all) => (
+      {searching && <ListSearch what={`${options.length} ${props.search}`} value={q} onChange={setQ} />}
+      {searching && <SearchNote what={props.search!} q={q} found={shown.length} hidden={hidden.length ? hidden.map(nameOf).join(', ') : undefined} />}
+      {(props.heading ? headed(props.heading) : byBook(shown, (o) => props.book?.(o))).map((g, _i, all) => (
       <div key={g.book} className="chips-wrap">
-        {all.length > 1 && <h4 className="chips-book">{g.name}</h4>}
+        {(all.length > 1 || (!!q.trim() && !!props.book)) && <h4 className="chips-book">{g.name}</h4>}
         {g.items.map((o) => {
           const on = valid.includes(o);
           if (out.includes(o)) return <span key={o} className="chip-wrap"><button type="button" className="chip out" disabled>{props.name ? props.name(o) : o}</button></span>;

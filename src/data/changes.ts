@@ -3,6 +3,11 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.226', lines: [
+    'Search for a feat by name or book when you level up, and for an origin feat in the character creator. In Level up you can also show only the feats you qualify for.',
+    'Once you pick a feat at Level up, the list folds away and the feat’s own choices are right under it.',
+    'Searches ignore hyphens and apostrophes, so “half elf” finds “Half-Elf” and the other way round.',
+  ] },
   { version: '1.225', lines: [
     '2024 characters can take subclasses from the 2014 rules. Turn on “Also use the 2014 rules” on the Features page, and Level up lists them under the 2024 ones, also when both have a subclass of the same name.',
     'Once you pick a 2014 subclass, Level up says how it fits your 2024 class: which features come later, and what is left out.',

@@ -848,12 +848,12 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 :root[data-look='pages'] .item-form .seg { padding: 0; background: none; border: 0; }
 :root[data-look='pages'] .item-form .seg button, :root[data-look='pages'] .item-form .seg button:is(:hover, :focus, :active) { flex: none; padding: 8px 12px 8px 2px; background: none; border: 0; box-shadow: none; font: italic 17px var(--text); color: rgb(var(--line-rgb) / .8); }
 :root[data-look='pages'] .item-form .seg button.on { color: var(--accent); }
-:root[data-look='pages'] .item-form .toggle {
+:root[data-look='pages'] :is(.item-form, .sub-list) .toggle {
   position: relative; width: 22px; height: 22px; border: 0; border-radius: 0;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M2.2 2.6 C7 1.6 14 2.3 19.6 1.9 C20.3 7 19.8 13.5 20.2 19.8 C14 20.4 8 19.7 2.1 20.2 C1.6 14 2.4 8 2.2 2.6 Z' fill='none' stroke='%232b1a0c' stroke-opacity='.72' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
-:root[data-look='pages'] .item-form .toggle::after { content: none; }
-:root[data-look='pages'] .item-form .toggle.on::after {
+:root[data-look='pages'] :is(.item-form, .sub-list) .toggle::after { content: none; }
+:root[data-look='pages'] :is(.item-form, .sub-list) .toggle.on::after {
   content: '✓'; left: 50%; top: 50%; width: auto; height: auto; background: none; transition: none; font: 700 21px/1 'IM Fell English', serif; color: var(--accent); transform: translate(-46%, -54%) rotate(-8deg);
 }
 :root[data-look='pages'] .folio .leaf { width: 24px; height: 14px; vertical-align: -1px; }
@@ -862,7 +862,7 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 :root[data-look='pages'] .item-form .folio:has([role='status']) { width: 60px; white-space: normal; text-align: center; font-size: 15px; line-height: 1.15; }
 :root[data-look='pages'] .item-form .folio:has([role='status'])::before, :root[data-look='pages'] .item-form .folio:has([role='status'])::after { content: none; }
 :root[data-look='pages'] .item-form .hand { white-space: nowrap; }
-:root[data-look='pages'] .item-form .toggle-row { gap: 8px; font-size: 17px; white-space: nowrap; }
+:root[data-look='pages'] :is(.item-form, .sub-list) .toggle-row { gap: 8px; font-size: 17px; white-space: nowrap; }
 :root[data-look='pages'] .item-form .attack-preview { border-radius: 3px; }
 
 /* v1.157: room for the phone's bottom bar (see the end of styles.css) */

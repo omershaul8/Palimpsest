@@ -13,6 +13,7 @@ import { SRD_CREDIT, type SrdClass, type SrdSubclass } from '../../lib/srd';
 import type { Ability, Character } from '../../lib/types';
 import { noAnswers } from '../../lib/featPicks';
 import { FeatAsk, NeedTicks, RaisePick } from '../create/FeatAsk';
+import { Toggle } from '../ItemForm';
 import { Swap } from './Swap';
 import { matches } from '../../lib/search';
 import { bookName } from '../../lib/library';
@@ -284,6 +285,46 @@ function TextPicks(props: { label: string; count: number; values: string[]; onCh
   );
 }
 
+/** Cards drawn at once: with many books there can be hundreds of feats. */
+const FEATS_SHOWN = 40;
+
+/** The feats to pick from, with a search. After a pick only the chosen one stays, so its own choices are right under it. */
+function FeatList({ feats, picked, onPick }: { feats: ReturnType<typeof featOptions>; picked: string | null; onPick: (id: string) => void }) {
+  const [q, setQ] = useState('');
+  const [fits, setFits] = useState(false);
+  const [count, setCount] = useState(FEATS_SHOWN);
+  const chosen = feats.find((f) => f.feat.id === picked);
+  const [listed, setListed] = useState(!chosen);
+  const top = useRef<HTMLDivElement>(null);
+  const pick = (id: string) => { onPick(id); setListed(false); setQ(''); setCount(FEATS_SHOWN); requestAnimationFrame(() => top.current?.scrollIntoView({ block: 'nearest' })); };
+  const card = ({ feat, ok, need }: (typeof feats)[number]) => {
+    const on = feat.id === picked;
+    return (
+      <button key={feat.id} type="button" className={`lv-card sub-card ${on ? 'on' : ''} ${ok ? '' : 'off'}`} disabled={!ok} aria-pressed={on} onClick={() => pick(feat.id)}>
+        <span className="row"><b className="grow">{feat.name}</b><EdTag edition={feat.edition} />{feat.type === 'epic-boon' && <span className="tag gold">Epic Boon</span>}{!ok && <span className="tag bad">needs {need}</span>}</span>
+        <small className="clamp"><span className="book-words">{feat.book ? bookName(feat.book) : 'Free rules'}</span> · {feat.desc.replace(/^You gain the following benefits[.:]\s*/, '')}</small>
+      </button>
+    );
+  };
+  if (chosen && !listed && feats.length > 1) return (
+    <div ref={top} className="sub-list">
+      {card(chosen)}
+      <button type="button" className="small-btn sub-again" onClick={() => setListed(true)}>Pick another</button>
+    </div>
+  );
+  const found = feats.filter((f) => (!fits || f.ok) && matches(q, f.feat.name, f.feat.book && bookName(f.feat.book), f.feat.edition));
+  return (
+    <div ref={top} className="sub-list">
+      {feats.length > 6 && <ListSearch what={`${feats.length} feats`} value={q} onChange={(v) => { setQ(v); setCount(FEATS_SHOWN); }} />}
+      {feats.length > 6 && feats.some((f) => !f.ok) && <Toggle checked={fits} label="Only feats I qualify for" onChange={setFits} />}
+      <SearchNote what="feats" q={q} found={found.length} hidden={chosen && !found.includes(chosen) ? chosen.feat.name : undefined} />
+      {found.slice(0, count).map(card)}
+      {found.length > count && <button type="button" className="small-btn sub-again" onClick={() => setCount(count + FEATS_SHOWN)}>Show more ({found.length - count} left)</button>}
+      <p className="hint">More feats come from books you import under Settings › Library.</p>
+    </div>
+  );
+}
+
 function AsiStep({ c, d, set }: StepProps) {
   const { mode, abilities } = d.asi;
   const after = scoresAfter(c, d);
@@ -326,17 +367,10 @@ function AsiStep({ c, d, set }: StepProps) {
       )}
       {mode === 'feat' && (
         <>
-          {feats.map(({ feat, ok, need }) => (
-            <button key={feat.id} type="button" className={`lv-card ${d.asi.featId === feat.id ? 'on' : ''} ${ok ? '' : 'off'}`} disabled={!ok} aria-pressed={d.asi.featId === feat.id}
-              onClick={() => setAsi({ featId: feat.id, answers: d.asi.featId === feat.id ? d.asi.answers : noAnswers() })}>
-              <span className="row"><b className="grow">{feat.name}</b><BookTag book={feat.book} /><EdTag edition={feat.edition} />{feat.type === 'epic-boon' && <span className="tag gold">Epic Boon</span>}{!ok && <span className="tag bad">needs {need}</span>}</span>
-              <small className="clamp">{feat.desc}</small>
-            </button>
-          ))}
+          <FeatList feats={feats} picked={d.asi.featId} onPick={(id) => setAsi({ featId: id, answers: d.asi.featId === id ? d.asi.answers : noAnswers() })} />
           {chosen && <RaisePick c={sheetAt(c, d)} ask={chosen.feat} answers={d.asi.answers} scores={c.abilities} onChange={(answers) => setAsi({ answers })} />}
           {chosen && <FeatAsk c={sheetAt(c, d)} scores={c.abilities} ask={chosen.feat} answers={d.asi.answers} taken={featTaken(c, d)} onChange={(answers) => setAsi({ answers })} />}
-          {chosen && <section className="card"><p className="rule-text">{chosen.feat.desc}</p></section>}
-          <p className="hint">More feats come from books you import under Settings › Library.</p>
+          {chosen && <section className="card"><h3>What it does</h3><p className="rule-text">{chosen.feat.desc}</p></section>}
         </>
       )}
     </div>

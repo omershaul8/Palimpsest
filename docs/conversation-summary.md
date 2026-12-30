@@ -646,6 +646,8 @@ artifact build, deploy workflow, version = commit count).
   ids `2014:<id>`, features and options with `edition: '2014'` (so their limits follow the 2014 rules, `f.edition ?? c.edition`), level 1 and 2 features come at 3, a cleric's Divine Strike / Potent Spellcasting is left out (`leftOut`; Blessed Strikes replaces it), spells in their 2024 version, patron lists always prepared, "ki" reads Focus.
   **Use `classRules(c)` for a sheet's classes**, not `SRD[c.edition].classes`; a picked one keeps working with the switch off. `subclassFits` writes the "How it fits" box, `SubclassPick` in LevelUp.tsx is the list (search above 6). Checked by levelling all 913 of Omer's books' 2014 subclasses to 20 (check script in the project files).
   Fixed on the way: 2024 Draconic Resilience was 13 + DEX (`draconicAc`, older sheets too), and Life's heavy armor for 2014 multiclass clerics.
+- v1.226: feats are searchable where they are picked (Omer picked A, search on the page, from mockups in project files `feat-search/`). Level up: `FeatList` in LevelUp.tsx (search from 7 feats on, "Only feats I qualify for", 40 cards at a time, folds after the pick like the subclasses). Creator's species feat and Lessons of the First Ones:
+  `ChipPick` has `search` ("origin feats"; the box shows from 9 options on). `matches` ignores hyphens and apostrophes. Click-through script: `feat-search/source/check.cjs`.
 
 ## Backlog / ideas raised
 

@@ -12,7 +12,7 @@ export function OriginFeatPick({ c, pick, taken, onChange }: { c: Character; pic
   const ask = lessonAsk(c, pick);
   return (
     <>
-      <ChipPick label={`${LESSONS}: Origin feat`} count={1} options={originFeatOptions(c)} name={(id) => feat(id)?.name ?? id} book={(id) => feat(id)?.book}
+      <ChipPick label={`${LESSONS}: Origin feat`} search="origin feats" count={1} options={originFeatOptions(c)} name={(id) => feat(id)?.name ?? id} book={(id) => feat(id)?.book}
         selected={pick.featId ? [pick.featId] : []} onChange={(v) => onChange(newFeatPick(v[0] ?? null))} detail={(id) => <p className="rule-text">{feat(id)?.desc}</p>} />
       {ask && <RaisePick c={c} ask={ask} answers={pick.answers} scores={c.abilities} onChange={(answers) => onChange({ ...pick, answers })} />}
       {ask && <FeatAsk c={c} ask={ask} scores={c.abilities} answers={pick.answers} taken={taken} onChange={(answers) => onChange({ ...pick, answers })} />}

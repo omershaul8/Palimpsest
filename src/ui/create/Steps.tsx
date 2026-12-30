@@ -164,7 +164,7 @@ export function SpeciesStep({ d, set }: StepProps) {
               selected={d.bonusChoice} onChange={(v) => set({ ...d, bonusChoice: v as Ability[] })} />
           )}
           {sp.featChoice && (
-            <ChipPick label={d.edition === '2014' ? 'Feat' : 'Versatile: origin feat'} count={1} options={speciesFeats(d).map((f) => f.id)} name={(id) => srd.feats.find((f) => f.id === id)?.name ?? id}
+            <ChipPick label={d.edition === '2014' ? 'Feat' : 'Versatile: origin feat'} search={d.edition === '2014' ? 'feats' : 'origin feats'} count={1} options={speciesFeats(d).map((f) => f.id)} name={(id) => srd.feats.find((f) => f.id === id)?.name ?? id}
               selected={d.speciesFeat ? [d.speciesFeat] : []} onChange={(v) => set({ ...d, speciesFeat: v[0] ?? null })}
               detail={(id) => srd.feats.find((f) => f.id === id)?.desc} book={(id) => srd.feats.find((f) => f.id === id)?.book} hint={d.edition === '2024' ? 'Skilled is recommended.' : undefined} />
           )}
