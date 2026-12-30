@@ -627,6 +627,7 @@ artifact build, Pages workflow, version = commit count).
 - v1.220: summoning uses a slot (Omer picked A, slot chips, from mockups in project files `summons/slots/`, and: **the slot is spent only when the summoning actually happened**). `FromSpell` in Allies.tsx pays with `castSpell` when Summon is tapped (`pay`), so also the action, a free casting or a ritual; "No slot" is for scrolls, items and creatures
   already there, and the default when the spell isn't on the sheet (`sheetSpell`). Cast on a summoning spell (`summonFor`) opens `SummonSheet` through `SummonContext` (`src/ui/summoning.ts`, provided by the Sheet) with the slot and Metamagic picked there; closing it spends nothing, summoning turns to the Allies page. Animate Dead and Create Undead have
   "Cast again to keep: …" for undead you already control (`canKeep`).
+- v1.221: Add follower › From a spell shows the character's own summoning spells as chips, and “Another spell” opens a dropdown with all of them (Omer picked B from mockups in project files `summons/menu/`; the menu had listed spells the character doesn't have without saying so). With none of them, one line says so, with a button to show them all.
 
 ## Backlog / ideas raised
 

@@ -3,6 +3,7 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.221', lines: ['Add follower › From a spell shows your character’s own summoning spells first. “Another spell” has all the rest.'] },
   { version: '1.220', lines: ['Summoning uses a spell slot. Pick one you have left, or “No slot” for a scroll, a magic item or creatures that are already with you. It’s spent when you tap Summon.', 'Cast on the Spells page opens the summoning page for spells that bring creatures. If you close it, nothing is spent.'] },
   { version: '1.219', lines: ['Add follower › From a spell has every summoning spell of the free rules, such as Conjure Animals, Animate Dead and Animate Objects. Pick the slot, and the app shows what can appear and how many.', 'Several equal creatures are one line on the Allies page, such as “8 wolves”. Open it to change the hit points of one of them, or of all at once.'] },
   { version: '1.218', lines: ['With Elven Accuracy, an attack with advantage rolls three d20s and the highest counts. It works for attacks with DEX, INT, WIS or CHA, spell attacks included.'] },

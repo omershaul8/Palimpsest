@@ -419,7 +419,9 @@ const NO_SLOT = 'none';
 function FromSpell({ c, spells, cast, replace, onAdd, onKept }: { c: Character; spells: SummonSpell[]; cast?: SummonCast; replace: Replace; onAdd: (f: Follower, paid?: Character) => void; onKept: () => void }) {
   const known = (s: SummonSpell) => !!sheetSpell(c, s);
   const name = (s: SummonSpell) => `${s.name}${s.edition ? ` (${s.edition})` : ''}`;
-  const mine = spells.filter(known), others = spells.filter((x) => !known(x));
+  const mine = cast ? spells : spells.filter(known);
+  /** Picking from every summoning spell, not only the character's own. */
+  const [any, setAny] = useState(false);
   const [id, setId] = useState((mine[0] ?? spells[0])?.id);
   const s = spells.find((x) => x.id === id)!;
   const [slotKey, setSlotKey] = useState<string | null>(null);
@@ -460,17 +462,35 @@ function FromSpell({ c, spells, cast, replace, onAdd, onKept }: { c: Character; 
   const count = Math.min(n ?? o.n, o.n);
   const what = o.block?.name ?? (s.id.endsWith('phantom-steed') ? 'Phantom Steed' : chosen?.name);
   const start = (next: SummonSpell) => { setId(next.id); setSlotKey(null); setBare(next.level); setPick(0); setForm(''); setN(null); setQ(''); };
-  const f = (x: SummonSpell) => <option key={x.id} value={x.id}>{name(x)}</option>;
+  const another = () => { setAny(true); start(spells.find((x) => !known(x)) ?? spells[0]); };
+  if (mine.length === 0 && !any) {
+    return (
+      <div className="add-scroll summon">
+        <p className="hint">Your character has no summoning spells. Add one on the Spells page, or pick any spell for a scroll or a magic item.</p>
+        <button type="button" onClick={another}>Show every summoning spell</button>
+      </div>
+    );
+  }
+  const picks = !cast && mine.length > 0 && (
+    <div className="row wrap filter-chips summon-what" role="group" aria-label="Your spells">
+      <span className="muted small what">Your spells</span>
+      {mine.map((x) => { const on = !any && x.id === s.id; return <button key={x.id} type="button" className={on ? 'chip on' : 'chip'} aria-pressed={on} onClick={() => { setAny(false); start(x); }}>{name(x)}</button>; })}
+      {mine.length < spells.length && <button type="button" className={any ? 'chip on' : 'chip'} aria-pressed={any} onClick={() => { if (!any) another(); }}>Another spell</button>}
+    </div>
+  );
   return (
     <>
       <div className="add-scroll summon">
-        {!cast && <div className="row summon-spell">
-          <label className="field grow"><span>Spell</span>
-            <select value={id} onChange={(e) => start(spells.find((x) => x.id === e.target.value)!)}>
-              {mine.length > 0 ? <><optgroup label="Your spells">{mine.map(f)}</optgroup><optgroup label="Other spells">{others.map(f)}</optgroup></> : others.map(f)}
-            </select>
-          </label>
-        </div>}
+        {picks}
+        {!cast && any && (
+          <div className="row summon-spell">
+            <label className="field grow"><span>Any summoning spell</span>
+              <select value={id} onChange={(e) => start(spells.find((x) => x.id === e.target.value)!)}>
+                {spells.map((x) => <option key={x.id} value={x.id}>{name(x)}</option>)}
+              </select>
+            </label>
+          </div>
+        )}
         {!cast && mineSpell && (
           <div className="row wrap filter-chips summon-what" role="group" aria-label="Cast with">
             <span className="muted small what">Cast with{slots.length ? '' : ' (no slots left)'}</span>
