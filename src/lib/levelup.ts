@@ -1162,6 +1162,8 @@ export function undoLevelUp(c: Character): Character {
     journal: c.journal,
     portrait: c.portrait,
     conditions: c.conditions,
+    onYou: c.onYou,
+    askOnYou: c.askOnYou,
     exhaustion: c.exhaustion,
     inspiration: c.inspiration,
     deathSaves: c.deathSaves,

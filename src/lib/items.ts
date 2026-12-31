@@ -282,6 +282,20 @@ export function modTargets(): { group: string; options: { id: string; label: str
 /** Targets without an amount: resistances and the like, advantage and disadvantage. */
 export const hasNoAmount = (target: string) => isDefenseTarget(target) || /^(adv|dis):/.test(target);
 
+/** The amounts to choose from for a bonus. Speeds and distances go in steps of 5 feet; hit points can be more than 9. The one it has is always there. */
+export function amountsFor(m: Pick<ItemModifier, 'target' | 'amount' | 'set'>): number[] {
+  const run = (from: number, to: number, step = 1) => Array.from({ length: (to - from) / step + 1 }, (_x, i) => to - i * step).filter((n) => n !== 0);
+  const list = m.target === 'crit' ? [19, 18] : isFeet(m.target) ? run(m.set ? 5 : -30, 120, 5) : m.set ? run(1, 30) : m.target === 'hp' ? run(-20, 50) : run(-9, 9);
+  return list.includes(m.amount) ? list : [...list, m.amount].sort((a, b) => b - a);
+}
+const isFeet = (target: string) => target === 'speed' || /^(speed|sense):/.test(target);
+/** Where a bonus starts when its target is picked; one that still fits stays. */
+export function startAmount(target: string, now: number, was: string): number {
+  if (hasNoAmount(target)) return 0;
+  const start = (t: string) => (t === 'crit' ? 19 : isFeet(t) ? (t.startsWith('sense:') ? 60 : 10) : t === 'hp' ? 5 : 1);
+  return now && start(target) === start(was) ? now : start(target);
+}
+
 export const modTargetLabel = (id: string): string =>
   modTargets().flatMap((g) => g.options).find((o) => o.id === id)?.label ?? id;
 
@@ -303,11 +317,11 @@ export function modText(m: ItemModifier): string {
   if (hasNoAmount(m.target)) return `${label}${[only, worn].filter(Boolean).map((x) => ` ${x}`).join('')}${when}`;
   if (m.target === 'crit') return `Critical hit on ${m.amount} to 20${only ? ` ${only}` : ''}${when}`;
   if (/^(sense|speed):/.test(m.target) && !m.by) return `${m.set ? '' : '+'}${label} ${m.amount} ft${when}`;
-  if (m.dice) return `+${m.dice}${m.grows ? ' (grows)' : ''} ${label}${only ? ` ${only}` : ''}${worn ? ` ${worn}` : ''}${when}`;
+  if (m.dice) return `${m.dice.startsWith('-') ? `−${m.dice.slice(1)}` : `+${m.dice}`}${m.grows ? ' (grows)' : ''} ${label}${only ? ` ${only}` : ''}${worn ? ` ${worn}` : ''}${when}`;
   if (m.by) return `${m.set ? '' : '+'}${label}${m.set ? ':' : ' by'} ${m.amount === 1 ? '' : `${m.amount} × `}${SCALES[m.by] ? `your ${SCALES[m.by].replace(/your /, '')}` : m.by}${only ? ` ${only}` : ''}${worn ? ` ${worn}` : ''}${when}`;
   if (m.set) return m.target === 'ac' ? `Armor Class ${m.amount} + DEX without armor` : m.target === 'speed' ? `Speed at least ${m.amount} ft` : `${label} ${m.amount}`;
   const more = [m.max ? `max ${m.max}` : '', worn, only, m.damage ? `${m.damage > 0 ? '+' : ''}${m.damage} damage` : '', m.weapons ? `with ${m.weapons.map((w) => `${w}s`).join(' and ')}` : ''].filter(Boolean).join(', ');
-  return `${m.amount >= 0 ? '+' : ''}${m.amount} ${label}${more ? ` (${more})` : ''}${when}`;
+  return `${m.amount >= 0 ? '+' : '−'}${Math.abs(m.amount)} ${label}${more ? ` (${more})` : ''}${when}`;
 }
 
 /** "2d6 fire", "2 to hit and damage", without a plus sign. */

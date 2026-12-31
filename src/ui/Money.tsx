@@ -8,11 +8,12 @@ import { Curl } from './Curl';
 
 const EMPTY: Coins = { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 };
 
-export function Sheet(props: { title: string; label: string; onClose: () => void; children: React.ReactNode }) {
+/** `keep`: something is filled in, so a tap outside doesn't throw it away. */
+export function Sheet(props: { title: string; label: string; onClose: () => void; keep?: boolean; children: React.ReactNode }) {
   useEscape(props.onClose);
   useBack(props.onClose);
   return (
-    <div className="scrim" {...scrimClose(props.onClose)}>
+    <div className="scrim" {...scrimClose(() => { if (!props.keep) props.onClose(); })}>
       <div className="pad money-sheet" role="dialog" aria-modal="true" aria-label={props.label}>
         <Curl onClose={props.onClose} />
         <div className="grab" />

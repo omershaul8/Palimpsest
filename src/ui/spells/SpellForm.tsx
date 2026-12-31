@@ -120,6 +120,7 @@ export function SpellForm(props: { c: Character; initial: Spell; isNew: boolean;
       <label className="area"><span>Description</span>
         <Writing rows={4} placeholder="What the spell does" value={s.description ?? ''} onChange={(e) => set({ description: e.target.value })} />
       </label>
+      <p className="hint">If it changes your numbers, set that on the spell’s card once you’ve saved it.</p>
       <label className="area"><span>{s.level === 0 ? 'Cantrip upgrade' : 'At higher levels'}</span>
         <Writing rows={2} placeholder={s.level === 0 ? 'Damage increases at levels 5, 11 and 17' : 'Extra effect from a higher slot'} value={s.higher ?? ''} onChange={(e) => set({ higher: e.target.value })} />
       </label>

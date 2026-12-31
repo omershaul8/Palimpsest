@@ -5,7 +5,8 @@ import { ItemArt } from './ItemArt';
 import { containerInfo, holdsText } from '../lib/containers';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { addItem, hasNoAmount, kindHas, modTargets } from '../lib/items';
+import { ActButton } from './ActIcon';
+import { addItem, amountsFor, hasNoAmount, kindHas, modTargets, startAmount } from '../lib/items';
 import { attackDamage, attackToHit, MASTERIES_2024, signed } from '../lib/rules';
 import { DAMAGE_TYPES, ITEM_KINDS, RARITIES, RECHARGE_AMOUNTS, RECHARGE_TIMES, WEAPON_PROPERTIES, type ArmorInfo, type CoinUnit, type Item, type ItemKind, type ItemModifier, type OnHit, type RechargeTime, type WeaponInfo } from '../lib/types';
 import type { ContainerIcon, Character, ItemCast } from '../lib/types';
@@ -31,7 +32,6 @@ const HIT_KINDS: ItemKind[] = ['weapon', 'ammunition', 'ring', 'wondrous', 'othe
 const HIT_MODES = { always: 'Every hit', nat20: 'Natural 20', ask: 'If ticked', switch: 'Switch' } as const;
 type HitMode = keyof typeof HIT_MODES;
 const hitMode = (o: OnHit): HitMode => o.auto ?? (o.lasting ? 'switch' : 'ask');
-const SCORE_RANGE = Array.from({ length: 30 }, (_, i) => 30 - i);
 
 export function Toggle(props: { checked: boolean; label: string; onChange: (v: boolean) => void }) {
   return (
@@ -115,7 +115,7 @@ export function ModRows({ modifiers, onChange }: { modifiers: ItemModifier[]; on
     <>
       {modifiers.map((m, i) => (
         <div key={i} className="mod-row">
-          <select aria-label="What it changes" value={m.target} onChange={(e) => setMod(i, { target: e.target.value, max: undefined, if: undefined, weapons: undefined, set: e.target.value.startsWith('score:') ? m.set : undefined, ...(hasNoAmount(e.target.value) ? { amount: 0 } : m.amount === 0 ? { amount: 1 } : {}) })}>
+          <select aria-label="What it changes" value={m.target} onChange={(e) => setMod(i, { target: e.target.value, max: undefined, if: undefined, weapons: undefined, set: e.target.value === 'crit' || (e.target.value.startsWith('score:') && m.target.startsWith('score:') && m.set) || undefined, amount: startAmount(e.target.value, m.amount, m.target) })}>
             {modTargets().map((g) => (
               <optgroup key={g.group} label={g.group}>{g.options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</optgroup>
             ))}
@@ -126,10 +126,10 @@ export function ModRows({ modifiers, onChange }: { modifiers: ItemModifier[]; on
             </select>
           )}
           {!hasNoAmount(m.target) && <select aria-label="Amount" value={m.amount} onChange={(e) => setMod(i, { amount: Number(e.target.value) })}>
-            {(m.set ? SCORE_RANGE : BONUS_RANGE.filter((n) => n !== 0)).map((n) => <option key={n} value={n}>{m.set ? n : signed(n)}</option>)}
+            {amountsFor(m).map((n) => <option key={n} value={n}>{m.target === 'crit' ? `${n}–20` : m.set ? n : signed(n)}</option>)}
           </select>}
-          <button type="button" className="mini" aria-label="Remove bonus" onClick={() => onChange(modifiers.filter((_, k) => k !== i))}>×</button>
-          {!m.set && <input className="text mod-when" aria-label="Only when" placeholder="only when… (empty = always)" value={m.when ?? ''} onChange={(e) => setMod(i, { when: e.target.value || undefined })} />}
+          <ActButton act="close" label="Remove bonus" onClick={() => onChange(modifiers.filter((_, k) => k !== i))} />
+          {!m.set && <input className="text mod-when" aria-label="Only when" placeholder="only when…" value={m.when ?? ''} onChange={(e) => setMod(i, { when: e.target.value || undefined })} />}
         </div>
       ))}
       <button type="button" className="add" onClick={() => onChange([...modifiers, { target: 'ac', amount: 1 }])}>+ Bonus</button>

@@ -1,4 +1,5 @@
 import { activeItems } from './rules';
+import { spellSources } from './onYou';
 import type { Character } from './types';
 import { DAMAGE_TYPES } from './types';
 
@@ -81,6 +82,11 @@ export function defenseList(c: Character): DefenseEntry[] {
   for (const it of activeItems(c)) for (const m of it.modifiers ?? []) {
     const hit = /^(resist|immune|vuln):(.+)$/.exec(m.target);
     if (hit) add(hit[1] as DefenseKind, hit[2], it.requiresAttunement ? `${it.name} (attuned)` : it.name, m.when);
+  }
+
+  for (const s of spellSources(c)) for (const m of s.modifiers) {
+    const hit = /^(resist|immune|vuln):(.+)$/.exec(m.target);
+    if (hit) add(hit[1] as DefenseKind, hit[2], `${s.name} (spell)`, m.when);
   }
 
   if ((c.conditions ?? []).some((x) => norm(x) === 'petrified')) {

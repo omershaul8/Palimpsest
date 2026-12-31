@@ -2,6 +2,7 @@ import { hurtWhileDown } from './dying';
 import { carried } from './containers';
 import { archery, dueling } from './featEffects';
 import { held } from './hands';
+import { restSpells, spellSources } from './onYou';
 import { restPsi } from './psionics';
 import type { Ability, Attack, Character, Edition, Item, ItemModifier, ProfLevel } from './types';
 
@@ -59,9 +60,9 @@ export const proficiencyBonus = (level: number): number => 2 + Math.floor((Math.
 export const activeItems = (c: Character): Item[] =>
   (c.items ?? []).filter((i) => i.equipped && (!i.requiresAttunement || i.attuned) && i.modifiers?.length);
 
-/** Active items and features from Library books that change numbers (the ones that only count sometimes: while switched on). */
+/** Active items, features that change numbers (the ones that only count sometimes: while switched on) and the spells that are on the character. */
 export const modifierSources = (c: Character): { name: string; modifiers?: ItemModifier[] }[] =>
-  [...activeItems(c), ...(c.features ?? []).filter((f) => f.modifiers?.length && (!f.when || f.on))];
+  [...activeItems(c), ...(c.features ?? []).filter((f) => f.modifiers?.length && (!f.when || f.on)), ...spellSources(c)];
 
 /** Keep current HP within the highest HP after an item that raised it comes off. */
 /** Where every proficiency came from, also those the player took off by hand: what the rules already gave. */
@@ -93,7 +94,7 @@ export const WORN: Record<string, { text: string; holds: (c: Character) => boole
 
 /** Whether a bonus with a condition counts now. One for a situation ("against spells") is never in the numbers, nor is one that is rolled. */
 function counts(c: Character, m: ItemModifier): boolean {
-  if (m.when || m.dice || m.uses) return false;
+  if (m.when || m.dice || m.uses || m.itemId) return false;
   return holds(c, m);
 }
 /** The part of a bonus's conditions that the sheet can check. */
@@ -144,7 +145,7 @@ export function weaponFits(c: Character, a: Attack | undefined, only: string[] |
 
 /** Each item or feature bonus to a target, for breakdowns. Bonuses for some weapons only count when `weapon` is one of them. */
 export const itemBonusParts = (c: Character, target: string, weapon?: string, attack?: Attack): Part[] =>
-  modifierSources(c).flatMap((i) => i.modifiers!.filter((m) => m.target === target && !m.set && !m.max && counts(c, m) && (!m.weapons || (!!weapon && m.weapons.some((w) => weaponKey(w) === weapon))) && (!m.only || weaponFits(c, attack, m.only)))
+  modifierSources(c).flatMap((i) => i.modifiers!.filter((m) => m.target === target && !m.set && !m.max && (counts(c, m) || (!!m.itemId && m.itemId === attack?.itemId)) && (!m.weapons || (!!weapon && m.weapons.some((w) => weaponKey(w) === weapon))) && (!m.only || weaponFits(c, attack, m.only)))
     .map((m) => ({ label: i.name, value: scaled(c, m.by, m.amount) })));
 
 export const itemBonus = (c: Character, ...targets: string[]): number =>
@@ -157,16 +158,31 @@ const itemSet = (c: Character, target: string): Part | undefined =>
 /** Proficiency bonus, with an Ioun Stone of Mastery. */
 export const profBonus = (c: Character): number => proficiencyBonus(totalLevel(c)) + itemBonus(c, 'prof');
 
-/** Ability score after items: "set" items raise it to their number, then bonuses add. Max 30, or the item's own maximum. */
-export function abilityScore(c: Character, a: Ability): number {
-  const capped = modifierSources(c).flatMap((i) => i.modifiers!.filter((m) => m.target === `score:${a}` && m.max && counts(c, m)));
-  const start = capped.reduce((n, m) => Math.max(n, Math.min(m.max!, n + m.amount)), c.abilities[a]);
-  return Math.min(30, Math.max(start, itemSet(c, `score:${a}`)?.value ?? 0) + itemBonus(c, `score:${a}`));
+/** What an item or feature adds to an ability score. `to`: it sets the score to this number. */
+export interface ScoreStep { name: string; by: number; to?: number; item: boolean; spell?: boolean }
+/** Each item's, feature's and spell's share of an ability score, in the order it counts: capped bonuses, then the highest "set" one, then bonuses. Max 30. */
+export function scoreSteps(c: Character, a: Ability): ScoreStep[] {
+  const out: ScoreStep[] = [];
+  let now = c.abilities[a];
+  const go = (src: { name: string; spell?: boolean }, next: number, to?: number) => {
+    if (next !== now) out.push({ name: src.name, by: next - now, ...(to ? { to } : {}), item: (c.items ?? []).some((i) => i === src), ...(src.spell ? { spell: true } : {}) });
+    now = next;
+  };
+  const mine = modifierSources(c).flatMap((src) => src.modifiers!.filter((m) => m.target === `score:${a}` && counts(c, m)).map((m) => ({ src, m })));
+  for (const { src, m } of mine) if (m.max) go(src, Math.max(now, Math.min(m.max, now + m.amount)));
+  const set = mine.filter(({ m }) => m.set).map(({ src, m }) => ({ src, to: scaled(c, m.by, m.amount) })).sort((x, y) => y.to - x.to)[0];
+  if (set && set.to > now) go(set.src, Math.min(30, set.to), Math.min(30, set.to));
+  for (const { src, m } of mine) if (!m.max && !m.set) go(src, Math.min(30, now + scaled(c, m.by, m.amount)));
+  return out;
 }
+/** Ability score after items: "set" items raise it to their number, then bonuses add. Max 30, or the item's own maximum. */
+export const abilityScore = (c: Character, a: Ability): number => scoreSteps(c, a).reduce((n, s) => n + s.by, c.abilities[a]);
 
-/** Highest HP: a Constitution raised by an item counts for every level, and so does a Berserker Axe, as long as it is worn. Hand-made sheets: as typed. */
+/** What spells alone add: on hand-made sheets the typed numbers can't have them in yet. */
+const spellParts = (c: Character, target: string): Part[] => spellSources(c).flatMap((s) => s.modifiers.filter((m) => m.target === target && !m.set).map((m) => ({ label: s.name, value: m.amount })));
+/** Highest HP: a Constitution raised by an item counts for every level, and so does a Berserker Axe, as long as it is worn. Hand-made sheets: as typed, plus spells such as Aid. */
 export function maxHp(c: Character): number {
-  if (!c.locked) return c.hp.max;
+  if (!c.locked) return c.hp.max + spellParts(c, 'hp').reduce((n, p) => n + p.value, 0);
   return Math.max(1, c.hp.max + (abilityMod(c, 'con') - modifier(c.abilities.con) + itemBonus(c, 'hp-level')) * totalLevel(c) + itemBonus(c, 'hp'));
 }
 
@@ -199,7 +215,7 @@ export const skillBonus = (c: Character, skillId: string): number => partsTotal(
 /** Passive score: advantage that always counts (a Sentinel Shield) adds 5. */
 export function passive(c: Character, skillId: string): number {
   const all = modifierSources(c).flatMap((i) => i.modifiers!).filter((m) => !m.when).map((m) => m.target);
-  const has = (side: string) => all.includes(`${side}:skill:${skillId}`) || all.includes(`${side}:checks`);
+  const has = (side: string) => all.includes(`${side}:skill:${skillId}`) || all.includes(`${side}:checks`) || all.includes(`${side}:check:${SKILLS.find((s) => s.id === skillId)?.ability}`);
   return 10 + skillBonus(c, skillId) + itemBonus(c, `passive:${skillId}`) + (has('adv') ? 5 : 0) - (has('dis') ? 5 : 0);
 }
 
@@ -350,6 +366,7 @@ const restConcentration = (c: Character, long: boolean): Pick<Character, 'concEn
 export function shortRest(c: Character): Character {
   return {
     ...c,
+    ...(c.onYou?.length ? { onYou: restSpells(c, false).kept } : {}),
     ...restConcentration(c, false),
     spellcasting: { ...c.spellcasting, concentration: restEndsConcentration(c, false) ? '' : c.spellcasting.concentration, pact: { ...c.spellcasting.pact, used: 0 }, innate: false, metaNote: null },
     features: c.features.map((f) => restPsi(f.recharge === 'short' ? { ...f, usesUsed: 0 } : f.shortRegain ? { ...f, usesUsed: Math.max(0, f.usesUsed - f.shortRegain) } : f, false)),
@@ -379,10 +396,12 @@ export function longRest(c: Character): Character {
     regain -= back;
   }
   const s = shortRest(c);
+  const onYou = c.onYou?.length ? { onYou: restSpells(c, true).kept } : {};
   return {
     ...s,
+    ...onYou,
     classes,
-    hp: { ...c.hp, current: maxHp(c), temp: 0 },
+    hp: { ...c.hp, current: maxHp({ ...c, ...onYou }), temp: 0 },
     deathSaves: { successes: 0, failures: 0 },
     exhaustion: Math.max(0, c.exhaustion - 1),
     ...restConcentration(c, true),
@@ -410,8 +429,19 @@ export const classSummary = (c: Character): string =>
  * Hand-made sheets: the number typed in.
  */
 export function acBreakdown(c: Character): { total: number; parts: Part[] } {
-  if (!c.locked) return { total: c.ac, parts: [{ label: 'Set by hand', value: c.ac }] };
   const dex = abilityMod(c, 'dex');
+  // Barkskin: AC can't be less than this, whatever it is made of.
+  const finish = (parts: Part[]) => {
+    const least = itemSet(c, 'ac-least');
+    if (least && least.value > partsTotal(parts)) parts.push({ label: `${least.label} (at least ${least.value})`, value: least.value - partsTotal(parts) });
+    return { total: partsTotal(parts), parts };
+  };
+  if (!c.locked) {
+    const parts: Part[] = [{ label: 'Set by hand', value: c.ac }];
+    const mage = spellSources(c).find((s) => s.modifiers.some((m) => m.target === 'ac' && m.set));
+    if (mage && !c.items.some((i) => i.equipped && i.armor && i.armor.category !== 'Shield') && 13 + dex > c.ac) parts.push({ label: mage.name, value: 13 + dex - c.ac });
+    return finish([...parts, ...spellParts(c, 'ac')]);
+  }
   const equipped = c.items.filter((i) => i.equipped && i.armor);
   const armor = equipped.find((i) => i.armor!.category !== 'Shield');
   const shield = equipped.find((i) => i.armor!.category === 'Shield');
@@ -438,15 +468,17 @@ export function acBreakdown(c: Character): { total: number; parts: Part[] } {
   if (shield) parts.push({ label: shield.name, value: shield.armor!.base + (shield.magicBonus ?? 0) });
   // Worn items such as a Ring of Protection; an item that needs attunement only counts once attuned.
   parts.push(...itemBonusParts(c, 'ac'));
-  return { total: partsTotal(parts), parts };
+  return finish(parts);
 }
 
 /** Speed after exhaustion, and where it comes from. */
 export function speedBreakdown(c: Character): { total: number; parts: Part[] } {
-  const parts: Part[] = [{ label: c.locked ? c.speedSource || 'Species' : 'Set by hand', value: c.speed }, ...(c.locked ? itemBonusParts(c, 'speed') : [])];
+  const parts: Part[] = [{ label: c.locked ? c.speedSource || 'Species' : 'Set by hand', value: c.speed }, ...(c.locked ? itemBonusParts(c, 'speed') : spellParts(c, 'speed'))];
   // "Your speed becomes 30 feet, unless it is higher."
   const least = c.locked ? itemSet(c, 'speed') : undefined;
   if (least && least.value > partsTotal(parts)) parts.push({ label: least.label, value: least.value - partsTotal(parts) });
+  // Haste doubles it, Slow halves it.
+  for (const s of spellSources(c)) for (const m of s.modifiers) if (m.target === 'speed-times') parts.push({ label: `${s.name} (${m.amount > 1 ? 'doubled' : 'halved'})`, value: m.amount > 1 ? partsTotal(parts) : -Math.ceil(partsTotal(parts) / 2) });
   const ex = c.exhaustion;
   const base = partsTotal(parts);
   if (ex > 0 && c.edition === '2024') parts.push({ label: `Exhaustion ${ex}`, value: -5 * ex });

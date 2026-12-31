@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newCharacter } from './character';
-import { addItem, addSrdItem, canEquip, catalog, itemAttack, modText, parseCost, removeItem, srdItem, updateItem, useCharges, itemTitle } from './items';
+import { addItem, addSrdItem, amountsFor, canEquip, catalog, itemAttack, modText, parseCost, removeItem, srdItem, startAmount, updateItem, useCharges, itemTitle } from './items';
 import { abilityMod, abilityScore, acBreakdown, attackDamage, attackToHit, carryingCapacity, initiative, longRest, saveBonus, shortRest, skillBonus, spellSaveDC, speedBreakdown } from './rules';
 import { SRD } from './srd';
 import type { Character, Item } from './types';
@@ -141,7 +141,7 @@ describe('item bonuses to the character', () => {
   });
   it('describe themselves', () => {
     expect(modText({ target: 'ac', amount: 1 })).toBe('+1 Armor Class');
-    expect(modText({ target: 'save:dex', amount: -2 })).toBe('-2 Dexterity save');
+    expect(modText({ target: 'save:dex', amount: -2 })).toBe('−2 Dexterity save');
     expect(modText({ target: 'score:str', amount: 19, set: true })).toBe('Strength score 19');
   });
   it('rests give back "all" charges at the right time', () => {
@@ -183,5 +183,23 @@ describe('itemTitle', () => {
     expect(itemTitle({ name: 'Longsword', magicBonus: 1 })).toBe('Longsword +1');
     expect(itemTitle({ name: 'Ammunition +1', magicBonus: 1 })).toBe('Ammunition +1');
     expect(itemTitle({ name: 'Rope' })).toBe('Rope');
+  });
+});
+
+describe('amounts to choose for a bonus', () => {
+  it('fit what the bonus is for, and keep the one it has', () => {
+    expect(amountsFor({ target: 'ac', amount: 1 })).toHaveLength(18);
+    expect(amountsFor({ target: 'hp', amount: 5 })).toContain(10);
+    expect(amountsFor({ target: 'speed', amount: 10 })).toContain(-15);
+    expect(amountsFor({ target: 'speed', amount: 7 })).toContain(7);
+    expect(amountsFor({ target: 'crit', amount: 19, set: true })).toEqual([19, 18]);
+    expect(amountsFor({ target: 'score:con', amount: 19, set: true })).toContain(30);
+  });
+  it('start at something sensible when the target changes', () => {
+    expect(startAmount('speed', 1, 'ac')).toBe(10);
+    expect(startAmount('save:con', 2, 'ac')).toBe(2);
+    expect(startAmount('hp', 0, 'adv:attack')).toBe(5);
+    expect(startAmount('resist:fire', 3, 'ac')).toBe(0);
+    expect(startAmount('ac', 0, 'resist:fire')).toBe(1);
   });
 });

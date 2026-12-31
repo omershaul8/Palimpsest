@@ -16,6 +16,8 @@ import { ConcEnd } from './ConcEnd';
 import { watchConcentration } from '../lib/concentration';
 import { watchCharges } from '../lib/itemSpells';
 import { LastCharge } from './ItemCast';
+import { AskOnYou } from './OnYou';
+import { watchSpells } from '../lib/onYou';
 import { SpellsTab } from './tabs/Spells';
 import type { Edit, TabProps } from './types';
 import { SummonContext, type SummonCast } from './summoning';
@@ -33,7 +35,7 @@ const TABS: { id: string; name: string; icon: IconName; View: (p: TabProps) => J
 ];
 
 export function Sheet({ c, onChange: save, onBack }: { c: Character; onChange: (next: Character) => void; onBack: () => void }) {
-  const onChange = (next: Character) => save(watchCharges(c, watchConcentration(c, next)));
+  const onChange = (next: Character) => save(watchCharges(c, watchSpells(c, watchConcentration(c, next))));
   const [tab, setTab] = useState('abilities');
   const [pad, setPad] = useState(false);
   const [portrait, setPortrait] = useState(false);
@@ -119,6 +121,7 @@ export function Sheet({ c, onChange: save, onBack }: { c: Character; onChange: (
       </>)}
       <ConcEnd c={c} replace={onChange} />
       <LastCharge c={c} replace={onChange} />
+      <AskOnYou c={c} replace={onChange} />
       {pad && <HpPad {...props} onClose={() => setPad(false)} />}
       {summoning && <SummonSheet {...props} cast={summoning} onClose={() => setSummoning(null)} onDone={() => { setSummoning(null); if (pages) turnTo('allies', 1); else pick('allies'); }} />}
       {resting && <RestSheet c={c} replace={onChange} onClose={() => setResting(false)} />}

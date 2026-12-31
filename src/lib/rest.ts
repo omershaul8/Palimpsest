@@ -1,3 +1,4 @@
+import { restSpells } from './onYou';
 import { groupName } from './summons';
 import { abilityMod, applyHealing, longRest, regainCharges, restEndsConcentration, shortRest } from './rules';
 import { restoreAmount, setPoints, shortRestPoints, sorceryPoints, sorcerousRestoration } from './metamagic';
@@ -83,6 +84,8 @@ export function shortRestLines(c: Character): RestLine[] {
   const back = shortRestPoints(c);
   if (back) { const p = sorceryPoints(c)!; out.push({ label: 'Sorcery points', detail: `${p.left} → ${p.left + back} (Sorcerous Restoration)` }); }
   for (const i of c.items) if (i.charges && i.charges.used > 0 && SHORT_TIMES.includes(i.charges.when)) out.push({ label: i.name, detail: i.charges.regain === 'all' ? chargesBack(i.charges.max, i.charges.used) : `+${i.charges.regain} charges (roll)` });
+  const over = restSpells(c, false).ended;
+  if (over.length) out.push({ label: 'Spells on you', detail: `${over.join(', ')} end${over.length === 1 ? 's' : ''}` });
   if (restEndsConcentration(c, false)) out.push({ label: 'Concentration', detail: `${c.spellcasting.concentration} ends` });
   return out;
 }
@@ -110,6 +113,8 @@ export function longRestLines(c: Character): RestLine[] {
   c.items.forEach((i, n) => {
     if (i.charges && after.items[n].charges!.used < i.charges.used) out.push({ label: i.name, detail: chargesBack(i.charges.max, i.charges.used) });
   });
+  const over = restSpells(c, true).ended;
+  if (over.length) out.push({ label: 'Spells on you', detail: `${over.join(', ')} end${over.length === 1 ? 's' : ''}` });
   if (c.spellcasting.concentration) out.push({ label: 'Concentration', detail: `${c.spellcasting.concentration} ends` });
   const groups = (c.followers ?? []).filter((f) => f.group?.some((x) => (x.current > 0 && x.current < f.hp.max) || x.temp)).map((f) => `${groupName(f)} back to ${f.hp.max} HP each`);
   const allies = (c.followers ?? []).filter((f) => f.block && !f.group && (f.hp.current < f.hp.max || f.hp.temp)).map((f) => (f.hp.current < f.hp.max ? `${f.name} ${f.hp.current}→${f.hp.max} HP` : `${f.name} (temp HP ends)`));

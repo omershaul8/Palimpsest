@@ -3,10 +3,11 @@
 import { isAway } from './containers';
 import { itemTitle } from './items';
 import type { D20Kind, RollEffects } from './dice';
+import { takeOff } from './onYou';
 import { hasNoAmount, modText, onHitText } from './items';
 import { ELVEN, featNamed, featSituations } from './featEffects';
 import { holds, modifierSources, scaled, totalLevel, weaponFits, weaponKey } from './rules';
-import type { Ability, Character, Feature, Item, ItemModifier, OnHit } from './types';
+import type { Ability, Character, Feature, Item, ItemModifier, OnHit, OnYou } from './types';
 
 /** What is being rolled, for finding what applies to it. */
 export interface RollContext { kind: D20Kind | 'damage'; ability?: Ability; skill?: string; attackId?: string; spell?: boolean; damageType?: string; label?: string; reaction?: boolean; death?: boolean; keep?: { spell: string; dc: number } }
@@ -31,7 +32,9 @@ export interface RollOption {
   /** Ticked to begin with (natural 20 ones: once a 20 is rolled). */
   on: boolean;
   /** What ticking it uses up. */
-  cost?: { itemId?: string; charges?: number; qty?: number; featureId?: string; uses?: number };
+  cost?: { itemId?: string; charges?: number; qty?: number; featureId?: string; uses?: number; spell?: OnYou };
+  /** From a spell on you that always counts: said in a line, not ticked. */
+  steady?: boolean;
   /** A switch on the item itself, remembered between rolls. */
   lasting?: { itemId: string };
   group?: string;
@@ -71,6 +74,8 @@ export const diceNow = (grows: Record<string, string> | undefined, level: number
   Object.entries(grows ?? {}).filter(([l]) => Number(l) <= level).sort((a, b) => Number(b[0]) - Number(a[0]))[0]?.[1];
 /** The feature whose uses pay for this: itself, or the feat it was picked for. */
 const payer = (c: Character, f: Feature): Feature | undefined => [f, c.features.find((x) => x.id === f.from)].find((x) => x?.usesMax);
+/** "+1d4 radiant", "−1d4". */
+export const diceWord = (dice: string, type = ''): string => `${dice.startsWith('-') ? `−${dice.slice(1)}` : `+${dice}`}${type ? ` ${type}` : ''}`;
 const attunedIfNeeded = (i: Item) => !i.requiresAttunement || i.attuned;
 
 const aboutConcentration = (when?: string) => /concentrat/i.test(when ?? '');
@@ -92,6 +97,7 @@ export function rollSituations(c: Character, x: RollContext): { notes: RollEffec
     const side = /^(adv|dis):(.+)$/.exec(m.target);
     // The rest is in the numbers already.
     if (!side && !m.when && !m.dice && !m.uses) return;
+    if (m.itemId && m.itemId !== weapon?.id) return;
     if (m.dice && !m.instead && replaced.some((r) => src.name.toLowerCase().includes(r))) return;
     if (m.target === 'crit' || !holds(c, m) || (m.only && !weaponFits(c, attack, m.only))) return;
     if (m.with === 'this' && src !== weapon) return;
@@ -104,12 +110,12 @@ export function rollSituations(c: Character, x: RollContext): { notes: RollEffec
     const amount = scaled(c, m.by, m.amount);
     const pay = m.uses && 'usesMax' in src ? payer(c, src as Feature) : undefined;
     if (m.uses && 'usesMax' in src && !pay) return;
-    const spend = pay && { featureId: pay.id, uses: m.uses };
+    const spend = pay ? { featureId: pay.id, uses: m.uses } : m.once ? { spell: c.onYou!.find((o) => o.name === src.name)! } : undefined;
     options.push({
-      id: `m${i}.${j}`, source: src.name, on: (!!m.dice || !!m.when) && fits && !m.uses,
-      ...(side ? { effect: side[1] as 'adv' | 'dis' } : m.dice ? (damage ? { dice: m.dice, type: x.damageType || 'damage' } : { plus: m.dice }) : damage ? { damageBonus: amount } : { bonus: amount, ...(m.damage ? { damageBonus: m.damage } : {}) }),
+      id: `m${i}.${j}`, source: src.name, on: (!!m.dice || !!m.when) && fits && !m.uses && !m.once, ...('spell' in src && m.dice && !damage && fits && !m.once ? { steady: true } : {}),
+      ...(side ? { effect: side[1] as 'adv' | 'dis' } : m.dice ? (damage ? { dice: m.dice, type: m.type || x.damageType || 'damage' } : { plus: m.dice }) : damage ? { damageBonus: amount } : { bonus: amount, ...(m.damage ? { damageBonus: m.damage } : {}) }),
       ...(spend ? { cost: spend } : {}),
-      label: [side ? (side[1] === 'adv' ? 'Advantage' : 'Disadvantage') : m.dice ? `+${m.dice}` : `${amount < 0 ? '−' : '+'}${Math.abs(amount)}${damage ? ' damage' : ''}${m.damage ? ` to hit, +${m.damage} damage` : ''}`, m.when, pay && `(${pay.usesMax - pay.usesUsed} left)`].filter(Boolean).join(' '),
+      label: [side ? (side[1] === 'adv' ? 'Advantage' : 'Disadvantage') : m.dice ? diceWord(m.dice, damage ? m.type || 'damage' : m.once ? 'once' : '') : `${amount < 0 ? '−' : '+'}${Math.abs(amount)}${damage ? ' damage' : ''}${m.damage ? ` to hit, +${m.damage} damage` : ''}`, m.when, pay && `(${pay.usesMax - pay.usesUsed} left)`].filter(Boolean).join(' '),
     });
   }));
   // The roll card does Elven Accuracy itself, with a third d20.
@@ -160,6 +166,7 @@ export function rollSituations(c: Character, x: RollContext): { notes: RollEffec
 
 /** Is there enough left to pay for an option? */
 export function canPay(c: Character, o: RollOption): boolean {
+  if (o.cost?.spell) return !!c.onYou?.some((x) => x.name === o.cost!.spell!.name);
   if (o.cost?.featureId) { const f = c.features.find((x) => x.id === o.cost!.featureId); return !!f && f.usesMax - f.usesUsed >= (o.cost.uses ?? 1); }
   const it = o.cost && c.items.find((i) => i.id === o.cost!.itemId);
   if (!o.cost) return true;
@@ -168,6 +175,13 @@ export function canPay(c: Character, o: RollOption): boolean {
 
 /** Pay for an option, or (`back`) take the payment back; also flips a lasting switch. Changes `d`. */
 export function settle(d: Character, o: RollOption, back = false): void {
+  const spell = o.cost?.spell;
+  if (spell) {
+    // Used up, the spell is over, and so is your concentration on it.
+    d.onYou = back ? [...(d.onYou ?? []), spell] : takeOff(d, spell.name).onYou;
+    if (spell.conc) d.spellcasting.concentration = back ? spell.name : '';
+    return;
+  }
   const f = o.cost?.featureId ? d.features.find((x) => x.id === o.cost!.featureId) : undefined;
   if (f) f.usesUsed = Math.min(f.usesMax, Math.max(0, f.usesUsed + (back ? -1 : 1) * (o.cost!.uses ?? 1)));
   const it = d.items.find((i) => i.id === (o.cost?.itemId ?? o.lasting?.itemId));

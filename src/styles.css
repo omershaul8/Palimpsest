@@ -437,9 +437,14 @@ button.accent { color: var(--accent); }
 .toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: left .15s, background .15s; }
 .toggle.on { background: var(--accent); border-color: var(--accent); }
 .toggle.on::after { left: 18px; background: var(--accent-ink); }
-.mod-row { display: grid; grid-template-columns: 1fr auto auto 32px; gap: 6px; align-items: center; }
-.mod-row { padding-bottom: 4px; }
-.mod-row .mod-when { grid-column: 1 / -1; font-size: 13px; padding: 5px 10px; }
+/* A bonus: what it changes and the cross on the first line, how much and when on the second. */
+.mod-row { display: grid; grid-template-columns: auto auto 1fr 36px; gap: 6px 8px; align-items: center; padding-bottom: 16px; }
+.mod-row > :is(select, input) { grid-row: 2; }
+.mod-row > select:first-child { grid-area: 1 / 1 / 2 / 4; }
+.mod-row > .act { grid-area: 1 / 4; margin: -6px 0 -6px -12px; }
+.mod-row .mod-when { grid-column: 3 / 5; min-width: 0; font-size: 14px; padding: 5px 10px; }
+.mod-row:not(:has(select:nth-of-type(3))) .mod-when { grid-column: 2 / 5; }
+.mod-row:not(:has(select:nth-of-type(2))) .mod-when { grid-column: 1 / 5; }
 .cast-row { display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .cast-row b { font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
 .hit-row { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; border-bottom: 1px dashed var(--line-strong); }
@@ -808,7 +813,6 @@ html, body { touch-action: pan-x pan-y; }
 .def-pop { display: flex; flex-direction: column; gap: 3px; max-width: 240px; }
 .def-pop b { color: var(--bad); }
 .def-pop .link { align-self: flex-start; margin-top: 4px; }
-.chip.add.cond-done { font-weight: 600; }
 
 /* Portrait motion (v1.76): HP reactions in the sheet header. */
 .ring-wrap.re-hit.re-a { animation: shake-a .45s; }
@@ -1750,6 +1754,11 @@ button.act-remove { color: var(--muted); }
 .score-table .none { opacity: .4; }
 .score-table .short, .score-table.many .long { display: none; }
 .score-table.many .short { display: inline; }
+.score-table.tight { font-size: 14px; }
+.score-table.tight :is(th, td) { padding-inline: 1px; }
+.score-table.tight thead th { padding-inline: 3px; font-size: 12px; letter-spacing: -.02em; }
+.score-table.tight thead th:last-child { padding-right: 0; }
+@media (max-width: 340px) { .score-table.tight thead th { padding-inline: 1px; } }
 .sources .hint { margin: 6px 0 0; }
 .base-ask { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
 .base-ask button { flex: none; }
@@ -1764,3 +1773,35 @@ button.act-remove { color: var(--muted); }
 .source-list dd span { display: block; }
 .money-sheet:has(> .sources) { max-height: 90vh; max-height: 90dvh; overflow-y: auto; }
 .sources button.link { font-size: 15px; margin-top: 8px; }
+.score-parts { border-top: 1px solid rgb(var(--line-rgb) / .25); }
+
+/* Spells on you (Bless, Haste…): the window with the conditions, and what they do to the numbers. */
+:root { --spell-ink: var(--accent); }
+.spelled { color: var(--spell-ink); font-style: normal; }
+.checks em.spelled { font-size: .85em; }
+.chip.on-spell { color: var(--spell-ink); border-color: color-mix(in srgb, var(--spell-ink) 55%, transparent); background: color-mix(in srgb, var(--spell-ink) 12%, transparent); }
+.with-spells { margin: 6px 0 0; font-size: 14px; color: var(--spell-ink); }
+.ony-head { align-items: center; }
+.ony-head h4 { margin: 0; }
+.ony-line { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid rgb(var(--line-rgb) / .25); }
+:is(.ony-line, .ony-add) b { display: block; font-size: 17px; }
+:is(.ony-line, .ony-add) small { display: block; font-size: 14px; line-height: 1.3; color: var(--muted); }
+.on-you .picker { padding: 6px 0 4px; }
+.on-you .search { width: 100%; }
+.sources.on-you section > h4 { margin-top: 14px; }
+.ony-item { border-top: 1px solid rgb(var(--line-rgb) / .25); }
+.ony-add { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; width: 100%; padding: 9px 0; border: 0; border-radius: 0; background: none; color: inherit; text-align: left; font: inherit; }
+.ony-add > :is(b, small) { grid-column: 1; }
+.ony-mark { grid-area: 1 / 2 / 3; width: 26px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ony-add[aria-expanded='true'] .ony-mark { transform: rotate(180deg); }
+.ony-open { scroll-margin-bottom: calc(8px + var(--safe-b, 0px)); }
+.ony-open > .primary { margin: 4px 0 12px; }
+.ony-picks { display: grid; gap: 8px; padding: 4px 0 8px; }
+.ony-picks label { display: grid; grid-template-columns: 1fr 1.4fr; align-items: center; gap: 10px; font-size: 15px; }
+.while-on { display: flex; align-items: center; gap: 10px; padding: 4px 0; border: solid rgb(var(--line-rgb) / .3); border-width: 1px 0; }
+.while-on > span { flex: 1; min-width: 0; }
+.while-on b { display: block; }
+.while-on small { display: block; font-size: 14.5px; line-height: 1.3; overflow-wrap: anywhere; }
+:is(.sources, :root[data-look='pages'] .sources) .mods-form { padding: 6px 0 0; background: none; border: 0; box-shadow: none; width: auto; height: auto; min-height: 0; max-height: none; overflow: visible; }
+.ony-ask { margin: 6px 0 0; font-size: 18px; }
+.ony-foot { gap: 8px; margin-top: 14px; }

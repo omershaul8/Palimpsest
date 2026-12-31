@@ -7,7 +7,7 @@ import { acSituations, saveNotes } from '../lib/situations';
 import { useEffect, useRef, useState } from 'react';
 import { endConcentration } from '../lib/concentration';
 import {
-  acBreakdown, applyDamage, applyHealing, classSummary, concentrationDC, saveBonus, CONDITIONS, exhaustionEffects, initiative, inspirationLabel,
+  acBreakdown, applyDamage, applyHealing, classSummary, concentrationDC, saveBonus, exhaustionEffects, initiative, inspirationLabel,
   maxHp, type Part, profBonus, signed, speedBreakdown,
 } from '../lib/rules';
 import { RollButton, useDice } from './dice/Dice';
@@ -24,6 +24,8 @@ import type { TabProps } from './types';
 import { Floating } from './outside';
 import { useBack } from './back';
 import { ActButton } from './ActIcon';
+import { onYou } from '../lib/onYou';
+import { OnYouWindow } from './OnYou';
 
 /** Hero header: name, HP ring (tap for the number pad), key numbers and status chips. */
 export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, onRest }: TabProps & { onBack: () => void; onHp: () => void; onLevelUp: () => void; onPortrait: () => void; onRest: () => void }) {
@@ -32,8 +34,11 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
   const [lvMenu, setLvMenu] = useState<'menu' | 'confirm' | null>(null);
   const [explain, setExplain] = useState<'ac' | 'speed' | null>(null);
   const conc = archName(c.spellcasting.concentration);
+  const spells = onYou(c).length;
   const ac = acBreakdown(c);
   const speed = speedBreakdown(c);
+  // A hand-made sheet keeps its typed numbers, so what spells make of them is said under them.
+  const withSpells = c.locked || !spells ? [] : [ac.total !== c.ac ? `AC ${ac.total}` : '', speed.total !== c.speed ? `speed ${speed.total} ft` : ''].filter(Boolean);
   const toggle = (k: 'ac' | 'speed') => setExplain((e) => (e === k ? null : k));
   const effects = exhaustionEffects(c.edition, c.exhaustion);
   const frac = hpFraction(c);
@@ -97,6 +102,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
           : <label className="pill"><NumInput value={c.speed} min={0} label="Speed" onChange={(v) => edit((d) => { d.speed = v; })} /><small>Speed</small></label>}
         <div className="pill"><b>{signed(profBonus(c))}</b><small>Prof</small></div>
       </div>
+      {withSpells.length > 0 && <p className="with-spells">With spells: {withSpells.join(', ')}</p>}
 
       {missing.map((m) => (
         <p key={m.name} className="hint missing-book">{libraryBooks().some((b) => b.id === m.book)
@@ -146,20 +152,11 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
         {c.conditions.map((k) => (
           <button key={k} type="button" className="chip cond" onClick={() => edit((d) => { d.conditions = d.conditions.filter((x) => x !== k); })} title="Remove">{k} ×</button>
         ))}
-        <button type="button" className={showConditions ? 'chip add cond-done' : 'chip add'} onClick={() => setShowConditions((s) => !s)}>{showConditions ? '✓ Done' : '+ Condition'}</button>
+        {spells > 0 && <button type="button" className="chip on-spell" onClick={() => setShowConditions(true)}>{spells === 1 ? '1 spell on you' : `${spells} spells on you`}</button>}
+        <button type="button" className="chip add" onClick={() => setShowConditions(true)}>+ Condition or spell</button>
       </div>
       {effects.length > 0 && <div className="effects">{effects.join(' · ')}</div>}
-      {showConditions && (
-        <div className="status picker">
-          {CONDITIONS.map((k) => {
-            const on = c.conditions.includes(k);
-            return (
-              <button key={k} type="button" className={on ? 'chip cond' : 'chip'} onClick={() => edit((d) => { d.conditions = on ? d.conditions.filter((x) => x !== k) : [...d.conditions, k]; })}>{k}</button>
-            );
-          })}
-        </div>
-      )}
-
+      {showConditions && <OnYouWindow c={c} edit={edit} replace={replace} onClose={() => setShowConditions(false)} />}
     </header>
   );
 }

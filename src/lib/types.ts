@@ -62,6 +62,8 @@ export interface Spell {
   notes?: string;
   /** Cast with this ability instead of the sheet's spellcasting ability (2024 lineage spells, Magic Initiate, another class). */
   ability?: Ability;
+  /** What the player says it adds while it is on you ("While it's on you" on the spell's card). onYou.ts counts it. */
+  mods?: ItemModifier[];
   /** Where the spell comes from: class, species, feat, subclass… ("Added" for spells added by hand). */
   source?: string;
 }
@@ -135,7 +137,16 @@ export interface ItemModifier {
   instead?: string;
   /** Ticking it on the roll card spends this many uses of the feat it belongs to. */
   uses?: number;
+  /** Damage dice: their type, when it isn't the weapon's. */
+  type?: string;
+  /** Attack and damage only: with this one item of the bag. */
+  itemId?: string;
+  /** A spell's die that can be used once: ticking it ends the spell. */
+  once?: boolean;
 }
+
+/** A spell that is on the character (onYou.ts). `pick`: what was chosen for it; `conc`: held by the character's own concentration. */
+export interface OnYou { name: string; edition?: Edition; pick?: string[]; conc?: boolean }
 
 /** Another damage die for some weapons: a spear that deals 1d8. The better of the two counts. */
 export interface WeaponDie { only: string[]; damage?: string; versatile?: string }
@@ -445,6 +456,9 @@ export interface Character {
   lastCharge?: string;
   /** Concentration ended (or its last creature is gone) and the pop-up about it isn't answered yet. */
   concEnded?: ConcEnded;
+  /** Spells that are on the character now, and the one just cast that the app still asks about. */
+  onYou?: OnYou[];
+  askOnYou?: OnYou & { level: number };
   spells: Spell[];
   items: Item[];
   coins: { cp: number; sp: number; ep: number; gp: number; pp: number };

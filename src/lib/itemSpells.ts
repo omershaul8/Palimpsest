@@ -1,6 +1,7 @@
 import { idRules } from './editions';
 import { rollDice } from './dice';
 import { charLevel, isSpellAttack, spellBeams, spellDamage, spellDamageType, spellSave } from './metamagic';
+import { noteCast } from './onYou';
 import { syncItemAttack, useCharges } from './items';
 import { profBonus, signed, spellAttack, spellSaveDC } from './rules';
 import { LEVEL_LABEL, srdSpell } from './spells';
@@ -261,7 +262,7 @@ export function castItem(c: Character, itemId: string, x: ItemSpell, cost: numbe
   if (!item || itemBlocked(c, item, x) || cost < x.cost || (cost > 0 && chargesLeft(item) < cost)) return null;
   const s = asSpell(item, x);
   const items = cost ? c.items.map((i) => (i.id === itemId ? useCharges(i, cost) : i)) : c.items;
-  return { ...c, items, turn: spendSpell(c, s), ...(s.concentration ? { spellcasting: { ...c.spellcasting, concentration: s.name } } : {}) };
+  return noteCast({ ...c, items, turn: spendSpell(c, s), ...(s.concentration ? { spellcasting: { ...c.spellcasting, concentration: s.name } } : {}) }, s, x.level + (cost - x.cost));
 }
 
 /** Items that cast spells, for the Spells page: those you can use now. */

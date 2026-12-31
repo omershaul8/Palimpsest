@@ -4,6 +4,7 @@ import { spellIs } from './spellVersion';
 import { spellBlocked, spendSpell } from './turn';
 import DATA from '../data/metamagic.json';
 import { newId } from './character';
+import { noteCast } from './onYou';
 import { abilityMod, spellSaveDC, totalLevel } from './rules';
 import { localId } from './srd';
 import type { Character, Edition, Feature, Spell } from './types';
@@ -348,7 +349,7 @@ export function castSpell(c: Character, s: Spell, slotKey: string | null, metas:
   if (metas.length && freeOption(c)) next = { ...next, turn: { ...next.turn, freeMeta: true } };
   if (lines.length || sc.metaNote) next = { ...next, spellcasting: { ...next.spellcasting, metaNote: lines.length ? { spell: s.name, lines } : null } };
   if (s.concentration) next = { ...next, spellcasting: { ...next.spellcasting, concentration: s.name } };
-  return { ...next, turn: spendSpell(next, s, metas, slotKey) };
+  return noteCast({ ...next, turn: spendSpell(next, s, metas, slotKey) }, s, level);
 }
 
 /** Points for the picked options; with Arcane Apotheosis the dearest one is free once a turn. */

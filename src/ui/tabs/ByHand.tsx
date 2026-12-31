@@ -1,7 +1,7 @@
 // The Abilities page of a created character while its quill is on: every score, circle and proficiency can be changed.
 import { useEffect, useState } from 'react';
 import { MAX_SCORE, MIN_SCORE, ruleScore, saveChanged, setSave, setScore, setSkill, setTraining, skillChanged, trainingAdded, trainingGone, trainingOptions, type Training } from '../../lib/byHand';
-import { ABILITIES, modifier, saveBonus, signed, SKILLS, skillBonus } from '../../lib/rules';
+import { ABILITIES, abilityScore, modifier, saveBonus, signed, SKILLS, skillBonus } from '../../lib/rules';
 import { matches } from '../../lib/search';
 import type { Ability, Character, ProfLevel } from '../../lib/types';
 import { DRAWN } from '../ActIcon';
@@ -27,7 +27,8 @@ function ScoreInput({ value, label, onDone }: { value: number; label: string; on
 }
 
 export function EditScores({ c, replace }: { c: Character; replace: Replace }) {
-  return (
+  const worn = ABILITIES.filter((a) => abilityScore(c, a.id) !== c.abilities[a.id]);
+  return (<>
     <div className="abilities">
       {ABILITIES.map((a) => {
         const v = c.abilities[a.id], rule = ruleScore(c, a.id);
@@ -45,7 +46,8 @@ export function EditScores({ c, replace }: { c: Character; replace: Replace }) {
         );
       })}
     </div>
-  );
+    {worn.length > 0 && <p className="hint">With items, features and spells: {worn.map((a) => `${a.id.toUpperCase()} ${abilityScore(c, a.id)}`).join(', ')}.</p>}
+  </>);
 }
 
 function Row(props: { mark: number; name: string; note?: string; bonus: number; changed: boolean; onTap: () => void }) {

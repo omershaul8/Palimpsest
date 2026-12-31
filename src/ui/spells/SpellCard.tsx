@@ -1,7 +1,7 @@
 import { Writing } from '../fields';
 import { useEffect, useState } from 'react';
 import { abilityName } from '../../lib/creation';
-import { signed, spellAttack, spellSaveDC } from '../../lib/rules';
+import { fitHp, signed, spellAttack, spellSaveDC } from '../../lib/rules';
 import { spellLine } from '../../lib/spells';
 import type { Character, Spell } from '../../lib/types';
 import { Toggle } from '../ItemForm';
@@ -10,6 +10,7 @@ import { idRules } from '../../lib/editions';
 import { EdTag } from '../Editions';
 import { bookLine } from '../library/BookTag';
 import { scrimClose } from '../outside';
+import { WhileOnYou, WhileOnYouSheet } from '../OnYou';
 import { CastBlock } from './Sorcery';
 import type { Replace } from '../types';
 import { useBack } from '../back';
@@ -24,15 +25,17 @@ export function SpellCard(props: {
 }) {
   const { c, spell: s, onChange, onClose } = props;
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [bonuses, setBonuses] = useState(false);
   useBack(onClose);
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !bonuses) onClose(); };
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
-  }, [onClose]);
+  }, [onClose, bonuses]);
   const concentrating = c.spellcasting.concentration === s.name;
 
   return (
+    <>
     <div className="overlay" {...scrimClose(onClose)}>
       <div className="item-card" role="dialog" aria-modal="true" aria-label={s.name}>
         <Curl onClose={onClose} />
@@ -49,6 +52,7 @@ export function SpellCard(props: {
         </div>
         {props.replace && <CastBlock c={c} spell={s} replace={props.replace} onCast={onClose} />}
         {s.srdId && <SpellSourceFields c={c} spell={s} onChange={(patch) => onChange((x) => { Object.assign(x, patch); if (!patch.source && 'source' in patch) delete x.source; if (!patch.ability && 'ability' in patch) delete x.ability; })} />}
+        {props.replace && <WhileOnYou c={c} spell={s} onEdit={() => setBonuses(true)} />}
         <label className="area"><span>Notes</span>
           <Writing rows={2} value={s.notes ?? ''} onChange={(e) => onChange((x) => { x.notes = e.target.value; })} />
         </label>
@@ -61,6 +65,9 @@ export function SpellCard(props: {
         </div>
       </div>
     </div>
+    {bonuses && props.replace && <WhileOnYouSheet spell={s} onClose={() => setBonuses(false)}
+      onSave={(mods) => { props.replace!(fitHp({ ...c, spells: c.spells.map((x) => (x.id === s.id ? { ...x, mods: mods.length ? mods : undefined } : x)) })); setBonuses(false); }} />}
+    </>
   );
 }
 

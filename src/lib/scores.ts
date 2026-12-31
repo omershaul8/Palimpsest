@@ -3,9 +3,11 @@
 import { both } from './addFeat';
 import { BY_HAND } from './byHand';
 import { classRules } from './editions';
-import { ABILITIES, abilityScore, SKILLS } from './rules';
+import { ABILITIES, abilityMod, abilityScore, holds, modifierSources, itemBonusParts, profBonus, scaled, scoreSteps, SKILLS, spellAttack, spellSaveDC } from './rules';
+import { spellSources } from './onYou';
+import { diceWord } from './situations';
 import { SRD } from './srd';
-import type { Ability, Character, ScoreRaise } from './types';
+import type { Ability, Character, ItemModifier, ScoreRaise } from './types';
 
 type Scores = Record<Ability, number>;
 type Some = Partial<Scores>;
@@ -107,20 +109,36 @@ export function setBase(c: Character, base: Scores): Character {
 
 // ---------- the table ----------
 
-export interface ScoreColumn { title: string; by: Some; /** "Warlock 4 (+2 CHA)" for each part, when the title doesn't say it all. */ parts: string[] }
-export interface ScoreTable { base: Scores | null; columns: ScoreColumn[]; /** Scores with worn items, where they differ. */ items: { ability: Ability; score: number }[] }
+export interface ScoreColumn { title: string; by: Some; /** Where a column comes from more than one thing, or its title doesn't name it. */ parts: { source: string; text: string }[] }
+export interface ScoreTable { base: Scores | null; columns: ScoreColumn[]; /** With items and features on. */ total: Scores }
 
 const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
-const part = (r: ScoreRaise) => `${r.from} (${Object.entries(trim(r.by)).map(([a, n]) => `${signed(n!)} ${a.toUpperCase()}`).join(', ')})`;
+/** "+5 CON (sets it to 19)" */
+const part = (r: Step) => ({ source: r.from, text: Object.entries(trim(r.by)).map(([a, n]) => `${signed(n!)} ${a.toUpperCase()}${r.to?.[a as Ability] ? ` (sets it to ${r.to[a as Ability]})` : ''}`).join(', ') });
+type Step = Omit<ScoreRaise, 'kind'> & { kind: ScoreRaise['kind'] | 'item' | 'spell'; to?: Some };
+
+/** What worn items, features (books) and spells on the character add on top, one entry for each. */
+function wornRaises(c: Character): Step[] {
+  const out: Step[] = [];
+  for (const a of IDS) for (const s of scoreSteps(c, a)) {
+    const kind = s.spell ? 'spell' : s.item ? 'item' : 'feat';
+    let r = out.find((x) => x.kind === kind && x.from === s.name && !x.by[a]);
+    if (!r) out.push(r = { kind, from: s.name, by: {} });
+    r.by[a] = s.by;
+    if (s.to) (r.to ??= {})[a] = s.to;
+  }
+  return out;
+}
 
 export function scoreTable(c: Character): ScoreTable {
   const base = c.scoreFrom?.base ?? null;
-  const all = raises(c);
+  const all: Step[] = raises(c);
   // Anything the log doesn't explain is still shown, so a row always adds up.
   const gap = base ? trim(minus(minus(c.abilities, base), sum(all.map((r) => r.by)))) : {};
   if (Object.keys(gap).length) all.push({ kind: 'other', from: 'Other', by: gap });
-  const of = (kind: ScoreRaise['kind']) => all.filter((r) => r.kind === kind);
-  const joined = (list: ScoreRaise[], one: string, many: string, say: boolean): ScoreColumn[] =>
+  all.push(...wornRaises(c));
+  const of = (kind: Step['kind']) => all.filter((r) => r.kind === kind);
+  const joined = (list: Step[], one: string, many: string, say: boolean): ScoreColumn[] =>
     (list.length ? [{ title: list.length === 1 ? one : many, by: trim(sum(list.map((r) => r.by))), parts: say || list.length > 1 ? list.map(part) : [] }] : []);
   return {
     base,
@@ -130,8 +148,10 @@ export function scoreTable(c: Character): ScoreTable {
       ...joined(of('feat'), 'Feat', 'Feats', true),
       ...joined(of('other'), 'Other', 'Other', false).map((x) => ({ ...x, parts: [] })),
       ...joined(of('hand'), 'By hand', 'By hand', false),
+      ...joined(of('item'), 'Items', 'Items', true),
+      ...joined(of('spell'), 'Spells', 'Spells', true),
     ],
-    items: IDS.map((a) => ({ ability: a, score: abilityScore(c, a) })).filter((x) => x.score !== c.abilities[x.ability]),
+    total: Object.fromEntries(IDS.map((a) => [a, abilityScore(c, a)])) as Scores,
   };
 }
 
@@ -159,4 +179,57 @@ export function sourceGroups(c: Character, kind: 'save' | 'skill'): SourceGroup[
   }
   const last = (s: string) => (s === 'Not recorded' ? 2 : s === 'By hand' ? 1 : 0);
   return [...out.values()].sort((a, b) => last(a.source) - last(b.source));
+}
+
+/** What a bonus goes to, in words, or null when it isn't about saving throws (or skills). */
+function goesTo(target: string, kind: 'save' | 'skill'): string | null {
+  if (kind === 'save') {
+    if (target === 'saves') return 'every saving throw';
+    return ABILITIES.find((a) => target === `save:${a.id}`)?.name.concat(' saves') ?? null;
+  }
+  if (target === 'checks') return 'every skill';
+  return ABILITIES.find((a) => target === `check:${a.id}`)?.name.concat(' skills') ?? SKILLS.find((k) => target === `skill:${k.id}`)?.name ?? null;
+}
+function bonusLine(c: Character, m: ItemModifier, kind: 'save' | 'skill'): string | null {
+  if (!holds(c, m)) return null;
+  if (m.target === 'prof') return `${signed(scaled(c, m.by, m.amount))} to your proficiency bonus`;
+  const side = /^(adv|dis):(.+)$/.exec(m.target);
+  const to = goesTo(side ? side[2] : m.target, kind);
+  if (!to) return null;
+  const what = side ? `${side[1] === 'adv' ? 'Advantage' : 'Disadvantage'} on` : `${m.dice ? diceWord(m.dice) : signed(scaled(c, m.by, m.amount))} to`;
+  return `${what} ${to}${m.when ? ` ${m.when}` : ''}${m.once ? ', once' : ''}`;
+}
+
+/** What items, feats and features add to saving throws or skills now, a line per source. */
+export function bonusGroups(c: Character, kind: 'save' | 'skill'): { source: string; lines: string[] }[] {
+  const out = new Map<string, string[]>();
+  const put = (source: string, line: string) => { const l = out.get(source) ?? []; if (!l.includes(line)) out.set(source, [...l, line]); };
+  if (kind === 'skill' && c.jackOfAllTrades) put('Jack of All Trades', `${signed(Math.floor(profBonus(c) / 2))} to skills you aren’t proficient in`);
+  for (const src of modifierSources(c)) for (const m of src.modifiers ?? []) { const line = bonusLine(c, m, kind); if (line) put(src.name, line); }
+  if (kind === 'skill') for (const it of c.items) if (it.equipped && it.armor?.stealthDis) put(it.name, 'Disadvantage on Stealth');
+  return [...out].map(([source, lines]) => ({ source, lines }));
+}
+
+/** What your spell save DC and spell attack are made of, for every ability you cast with, and what else counts on spell attacks. */
+export function spellRows(c: Character): { source: string; lines: string[] }[] {
+  const used = [...new Set([c.spellcasting.ability, ...c.spells.map((s) => s.ability ?? '')])].filter((a): a is Ability => !!a);
+  if (!used.length) return [];
+  const more = (target: string) => itemBonusParts(c, target).map((p) => `${p.label} ${signed(p.value)}`);
+  const own = (a: Ability) => [`proficiency ${signed(profBonus(c))}`, `${a.toUpperCase()} ${signed(abilityMod(c, a))}`];
+  const tag = (a: Ability) => (used.length > 1 ? ` (${a.toUpperCase()})` : '');
+  const dice = modifierSources(c).flatMap((s) => (s.modifiers ?? []).filter((m) => holds(c, m) && !m.uses && !m.only && !m.weapons && !m.itemId && !m.with && ((m.target === 'attack' && m.dice) || /^(adv|dis):(spell-)?attack$/.test(m.target)))
+    .map((m) => ({ source: s.name, lines: [`${m.dice ? `${diceWord(m.dice)} to` : m.target[0] === 'a' ? 'Advantage on' : 'Disadvantage on'} spell attacks${m.when ? ` ${m.when}` : ''}`] })));
+  return [
+    ...used.flatMap((a) => [
+      { source: `Save DC ${spellSaveDC(c, a)}${tag(a)}`, lines: [['8', ...own(a), ...more('spell-dc')].join(', ')] },
+      { source: `Attack ${signed(spellAttack(c, a)!)}${tag(a)}`, lines: [[...own(a), ...more('spell-attack')].join(', ')] },
+    ]),
+    ...dice,
+  ];
+}
+
+/** Dice that spells on you add to a saving throw or a skill ("+1d4"), and whether a spell changes its number. */
+export function spellMark(c: Character, targets: string[]): { dice: string; changed: boolean } {
+  const mods = spellSources(c).flatMap((s) => s.modifiers).filter((m) => targets.includes(m.target) && !m.when && !m.once);
+  return { dice: mods.filter((m) => m.dice).map((m) => diceWord(m.dice!)).join(' '), changed: mods.some((m) => !m.dice && !m.set) };
 }

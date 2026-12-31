@@ -364,6 +364,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const [savage, setSavage] = useState<[number, number] | null>(null);
   const [aimed, setAimed] = useState(false);
   const added = ticked.filter((o) => o.plus);
+  const steady = added.filter((o) => o.steady);
   const addedBonus = added.reduce((n, o) => n + round.plus[o.id], 0);
   const test = isD20 ? d20From(round.d20, bonus + psiBonus + fateBonus + addedBonus, mode) : null;
   const death = req.death && test ? deathSave(c, savesBefore, test.kept, test.total) : null;
@@ -371,7 +372,9 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const extras: { o: Pick<RollOption, 'id' | 'type'>; roll: DiceRoll }[] = round.dmg ? ticked.filter((o) => o.dice).map((o) => ({ o, roll: round.extra[o.id] })) : [];
   if (round.dmg && sneaked && round.sneak?.dice.length) extras.push({ o: { id: 'sneak', type: 'sneak' }, roll: round.sneak });
   const dmgFlat = (round.dmg?.flat ?? 0) + ticked.reduce((n, o) => n + (o.damageBonus ?? 0), 0);
-  const dmgTotal = (round.dmg?.total ?? 0) - (round.dmg?.flat ?? 0) + dmgFlat + extras.reduce((n, e) => n + e.roll.total, 0) + psiDamage.reduce((n, x) => n + x.total, 0);
+// A reduced weapon deals at least 1.
+  const dmgSum = (round.dmg?.total ?? 0) - (round.dmg?.flat ?? 0) + dmgFlat + extras.reduce((n, e) => n + e.roll.total, 0) + psiDamage.reduce((n, x) => n + x.total, 0);
+  const dmgTotal = extras.some((x) => x.roll.total < 0) ? Math.max(1, dmgSum) : dmgSum;
   const [tumbling, setTumbling] = useState(look === '3d');
   const pickMode = (m: RollMode) => {
     setMode(m);
@@ -398,7 +401,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
       if (conc?.good) d.spellcasting.concentration = req.keep!.spell;
       else if (conc) endConcentration(d, 'save', req.keep!.spell);
       if (test) d.rollLog = addToLog(d.rollLog, { id: ids.test, label: req.label, total: test.total, detail: d20Detail(test), crit: test.kept === 20, fumble: test.kept === 1 });
-      if (round.dmg) d.rollLog = addToLog(d.rollLog, { id: ids.dmg, label: req.kind === 'damage' ? req.label : `${req.label} damage`, total: dmgTotal, detail: [diceDetail({ ...round.dmg, flat: dmgFlat }), ...extras.map((e) => `+ ${e.roll.total} ${e.o.type}`), ...psiDamage.map((x) => `+ ${x.total} force`), ...(sneaked ? picks.map((s) => `· ${s.name}`) : []), crit ? '· crit' : ''].filter(Boolean).join(' '), crit });
+      if (round.dmg) d.rollLog = addToLog(d.rollLog, { id: ids.dmg, label: req.kind === 'damage' ? req.label : `${req.label} damage`, total: dmgTotal, detail: [diceDetail({ ...round.dmg, flat: dmgFlat }), ...extras.map((e) => `${e.roll.total < 0 ? '−' : '+'} ${Math.abs(e.roll.total)} ${e.o.type}`), ...psiDamage.map((x) => `+ ${x.total} force`), ...(sneaked ? picks.map((s) => `· ${s.name}`) : []), crit ? '· crit' : ''].filter(Boolean).join(' '), crit });
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [round, mode, picked, psi, sneaked, fate]);
@@ -528,7 +531,8 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
             {test.kept === 20 && <p className="crit-text">Natural 20{req.kind === 'attack' ? ' · critical hit' : ''}</p>}
             {crit && test.kept < 20 && <p className="crit-text">{test.kept} is a critical hit too</p>}
             {test.kept === 1 && <p className="fumble-text">Natural 1{req.kind === 'attack' ? ' · miss' : ''}</p>}
-            <div className="roll-sum"><span>{test.kept} {bonus < 0 ? '−' : '+'} {Math.abs(bonus)}{psiBonus > 0 && <em className="psi-ink"> + {psiBonus}</em>}{fate && <em className="fate-ink"> + {fateBonus}</em>}{added.map((o) => <em key={o.id} className="fate-ink"> + {round.plus[o.id]}</em>)} =</span><b className={test.kept === 20 ? 'gold' : ''}>{test.total}</b></div>
+            <div className="roll-sum"><span>{test.kept} {bonus < 0 ? '−' : '+'} {Math.abs(bonus)}{psiBonus > 0 && <em className="psi-ink"> + {psiBonus}</em>}{fate && <em className="fate-ink"> + {fateBonus}</em>}{added.map((o) => <em key={o.id} className={o.steady ? 'spelled' : 'fate-ink'}> {round.plus[o.id] < 0 ? '−' : '+'} {Math.abs(round.plus[o.id])}</em>)} =</span><b className={test.kept === 20 ? 'gold' : ''}>{test.total}</b></div>
+            {steady.length > 0 && <p className="made-of spelled">{steady.map((o) => `${o.source} ${o.label.replace(/^\+/, '')}: ${Math.abs(round.plus[o.id])}`).join(' · ')}</p>}
             {conc && <p className={conc.good ? 'death-said good' : 'death-said bad'} aria-live="polite">{conc.text}</p>}
             {death && <p className={death.good ? 'death-said good' : 'death-said bad'} aria-live="polite">{death.text}</p>}
             <div className="seg" role="radiogroup" aria-label="Advantage">
@@ -537,11 +541,11 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
           </>
         )}
 
-        {offered.length > 0 && (
+        {offered.some((o) => !o.steady) && (
           <div className="roll-opts">
             <small className="muted">{isD20 && !round.dmg ? 'Tick what applies' : 'Tick what applies to this hit'}</small>
             <div className="row wrap filter-chips">
-              {offered.map((o) => (
+              {offered.filter((o) => !o.steady).map((o) => (
                 <button key={o.id} type="button" className={isOn(o) ? 'chip on' : 'chip'} aria-pressed={isOn(o)} disabled={!isOn(o) && !o.group && !canPay(c, o)} onClick={() => tick(o)}>{o.label}{o.source !== req.label && <small> ({o.source})</small>}</button>
               ))}
             </div>
@@ -560,7 +564,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
                 : <Die key={i} sides={d.sides} value={dmgShown[i] ?? d.value} size={isD20 ? 40 : 56} spin={flickerMs > 0} />)}
               {dmgFlat !== 0 && <span className="muted">{dmgFlat < 0 ? '−' : '+'} {Math.abs(dmgFlat)}</span>}
               {extras.map(({ o, roll }) => (
-                <span key={o.id} className="dmg-extra"><span className="muted">+</span>{roll.max && <><span className="crit-max">{roll.max}<small> max</small></span><span className="muted">+</span></>}{roll.dice.map((d, i) => <Die key={i} sides={d.sides} value={d.value} size={roll.dice.length > 6 ? 26 : isD20 ? 34 : 44} tone="rose" />)}<span>{roll.dice.length > 1 || roll.flat || roll.max ? `${roll.total} ` : ''}{o.type}</span></span>
+                <span key={o.id} className="dmg-extra"><span className="muted">{roll.total < 0 ? '−' : '+'}</span>{roll.max && <><span className="crit-max">{roll.max}<small> max</small></span><span className="muted">+</span></>}{roll.dice.map((d, i) => <Die key={i} sides={d.sides} value={d.value} size={roll.dice.length > 6 ? 26 : isD20 ? 34 : 44} tone="rose" />)}<span>{roll.dice.length > 1 || roll.flat || roll.max ? `${Math.abs(roll.total)} ` : ''}{o.type}</span></span>
               ))}
               {psiDamage.map((x) => <span key={x.offer.pool.id} className="dmg-extra"><span className="muted">+</span><Die sides={x.offer.pool.sides} value={x.face} size={isD20 ? 34 : 44} tone="psi" />{x.total !== x.face && <span>{x.total}</span>}<span>force</span></span>)}
               <span className="dmg-sum"><span className="muted">=</span> <b className="dmg-total">{dmgTotal}</b></span>

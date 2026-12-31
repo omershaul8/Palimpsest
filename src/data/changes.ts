@@ -3,9 +3,18 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.229', lines: [
+    'Mark the spells that are on you, such as Bless, Haste or Pass without Trace, even if someone else cast them. Tap “+ Condition or spell” at the top of the sheet. Your rolls, saving throws, AC, speed, hit points and resistances count them.',
+    'After you cast such a spell yourself, the app asks whether it is on you. It ends with your concentration or a rest.',
+    'Set what your own spells and spells from your books do for you, such as +2 Constitution: open the spell’s card and tap the quill at “While it’s on you”.',
+    '“Where it comes from” has a Spells part that shows what goes into your spell save DC and spell attack.',
+    '“Where it comes from” on the Abilities page also lists what your items, feats, features and active spells add to scores, saving throws and skills.',
+    'The score boxes on the Abilities page count your items, as rolls already did.',
+    'Bonuses on custom items can be larger where it makes sense: speed in steps of 5 ft up to +120, and max HP up to +50.',
+  ] },
   { version: '1.228', lines: [
     'See where your numbers come from: the magnifying glass on the Abilities page shows each base score and what raised it, and which source gave each saving throw and skill.',
-    'The app didn’t keep the base scores of characters you already have. Fill them in once in that window; your scores don’t change.',
+    'The app didn’t keep the base scores of characters you already have. Fill them in once in that window; your current scores won’t change.',
   ] },
   { version: '1.227', lines: [
     'Subclasses that learn from another class’s spell list, such as a sorcerer with cleric spells, now offer both lists in the creator, at Level up and in Add spell. Import the book again after updating.',
