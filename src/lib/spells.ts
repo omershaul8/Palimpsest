@@ -1,5 +1,5 @@
 import { newId } from './character';
-import { spellListOf, withSubclassMagic, type Srd, type SrdSpell } from './srd';
+import { spellListsOf, withSubclassMagic, type Srd, type SrdSpell } from './srd';
 import type { Character, Spell } from './types';
 
 export const SCHOOLS = ['Abjuration', 'Conjuration', 'Divination', 'Enchantment', 'Evocation', 'Illusion', 'Necromancy', 'Transmutation'] as const;
@@ -25,7 +25,7 @@ export function findSpells(srd: Srd, c: Character, f: SpellFilter): SrdSpell[] {
   const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
   // A class or subclass can learn from another class's list.
   const own = c.classes.flatMap((k) => srd.classes.filter((x) => x.id === k.classId).map((x) => withSubclassMagic(x, x.subclasses.find((s) => s.id === k.subclassId) ?? null)));
-  const mine = [...classIds(c), ...own.map(spellListOf)];
+  const mine = [...classIds(c), ...own.flatMap(spellListsOf)];
   // A 2014 patron's expanded list counts as warlock spells.
   const extra = new Set([...(c.features ?? []).flatMap((f) => f.spellList ?? []), ...srd.classes.filter((k) => mine.includes(k.id)).flatMap((k) => k.subclasses)
     .filter((s) => s.expandedList && c.classes.some((k) => k.subclassId === s.id || k.subclass === s.name)).flatMap((s) => s.spells.map((x) => x.id))]);

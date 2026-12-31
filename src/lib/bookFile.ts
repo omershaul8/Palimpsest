@@ -204,7 +204,7 @@ const CHECKS: Record<Kind, Check> = {
     subclassLevel: [num(1, 20)], abilityIncreaseLevels: [list(num(1, 20))], epicBoonLevel: [num(1, 20)], weaponMasteries: [twenty(20)], gives: [gives], features: list(feature),
   }),
   subclasses: obj({
-    ...COMMON, class: ref, summary: [anyText], text: [anyText], spells: [list(spellAt)], spellsAre: [oneOf(['prepared', 'list'])], spellcasting: [spellcasting], gives: [gives], features: list(feature),
+    ...COMMON, class: ref, summary: [anyText], text: [anyText], spells: [list(spellAt)], spellsAre: [oneOf(['prepared', 'list'])], alsoLearns: [list(ref, 1)], spellcasting: [spellcasting], gives: [gives], features: list(feature),
   }),
   species: obj({
     ...COMMON, creatureType: [text], size: list(oneOf(['Tiny', 'Small', 'Medium', 'Large']), 1), ...speciesBits, speed: num(0, 200),

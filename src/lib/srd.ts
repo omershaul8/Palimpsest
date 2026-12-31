@@ -82,6 +82,8 @@ export interface SrdClass extends FromBook {
   caster?: 'full' | 'half' | 'third' | 'pact';
   /** Class id whose spells it learns, when not its own. */
   spellList?: string;
+  /** Other classes whose spells it may learn too, through its subclass (Divine Soul: cleric). */
+  alsoLists?: string[];
   /** 2014 classes that prepare by formula: ability modifier + level, or + half level. */
   preparedBy?: 'level' | 'half';
   /** Spells added to the spellbook each level. */
@@ -132,6 +134,8 @@ export interface SrdSubclass extends FromBook { id: string; name: string; desc: 
   spells: { level: number; id: string; land?: string }[];
   /** The spells are only added to the class's spell list to choose from (2014 warlock patrons), not always prepared. */
   expandedList?: boolean;
+  /** Classes whose whole spell list the character may also learn from. */
+  alsoLists?: string[];
   /** Options picked with a feature after level 1. */
   choices: (ClassChoice & { level: number })[];
   fx?: FeatureFx;
@@ -274,10 +278,19 @@ export function casterOf(cls: SrdClass): 'full' | 'half' | 'third' | 'pact' | nu
 }
 /** Class id whose spell list the class learns from. */
 export const spellListOf = (cls: SrdClass): string => cls.spellList ?? cls.id;
+/** Every class list it learns from, its own first. */
+export const spellListsOf = (cls: SrdClass): string[] => [spellListOf(cls), ...(cls.alsoLists ?? [])];
 
-/** The class with the magic a subclass brings (Eldritch Knight style); the class itself for everyone else. */
-export function withSubclassMagic(cls: SrdClass, sub: SrdSubclass | null): SrdClass {
+/** "from the Sorcerer and Cleric lists" */
+export const listsText = (srd: Srd, cls: SrdClass): string => {
+  const names = spellListsOf(cls).map((id) => srd.classes.find((x) => x.id === id)?.name ?? id);
+  return `from the ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} lists`;
+};
+
+/** The class with the magic a subclass brings (Eldritch Knight style) and the extra lists it opens; the class itself for everyone else. */
+export function withSubclassMagic(base: SrdClass, sub: SrdSubclass | null): SrdClass {
   const m = sub?.casting;
+  const cls = sub?.alsoLists ? { ...base, alsoLists: sub.alsoLists } : base;
   if (!m || cls.spellcasting) return cls;
   return {
     ...cls, caster: m.caster, spellList: m.list, preparedBy: m.preparedBy,

@@ -282,7 +282,7 @@ A subclass that brings its own magic to a class without it has its own `spellcas
 
 The numbers go by level in the class. In 2024 rules, write `prepared` instead of `known`.
 
-The `spells` of a subclass are always prepared. For a 2014 warlock patron they join the list the warlock picks from instead; `"spellsAre": "list"` or `"spellsAre": "prepared"` says which one you want. A spell that belongs to one kind of land has `"land": "Coast"`. The circle then needs a feature that asks for the land: a `choose` with `"label": "Circle Land"` and the same names in `from`.
+The `spells` of a subclass are always prepared. For a 2014 warlock patron they join the list the warlock picks from instead; `"spellsAre": "list"` or `"spellsAre": "prepared"` says which one you want. When the player may choose from another class's whole list as well, write `"alsoLearns": ["cleric"]`; it covers cantrips, new spells and swaps. When the subclass gives one spell out of a few, don't put them in `spells`: give a feature a `choose` whose options each have the spell in `gives`. A spell that belongs to one kind of land has `"land": "Coast"`. The circle then needs a feature that asks for the land: a `choose` with `"label": "Circle Land"` and the same names in `from`.
 
 ## 6. Species (races in 2014)
 

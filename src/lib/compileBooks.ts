@@ -377,11 +377,13 @@ function compileEdition(edition: Edition, books: Book[], tell: Note): { srd: Srd
     const listId = r.spellcasting ? find('classes', r.spellcasting.list ?? r.class, e, 'subclasses') : null;
     if (r.spellcasting && !r.spellcasting.list) tell(e.book, 'subclasses', r.id, 'Spellcasting: add “list” (such as "wizard") to say whose spells it learns.');
     const fx = r.gives ? fxOf({ name: r.name, gives: r.gives }, e, 'subclasses') : undefined;
+    const alsoLists = ((r.alsoLearns ?? []) as string[]).flatMap((x) => find('classes', x, e, 'subclasses') ?? []);
     const sub: SrdSubclass = {
       id: e.id, book: e.book, page: r.page, name: r.name, desc: r.text ?? r.summary ?? '', features: (r.features as Raw[]).map((f) => ({ level: f.level, ...namedOf(f, e, 'subclasses') })),
       spells: spellRefs(r.spells ?? [], e, 'subclasses'),
-      choices: picks.flatMap((p) => [...p.choices, ...p.expertise.map(([level, count]) => ({ id: `${r.id}-expertise-${level}`, label: 'Expertise', kind: 'expertise' as const, count, level }))]),
-      spellPicks: picks.flatMap((p) => p.spells), ...(fx ? { fx } : {}), ...(cast && listId ? { casting: { ability: cast.ability, caster: cast.caster, list: listId, preparedBy: cast.preparedBy, rows: cast.rows } } : {}),
+      // A pick between spells is also asked on sheets from before the book had it (the Features page).
+      choices: picks.flatMap((p) => [...p.choices.map((ch) => (ch.options?.length && ch.options.every((o) => o.fx?.spells?.length) ? { ...ch, late: true } : ch)), ...p.expertise.map(([level, count]) => ({ id: `${r.id}-expertise-${level}`, label: 'Expertise', kind: 'expertise' as const, count, level }))]),
+      spellPicks: picks.flatMap((p) => p.spells), ...(alsoLists.length ? { alsoLists } : {}), ...(fx ? { fx } : {}), ...(cast && listId ? { casting: { ability: cast.ability, caster: cast.caster, list: listId, preparedBy: cast.preparedBy, rows: cast.rows } } : {}),
     };
     for (const h of hits) {
       const c = allClasses.find((x) => x.id === h.id)!;

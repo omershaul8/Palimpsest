@@ -3,6 +3,10 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.227', lines: [
+    'Subclasses that learn from another class’s spell list, such as a sorcerer with cleric spells, now offer both lists in the creator, at Level up and in Add spell. Import the book again after updating.',
+    'When a subclass gives you one spell out of a few, the app asks which one instead of adding them all. Characters who already have them all are asked on the Features page.',
+  ] },
   { version: '1.226', lines: [
     'Search for a feat by name or book when you level up, and for an origin feat in the character creator. In Level up you can also show only the feats you qualify for.',
     'Once you pick a feat at Level up, the list folds away and the feat’s own choices are right under it.',

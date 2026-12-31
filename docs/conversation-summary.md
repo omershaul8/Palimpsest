@@ -648,6 +648,8 @@ artifact build, deploy workflow, version = commit count).
   Fixed on the way: 2024 Draconic Resilience was 13 + DEX (`draconicAc`, older sheets too), and Life's heavy armor for 2014 multiclass clerics.
 - v1.226: feats are searchable where they are picked (Omer picked A, search on the page, from mockups in project files `feat-search/`). Level up: `FeatList` in LevelUp.tsx (search from 7 feats on, "Only feats I qualify for", 40 cards at a time, folds after the pick like the subclasses). Creator's species feat and Lessons of the First Ones:
   `ChipPick` has `search` ("origin feats"; the box shows from 9 options on). `matches` ignores hyphens and apostrophes. Click-through script: `feat-search/source/check.cjs`.
+- v1.227: Divine Soul (Omer: "understood wrong"). Subclasses can learn from another class's whole list: `alsoLearns` in a book's subclass, `SrdSubclass.alsoLists`; **use `spellListsOf(cls)` on the class from `withSubclassMagic`**, not `spellListOf`, for what a character may learn. A subclass that gives one spell out of a few
+  has a `choose` whose options each give a spell (`optionGrants`); such picks are `late`, so older sheets are asked under Choices to make, and the spells of the other options go (`pickMissed`). `repairLevels` drops a book's doubled use counters. 15 subclasses corrected in the project's book files (script in `custom-data/fight-club/converter/subclasses/`, old files in `before-2026-12-31/`); older app versions refuse them, so update first.
 
 ## Backlog / ideas raised
 

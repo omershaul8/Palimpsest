@@ -12,7 +12,7 @@ import { srdItem } from './items';
 import { speciesAbilities, addSpeciesSpells } from './speciesSpells';
 import { srdSpell } from './spells';
 import { ABILITIES, acBreakdown, modifier, proficiencyBonus, SKILLS, weaponKey } from './rules';
-import { keyOf, localId, SRD, spellListOf, type ClassChoice, type FeatureFx, type SrdSubclass, type EquipGroup, type Srd, type SrdClass, type SrdSpecies, type SrdSubrace, type SrdWeapon } from './srd';
+import { keyOf, listsText, localId, SRD, spellListsOf, withSubclassMagic, type ClassChoice, type FeatureFx, type SrdSubclass, type EquipGroup, type Srd, type SrdClass, type SrdSpecies, type SrdSubrace, type SrdWeapon } from './srd';
 import type { Ability, Attack, Character, Clip, Edition, Feature, Item, ProfLevel, Spell } from './types';
 
 export type StepId = 'basics' | 'class' | 'species' | 'background' | 'abilities' | 'proficiencies' | 'equipment' | 'spells' | 'review';
@@ -407,11 +407,11 @@ export function chosenEquipment(d: Draft): { items: { id: string; name: string; 
 
 export interface SpellGroup { key: string; label: string; count: number; options: string[]; fixed?: boolean; hint?: string }
 
-const spellsOf = (d: Draft, cls: string, level: number) => {
+const spellsOf = (d: Draft, lists: string | string[], level: number) => {
   // A 2014 warlock patron adds spells to the list.
   const sub = firstSubclass(d);
-  const extra = rawClass(d)?.id === cls && level > 0 ? [...(sub?.expandedList ? sub.spells.map((s) => s.id) : []), ...askers(d).flatMap((x) => x.ask.fx?.spellList ?? [])] : [];
-  return srdFor(d).spells.filter((s) => (s.classes.includes(cls) || extra.includes(s.id)) && s.level === level).map((s) => s.id);
+  const extra = [lists].flat().includes(rawClass(d)?.id ?? '') && level > 0 ? [...(sub?.expandedList ? sub.spells.map((s) => s.id) : []), ...askers(d).flatMap((x) => x.ask.fx?.spellList ?? [])] : [];
+  return srdFor(d).spells.filter((s) => (s.classes.some((x) => [lists].flat().includes(x)) || extra.includes(s.id)) && s.level === level).map((s) => s.id);
 };
 
 /** How many level-1 spells a 2014 prepared caster prepares: ability modifier + level (min 1). */
@@ -433,6 +433,7 @@ export function grantedSpells(d: Draft): { id: string; from: string }[] {
   for (const id of [...(sp?.spells ?? []), ...(subraceOf(d)?.spells ?? [])]) out.push({ id, from: subraceOf(d)?.name ?? sp!.name });
   const first = firstSubclass(d);
   if (first && !first.expandedList) for (const s of first.spells) if (s.level === 1 && !out.some((x) => x.id === s.id)) out.push({ id: s.id, from: first.name });
+  for (const s of chosenOptions(d).flatMap((o) => o.fx?.spells ?? [])) if (s.level === 1 && !out.some((x) => x.id === s.id)) out.push({ id: s.id, from: classOf(d)!.name });
   return out;
 }
 
@@ -441,15 +442,17 @@ export function spellGroups(d: Draft): SpellGroup[] {
   const cls = classOf(d);
   const sc = cls?.spellcasting;
   if (cls && sc) {
+    const magic = withSubclassMagic(cls, firstSubclass(d));
+    const lists = spellListsOf(magic), from = magic.alsoLists ? `, ${listsText(srdFor(d), magic)}` : '';
     const extraCantrips = chosenOptions(d).reduce((n, o) => n + (o.cantrips ?? 0), 0);
-    if (sc.cantrips + extraCantrips > 0) groups.push({ key: 'class-cantrips', label: `${cls.name} cantrips`, count: sc.cantrips + extraCantrips, options: spellsOf(d, spellListOf(cls), 0) });
+    if (sc.cantrips + extraCantrips > 0) groups.push({ key: 'class-cantrips', label: `${cls.name} cantrips`, count: sc.cantrips + extraCantrips, options: spellsOf(d, lists, 0), ...(from ? { hint: `Cantrips${from.slice(1)}.` } : {}) });
     if (sc.spellbook) {
-      groups.push({ key: 'class-spellbook', label: 'Spellbook', count: sc.spellbook, options: spellsOf(d, spellListOf(cls), 1), hint: 'Level 1 spells written in your spellbook.' });
+      groups.push({ key: 'class-spellbook', label: 'Spellbook', count: sc.spellbook, options: spellsOf(d, lists, 1), hint: 'Level 1 spells written in your spellbook.' });
       groups.push({ key: 'class-prepared', label: 'Prepared from your spellbook', count: preparedCount(d), options: d.spellPicks['class-spellbook'] ?? [] });
     } else if (sc.slots1 > 0) {
       const known = d.edition === '2014' && sc.prepared !== null;
-      groups.push({ key: 'class-level1', label: `${cls.name} level 1 spells`, count: preparedCount(d), options: spellsOf(d, spellListOf(cls), 1),
-        hint: known ? 'Spells you know.' : 'Spells you prepare. You can change them after a long rest.' });
+      groups.push({ key: 'class-level1', label: `${cls.name} level 1 spells`, count: preparedCount(d), options: spellsOf(d, lists, 1),
+        hint: known ? `Spells you know${from}.` : from ? `Spells you prepare${from}.` : 'Spells you prepare. You can change them after a long rest.' });
     }
   }
   for (const p of [...(cls?.levels[0]?.spellPicks ?? []), ...(firstSubclass(d)?.spellPicks ?? []).filter((x) => x.level === 1)]) {
@@ -799,7 +802,7 @@ export function buildCharacter(d: Draft): Character {
   const speciesSpells = new Set([...(speciesOf(d)?.spells ?? []), ...(subraceOf(d)?.spells ?? [])]);
   for (const s of grantedSpells(d)) {
     const fromSpecies = speciesSpells.has(s.id);
-    addSpell(s.id, true, fromSpecies ? sp.name : s.from, fromSpecies ? lineage : null);
+    addSpell(s.id, true, fromSpecies ? sp.name : s.from, fromSpecies ? lineage : s.from === cls.name ? classAbility : null);
   }
   if (d.classChoices.invocation?.includes('Pact of the Chain')) addSpell('find-familiar', true, 'Pact of the Chain', classAbility);
   c.spells = spells;

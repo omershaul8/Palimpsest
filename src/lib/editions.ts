@@ -103,6 +103,7 @@ function withOlder(cls: SrdClass, older: SrdClass[], { mark, walk, spellId, clsI
       choices: choices.map((ch) => ({ ...ch, options: ch.label === 'Fighting Style' && styles ? styles
         : ch.options?.map((o) => { const g = walk(o) as typeof o; return { ...g, desc: text(g.desc), fx: { ...g.fx, edition: mark }, ...(g.cantripsFrom ? { cantripsFrom: clsId(g.cantripsFrom) } : {}) }; }) })),
       ...(s.spellPicks ? { spellPicks: s.spellPicks.map((p) => ({ ...(walk(p) as typeof p), list: clsId(p.list), ...(p.lists ? { lists: p.lists.map(clsId) } : {}) })) } : {}),
+      ...(s.alsoLists ? { alsoLists: s.alsoLists.map(clsId) } : {}),
       ...(s.casting ? { casting: { ...s.casting, list: clsId(s.casting.list) } } : {}),
     };
   };

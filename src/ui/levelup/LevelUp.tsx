@@ -4,7 +4,7 @@ import {
   applyLevelUp, averageHp, chosenClass, classOptions, cleanLevelDraft, epicBoonDue, expertiseCount, expertiseOptions, featOptions, featTaken,
   hpGain, invocationCount, invocationSwapOptions, lessonsPicked, lessonsSheet, lessonsTaken, spellSwapOptions, arcanumSwapOptions, cantripSwapOptions, initiateSwapOptions, invocationAsks, levelChoiceOptions, sheetAt, metaSwapOptions, levelInvocationOptions, masteryGain, masteryOptions, LEVEL_STEP_NAME, levelAskers, levelChanges, levelChoices, optionTaken, levelSpellGroups, levelStepIssues, levelSteps, multiclassProfs,
   multiclassSkills, newClassFeatures, newClassLevel, newLevelDraft, newSubclassFeatures, scoresAfter, spellGroupOptions, subclassChoices, subclassFits,
-  subclassSpells, newSpeciesSpells, type LevelDraft, type LevelStep,
+  subclassSpells, optionGrants, newSpeciesSpells, type LevelDraft, type LevelStep,
 } from '../../lib/levelup';
 import { ABILITIES, modifier, signed, SKILLS, totalLevel } from '../../lib/rules';
 import { LEVEL_LABEL } from '../../lib/spells';
@@ -210,7 +210,7 @@ function FeaturesStep({ c, d, set }: StepProps) {
   const mg = masteryGain(c, d);
   const ms = multiclassSkills(c, d);
   const profs = multiclassProfs(c, d);
-  const granted = subclassSpells(c, d);
+  const granted = [...new Set([...subclassSpells(c, d), ...optionGrants(c, d)])];
   const sw = metaSwapOptions(c, d);
   const isw = invocationSwapOptions(c, d);
   const species = newSpeciesSpells(c, d);

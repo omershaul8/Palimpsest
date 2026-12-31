@@ -305,8 +305,9 @@
         {"level": 9, "spell": "cone-of-cold"}
       ],
       "spellsAre": "list",
+      "alsoLearns": ["druid"],
       "features": [
-        {"level": 1, "name": "Court Manners", "text": "You can breathe under water, and the drowned treat you as one of their own."},
+        {"level": 1, "name": "Court Manners", "text": "You can breathe under water, and the drowned treat you as one of their own. When you learn a warlock spell, you can choose it from the druid spell list too."},
         {"level": 6, "name": "Cold Hands", "text": "Your touch is as cold as the deep.", "gives": {"resistances": ["cold"]}},
         {"level": 10, "name": "Royal Guard", "text": "You can't be frightened under water."},
         {
