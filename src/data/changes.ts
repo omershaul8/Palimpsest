@@ -3,6 +3,9 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.230', lines: [
+    'Sorcery points are small crystals now. A filled crystal is a point you still have; tap one to spend it or get it back.',
+  ] },
   { version: '1.229', lines: [
     'Mark the spells that are on you, such as Bless, Haste or Pass without Trace, even if someone else cast them. Tap “+ Condition or spell” at the top of the sheet. Your rolls, saving throws, AC, speed, hit points and resistances count them.',
     'After you cast such a spell yourself, the app asks whether it is on you. It ends with your concentration or a rest.',

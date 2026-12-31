@@ -12,13 +12,13 @@ import { summonFor } from '../../lib/summons';
 import { useSummoning } from '../summoning';
 import type { Character, Spell } from '../../lib/types';
 import { useDice } from '../dice/Dice';
-import { Pips, Section } from '../fields';
+import { Section } from '../fields';
 import { Sheet } from '../Money';
 import type { Replace } from '../types';
 
 const ORD = ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
 
-/** Spells page: sorcery points as pips under the slots, Font of Magic swaps and the known Metamagic options (Omer chose A, project files metamagic/). */
+/** Spells page: sorcery points as crystals under the slots, Font of Magic swaps and the known Metamagic options (Omer chose A, project files metamagic/). */
 export function SorcerySection({ c, replace }: { c: Character; replace: Replace }) {
   const pts = sorceryPoints(c);
   const known = knownMetamagic(c);
@@ -30,7 +30,7 @@ export function SorcerySection({ c, replace }: { c: Character; replace: Replace 
   return (
     <Section title="Sorcery points" actions={<span className="muted small sp-count">{pts.left} of {pts.max}</span>}>
       <div className="row wrap sp-row">
-        <Pips count={pts.max} filled={pts.max - pts.left} kind="sorcery" label="Sorcery point" onChange={(used) => replace(setPoints(c, pts.max - used))} />
+        <Crystals left={pts.left} max={pts.max} onChange={(left) => replace(setPoints(c, left))} />
       </div>
       {add}
       <InnateRow c={c} replace={replace} />
@@ -53,6 +53,19 @@ export function SorcerySection({ c, replace }: { c: Character; replace: Replace 
       )}
       {swap && <FontSheet c={c} replace={replace} onClose={() => setSwap(false)} />}
     </Section>
+  );
+}
+
+/** One crystal per sorcery point, filled while you still have it (Omer picked C, project files sorcery-points/gems/). A tap spends down to it or gives it back. */
+function Crystals({ left, max, onChange }: { left: number; max: number; onChange: (left: number) => void }) {
+  return (
+    <span className="crystals" role="group" aria-label="Sorcery points">
+      {Array.from({ length: max }, (_, i) => (
+        <button key={i} type="button" className={i < left ? 'crystal on' : 'crystal'} aria-label={`Sorcery point ${i + 1}, ${i < left ? 'left' : 'spent'}`} onClick={() => onChange(i < left ? i : i + 1)}>
+          <svg viewBox="0 0 24 24" aria-hidden><path className="stone" d="M12 1.500L17 7V17L12 22.500 7 17V7z" /><path className="facet" d="M7 7L12 9.500 17 7M12 9.500V22.500" /></svg>
+        </button>
+      ))}
+    </span>
   );
 }
 

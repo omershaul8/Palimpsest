@@ -661,6 +661,7 @@ artifact build, deploy workflow, version = commit count).
   “Where it comes from” has a Spells column while a spell on you raises a score (Omer picked A, same ink as the others, from mockups in project files `ability-sources/spells-column/`; before, it was counted under Feat). With more than five columns the table gets smaller (`.tight`).
   Check of all this with the impeccable, ui-ux-pro-max and humanizer skills (Omer): the amounts of a bonus fit what it is for (`amountsFor`, `startAmount` in items.ts: speeds in steps of 5 ft, max HP up to +50, critical hits 18 or 19; items too), `Sheet keep` = a tap outside doesn't close a window with something filled in, a spell's choices scroll into view when they open, and about ten texts reworded.
   Omer also picked, from mockups in project files `ui-audit/v1.229/`: bonus rows (`ModRows`, items, feats and spells) are two lines each, what it changes with the pen cross at its end, then amount and “only when…”; “Which spell is on you?” marks each line with a plus (puts it on you at once) or an arrow (asks something first).
+- v1.230: sorcery points are small crystals instead of circles (Omer: "something simple, keep the current layout just change the icons"; picked C, Crystal, from mockups in project files `sorcery-points/gems/`). `Crystals` in Sorcery.tsx: a filled crystal is a point you still have (the circles filled up as points were spent). Spell slots keep their circles, where filled still means used.
 
 ## Backlog / ideas raised
 

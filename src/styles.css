@@ -926,7 +926,15 @@ html, body { touch-action: pan-x pan-y; }
 .pip.made { border-style: dashed; border-color: var(--gold); }
 .pip.made.on { background: var(--gold); }
 .made-note { margin-left: 4px; font-style: italic; }
-.pips.sorcery { flex-wrap: wrap; gap: 6px; }
+.crystals { display: flex; flex-wrap: wrap; margin: -4px 0 -4px -6px; }
+.crystal { width: 32px; height: 38px; padding: 0; border: 0; background: none; display: grid; place-items: center; }
+.crystal svg { width: 22px; height: 22px; overflow: visible; opacity: .6; }
+.crystal path { fill: none; stroke: var(--accent); stroke-linejoin: round; }
+.crystal .stone { stroke-width: 1.6; }
+.crystal .facet { stroke-width: 1.2; }
+.crystal.on svg { opacity: 1; }
+.crystal.on .stone { fill: var(--accent); }
+.crystal.on .facet { stroke: var(--facet, #0f1626); }
 .sp-row { margin-bottom: 8px; }
 .meta-h { margin: 14px 0 4px; }
 .meta-list { margin: 0; }
@@ -1049,7 +1057,7 @@ label.lib-file { background: var(--accent); color: var(--accent-ink); border-rad
 :where(.pip, .status .chip, button.chip, .check, .chip.exh button, button.back, button.chapter, .cast-word, button.tohit, button.dmg, .cam-dot, .tome-more, button.small-btn, button.mini, .small-seg button, .quest-tick, .conc-tag, .stepper-mini button, .seg button) { position: relative; }
 :is(.pip, button.chip, .check, .chip.exh button, button.back, button.chapter, .cast-word, button.tohit, button.dmg, .cam-dot, .tome-more, button.small-btn, button.mini, .small-seg button, .quest-tick, .conc-tag, .stepper-mini button, .seg button)::before { content: ''; position: absolute; inset: var(--tap, -8px -4px); }
 .pip { --tap: -10px -6px; }
-.pips, .pips.sorcery { gap: 14px 12px; }
+.pips { gap: 14px 12px; }
 .slots li { min-height: 40px; }
 button.chip { --tap: -5px -2px; }
 .check { --tap: -9px -6px; }
