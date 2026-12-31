@@ -523,10 +523,10 @@ describe('requirements in words (v1.121)', () => {
 
 describe('items from books (v1.121)', () => {
   it('extra damage, situations and advantage go on the item', () => {
-    use(book({ items: [{ id: 'brine', name: 'Brine Blade', source: 'T', kind: 'weapon', rarity: 'rare', weapon: { category: 'martial', type: 'melee', damage: '1d8', damageType: 'slashing' }, onHit: [{ dice: '1d6', type: 'cold' }, { dice: '2d6', counts: 'natural 20', when: 'against a sailor' }],
+    use(book({ items: [{ id: 'brine', name: 'Brine Blade', source: 'T', kind: 'weapon', rarity: 'rare', weapon: { category: 'martial', type: 'melee', damage: '1d8', damageType: 'slashing' }, onHit: [{ dice: '1d6', type: 'cold' }, { dice: '2d6', counts: 'natural 20', when: 'against a sailor', with: 'all' }, { dice: '1d4', with: 'weapons' }],
       bonuses: [{ to: 'adv:skill:stealth' }, { to: 'ac', amount: 2, when: 'at sea' }] }] }));
     const it = addSrdItem(create({ classId: 'fighter', speciesId: 'orc', backgroundId: 'soldier', bgPlus2: 'str', bgPlus1: 'con', classChoices: { 'fighting-style': ['Defense'] } }), SRD['2024'], 'T:brine').items.find((x) => x.srdId === 'T:brine')!;
-    expect(it.onHit).toEqual([{ dice: '1d6', type: 'cold', auto: 'always' }, { dice: '2d6', when: 'against a sailor', auto: 'nat20' }]);
+    expect(it.onHit).toEqual([{ dice: '1d6', type: 'cold', auto: 'always' }, { dice: '2d6', when: 'against a sailor', hits: 'all', auto: 'nat20' }, { dice: '1d4', auto: 'always' }]);
     expect(it.modifiers).toEqual([{ target: 'adv:skill:stealth', amount: 0 }, { target: 'ac', amount: 2, when: 'at sea' }]);
     expect(checkEntry('items', { id: 'x', name: 'X', source: 'T', kind: 'weapon', onHit: [{ type: 'cold' }] }).errors).toEqual([expect.stringContaining('dice is missing')]);
   });

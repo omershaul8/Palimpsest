@@ -886,7 +886,7 @@
       "onHit": [
         {"dice": "1d6", "type": "lightning", "counts": "switch", "when": "while it crackles"},
         {"dice": "2d6", "type": "thunder", "counts": "ask", "when": "if you call for it", "charges": 1},
-        {"dice": "1d6", "counts": "natural 20"}
+        {"dice": "1d6", "counts": "natural 20", "with": "all"}
       ],
       "text": "On your command, lightning runs along the harpoon. It deals 1d6 extra Lightning damage while it crackles. When you hit, you can spend 1 charge for 2d6 extra Thunder damage. On a 20, the barbs deal another 1d6."
     },

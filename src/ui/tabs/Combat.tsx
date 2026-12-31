@@ -118,6 +118,7 @@ export function CombatTab({ c, edit, replace }: TabProps) {
 /** An attack that comes from a weapon in the bag: its stats come from the weapon, so they are shown, not edited. */
 function WeaponAttack({ c, a, item, i, edit, replace }: { c: Character; a: Attack; item: Item; i: number; edit: TabProps['edit']; replace: TabProps['replace'] }) {
   const w = item.weapon!;
+  const onHit = (item.onHit ?? []).filter((o) => o.hits !== 'spells');
   const srd = SRD[c.edition];
   const finesse = w.properties.includes('Finesse') && !w.ranged;
   const [rule, setRule] = useState<string | null>(null);
@@ -136,9 +137,9 @@ function WeaponAttack({ c, a, item, i, edit, replace }: { c: Character; a: Attac
             onRoll={(cost) => roll({ kind: 'attack', label: `${a.name} (two hands)`, bonus: attackToHit(c, a.id), ability: a.ability, damage: twoHands, damageType: a.damageType, attackId: a.id, twoHands: true, cost })}>{twoHands} {a.damageType}</AttackButton>
         </p>
       )}
-      {(item.onHit?.length ?? 0) > 0 && (item.requiresAttunement && !item.attuned
+      {onHit.length > 0 && (item.requiresAttunement && !item.attuned
         ? <p className="small muted atk-line">Its extra damage counts once you are attuned to it.</p>
-        : item.onHit!.map((o, k) => (o.lasting
+        : onHit.map((o, k) => (o.lasting
           ? <Check key={k} label={onHitText(o)} checked={!!item.lit} onChange={(v) => edit((d) => { const x = d.items.find((y) => y.id === item.id); if (x) x.lit = v; })} />
           : !o.auto || o.auto === 'nat20' ? <p key={k} className="small muted atk-line">{onHitText(o)}</p> : null)))}
       <div className="row wrap atk-chips">

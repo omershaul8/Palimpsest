@@ -668,6 +668,8 @@ artifact build, deploy workflow, version = commit count).
 - v1.232: search in the Spells step of the creator and Level up (Omer picked B, one box for the whole step, from mockups in project files `spell-search/`). `usePickSearch` in `create/parts.tsx` makes the shared box; each `ChipPick` gets its words as `find`. Swap lists aren't searched.
 - v1.233: max HP by hand on created characters too (Omer picked A, a Max field in the HP menu, from mockups in project files `max-hp/`). `setMaxHp`/`ruleMaxHp` in byHand.ts; `Character.byHand.hp` = how far it was moved, so levels, CON and items still count on top. Current HP stays unless it is over the new maximum. `NumInput late` takes a number only when the field is left.
   “Put everything back” on the Abilities page leaves it alone. Also: digits typed with a computer's keyboard in the menu's small fields went to the damage amount instead.
+- v1.234: extra damage on a hit can go with spell attacks (Omer picked B, a “Works with” field, from mockups in project files `extra-damage/`). `OnHit.hits`: none = weapon attacks (on a weapon: its own), `spells`, `all`; books: `with` (`weapons`, `spells`, `all`; app versions before this one refuse it). `rollSituations` treats a spell roll of
+  kind `attack` as a hit; spells with only a save get nothing. A weapon has to be equipped for its extra to reach spells. `hitWith` in items.ts says which attacks it is for. The boxed × in the item form are pen crosses now. Staffs, wands and rods have the section too.
 
 ## Backlog / ideas raised
 

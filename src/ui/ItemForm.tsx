@@ -28,7 +28,7 @@ const COINS: CoinUnit[] = ['cp', 'sp', 'ep', 'gp', 'pp'];
 const isDice = (s: string) => { const e = parseDice(s); return e.terms.length > 0 || e.flat > 0; };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const BONUS_RANGE = Array.from({ length: 19 }, (_, i) => 9 - i); // +9 … -9
-const HIT_KINDS: ItemKind[] = ['weapon', 'ammunition', 'ring', 'wondrous', 'other'];
+const HIT_KINDS: ItemKind[] = ['weapon', 'ammunition', 'ring', 'rod', 'staff', 'wand', 'wondrous', 'other'];
 const HIT_MODES = { always: 'Every hit', nat20: 'Natural 20', ask: 'If ticked', switch: 'Switch' } as const;
 type HitMode = keyof typeof HIT_MODES;
 const hitMode = (o: OnHit): HitMode => o.auto ?? (o.lasting ? 'switch' : 'ask');
@@ -159,7 +159,7 @@ function CastRows({ c, it, onChange }: { c: Character; it: Item; onChange: (cast
         const grows = !!x.upTo && x.upTo > x.cost;
         return (
           <div key={x.id} className="cast-row" role="group" aria-label={x.name}>
-            <div className="row"><b className="grow">{x.name}</b><button type="button" className="mini" aria-label={`Remove ${x.name}`} onClick={() => onChange(list.filter((_, k) => k !== i))}>×</button></div>
+            <div className="row"><b className="grow">{x.name}</b><ActButton act="close" label={`Remove ${x.name}`} onClick={() => onChange(list.filter((_, k) => k !== i))} /></div>
             <div className="grid3">
               <Field label="Charges">
                 <select value={x.cost ? `${x.cost}${grows ? '+' : ''}` : x.limited ? 'some' : '0'} onChange={(e) => {
@@ -382,17 +382,26 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
       {(HIT_KINDS.includes(it.kind ?? 'gear') || it.onHit?.length) ? (
         <div className="form-sec">
           <h4>Extra damage on a hit</h4>
-          <p className="hint">{it.kind === 'weapon' ? 'Rolled with this weapon’s damage.' : it.kind === 'ammunition' ? 'You can add it when you attack with a weapon that shoots it, which uses up one piece.' : 'Counts for any weapon while the item is equipped.'}</p>
+          <p className="hint">{it.kind === 'weapon' ? 'Rolled with this weapon’s damage. For spell attacks the weapon has to be equipped.' : it.kind === 'ammunition' ? 'You can add it when you attack with a weapon that shoots it, which uses up one piece.' : 'Counts while the item is equipped.'}</p>
           {(it.onHit ?? []).map((o, i) => (
             <div key={i} className="hit-row">
-              <div className="grid3">
+              <div className="grid2">
                 <Field label="Dice"><input className="text" value={o.dice ?? ''} placeholder="2d6" onChange={(e) => setHit(i, { dice: e.target.value.trim() || undefined })} /></Field>
                 <Field label="Type">
                   <select value={o.type ?? ''} onChange={(e) => setHit(i, { type: e.target.value || undefined })}>
-                    <option value="">As the weapon</option>
+                    <option value="">{it.kind === 'ammunition' || !o.hits ? 'As the weapon' : o.hits === 'spells' ? 'As the spell' : 'As the attack'}</option>
                     {DAMAGE_TYPES.map((d) => <option key={d} value={d}>{d}</option>)}
                   </select>
                 </Field>
+                {it.kind !== 'ammunition' && (
+                  <Field label="Works with">
+                    <select value={o.hits ?? ''} onChange={(e) => setHit(i, { hits: (e.target.value || undefined) as OnHit['hits'] })}>
+                      <option value="">{it.kind === 'weapon' ? 'This weapon' : 'Weapon attacks'}</option>
+                      <option value="spells">Spell attacks</option>
+                      <option value="all">{it.kind === 'weapon' ? 'Both' : 'All attacks'}</option>
+                    </select>
+                  </Field>
+                )}
                 <Field label="Counts">
                   <select value={hitMode(o)} onChange={(e) => { const v = e.target.value as HitMode; setHit(i, { auto: v === 'always' || v === 'nat20' ? v : undefined, lasting: v === 'switch' || undefined, ask: undefined }); }}>
                     {Object.entries(HIT_MODES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
@@ -401,7 +410,7 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
               </div>
               <div className="row">
                 <input className="text grow" aria-label="When it counts" placeholder="against a dragon (optional)" value={o.when ?? ''} onChange={(e) => setHit(i, { when: e.target.value || undefined })} />
-                <button type="button" className="mini" aria-label="Remove extra damage" onClick={() => setIt((x) => { const left = x.onHit!.filter((_, k) => k !== i); return { ...x, onHit: left.length ? left : undefined }; })}>×</button>
+                <ActButton act="close" label="Remove extra damage" onClick={() => setIt((x) => { const left = x.onHit!.filter((_, k) => k !== i); return { ...x, onHit: left.length ? left : undefined }; })} />
               </div>
               {it.charges && (
                 <Field label="Charges it costs"><NumInput value={o.charges ?? 0} min={0} max={it.charges.max} label="Charges it costs" onChange={(v) => setHit(i, { charges: v || undefined })} /></Field>

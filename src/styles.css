@@ -448,6 +448,8 @@ button.accent { color: var(--accent); }
 .cast-row { display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .cast-row b { font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
 .hit-row { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; border-bottom: 1px dashed var(--line-strong); }
+.hit-row > .row > .act { margin: -6px 0 -6px -4px; }
+.cast-row > .row > .act { margin: -6px 0; }
 .hint.warn { color: var(--bad-ink); }
 .roll-opts { display: flex; flex-direction: column; gap: 6px; }
 .roll-opts .chip { text-align: left; }

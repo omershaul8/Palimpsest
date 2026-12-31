@@ -327,6 +327,9 @@ export function modText(m: ItemModifier): string {
 /** "2d6 fire", "2 to hit and damage", without a plus sign. */
 export const onHitWhat = (o: OnHit): string =>
   [o.by ? `your ${(SCALES[o.by] ?? o.by).replace(/your /, '')} as damage` : '', o.dice ? `${o.dice} ${o.type || 'damage'}` : '', o.bonus && !o.by ? `${o.bonus} to hit and damage` : ''].filter(Boolean).join(', ');
+/** Which attacks extra damage goes with, said after it: " with any attack". `own` = it sits on a weapon, where the plain kind is that weapon's. */
+export const hitWith = (o: OnHit, own = false): string =>
+  o.hits === 'spells' ? ' with spell attacks' : o.hits ? (own ? ', also with spell attacks' : ' with any attack') : own ? '' : ' with any weapon';
 /** "+2d6 fire while the blade is ablaze". */
 export const onHitText = (o: OnHit): string =>
   `+${onHitWhat(o)}${o.auto === 'nat20' ? ' on a natural 20' : ''}${o.when ? `${o.auto === 'nat20' ? ',' : ''} ${o.when}` : ''}${o.charges ? ` for ${o.charges} charge${o.charges === 1 ? '' : 's'}` : ''}`;

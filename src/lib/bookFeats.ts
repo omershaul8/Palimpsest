@@ -5,7 +5,7 @@ import { addFeatureExtras, applyFx, featureFields, featureHp, grantSave } from '
 import { applyAnswers, castAbility, fitsPick, hasPicks, openPicks, spellCount, type Asking, type FeatAnswers } from './featPicks';
 import { otherProfsText } from './creation';
 import { setFeatureLimits } from './featureUses';
-import { modText, onHitText, onlyText } from './items';
+import { hitWith, modText, onHitText, onlyText } from './items';
 import { totalLevel, grantedSources } from './rules';
 import { guestRules, idRules, spellIs } from './editions';
 import { SRD, type FeatureFx, type Srd } from './srd';
@@ -111,7 +111,7 @@ export function pickMissedFeat(c: Character, m: MissedFeat, answers: FeatAnswers
 /** What a feat gives besides scores, in short phrases for the Features page. */
 export const featGives = (f: Feature): string[] => [
   ...(f.modifiers ?? []).map(modText), ...(f.hpPerLevel ? [`+${f.hpPerLevel} max HP per level`] : []),
-  ...(f.onHit ?? []).map((o) => `${onHitText({ ...o, dice: o.grows ? `${Object.values(o.grows)[0]} (grows)` : o.dice })}${o.only ? ` ${onlyText(o.only)}` : ''}`),
+  ...(f.onHit ?? []).map((o) => `${onHitText({ ...o, dice: o.grows ? `${Object.values(o.grows)[0]} (grows)` : o.dice })}${o.only ? ` ${onlyText(o.only)}` : ''}${o.hits ? hitWith(o) : ''}`),
   ...(f.weaponDice ?? []).map((w) => `${[w.damage, w.versatile && `${w.versatile} in two hands`].filter(Boolean).join(', ')} damage ${onlyText(w.only)}`),
   ...(f.attackWith ?? []).map((w) => `${w.ability.toUpperCase()} for attacks ${onlyText(w.only)}`),
   ...(f.attacks ?? []).map((a) => `the attack ${a.name} (${a.damage} ${a.damageType})`),

@@ -172,8 +172,10 @@ export interface OnHit {
   dice?: string;
   /** Added to the attack roll and the damage. */
   bonus?: number;
-  /** Damage type; none = the weapon's own. */
+  /** Damage type; none = the weapon's (or the spell's) own. */
   type?: string;
+  /** Which attacks it goes with: only spell attacks, or those too. None = weapon attacks (on a weapon: its own). */
+  hits?: 'spells' | 'all';
   /** When it counts, in words: "against a dragon". */
   when?: string;
   /** Counts by itself: on every hit, or on a natural 20. Without it the player ticks it on the roll card. */

@@ -31,6 +31,35 @@ describe('what items do to a roll', () => {
     expect(rollSituations(c, { kind: 'attack', attackId: c.attacks[0].id }).options).toEqual([]);
     expect(steadyExtra(c, c.attacks[1].id)).toBe('1d6 cold');
   });
+  it('extra damage can go with spell attacks, weapon attacks or both', () => {
+    const c = hero('2024', ['longsword'], ['ring-of-protection']);
+    const ring = c.items[1];
+    const weapon = { kind: 'attack' as const, attackId: c.attacks[0].id };
+    const spell = { kind: 'attack' as const, spell: true, damage: '1d10', damageType: 'fire' };
+    const count = (hits?: 'spells' | 'all', x: Parameters<typeof rollSituations>[1] = spell) => { ring.onHit = [{ dice: '1d6', auto: 'always', hits }]; return rollSituations(c, x).options.filter((o) => o.dice); };
+    expect([count(undefined, weapon), count('spells', weapon), count('all', weapon)].map((o) => o.length)).toEqual([1, 0, 1]);
+    expect([count(), count('spells'), count('all')].map((o) => o.length)).toEqual([0, 1, 1]);
+    expect(count('all')[0]).toMatchObject({ dice: '1d6', type: 'fire', on: true });
+    // A spell with only a save doesn't hit; without a damage roll there is a line; unattuned it does nothing.
+    expect(count('all', { ...spell, kind: 'damage' })).toEqual([]);
+    expect(count('all', { kind: 'attack', spell: true })).toEqual([]);
+    expect(rollSituations(c, { kind: 'attack', spell: true }).notes).toEqual([expect.objectContaining({ text: expect.stringContaining('+1d6 damage on a hit') })]);
+    ring.attuned = false;
+    expect(rollSituations(c, spell).options).toEqual([]);
+  });
+  it('a weapon’s extra damage reaches spell attacks only while it is equipped', () => {
+    const c = hero('2024', ['quarterstaff']);
+    c.items[0].onHit = [{ dice: '1d4', type: 'cold', hits: 'spells', charges: 1 }];
+    c.items[0].charges = { max: 3, used: 0, regain: '1', when: 'dawn' };
+    const spell = { kind: 'attack' as const, spell: true, damage: '1d10' };
+    const [o] = rollSituations(c, spell).options;
+    expect(o).toMatchObject({ dice: '1d4', type: 'cold', on: false, cost: { charges: 1 } });
+    settle(c, o);
+    expect(c.items[0].charges!.used).toBe(1);
+    expect(rollSituations(c, { kind: 'attack', attackId: c.attacks[0].id }).options).toEqual([]);
+    c.items[0].equipped = false;
+    expect(rollSituations(c, spell).options).toEqual([]);
+  });
   it('Dragon Slayer is offered, not counted', () => {
     const c = hero('2014', ['dragon-slayer', { base: 'longsword' }]);
     expect(rollSituations(c, { kind: 'damage', attackId: c.attacks[0].id }).options).toEqual([expect.objectContaining({ dice: '3d6', on: false, label: expect.stringContaining('against a dragon') })]);

@@ -121,6 +121,8 @@ const someOf = (one: Check) => either('a list, or { "choose": 1, "from": [ … ]
 const ARMOR = ['light', 'medium', 'heavy', 'shields'];
 const TARGETS = new Set(modTargets().flatMap((g) => g.options.map((o) => o.id)));
 /** Words for when extra damage counts, and what the app keeps for them. */
+/** Which attacks extra damage goes with; the first is the default. */
+export const HIT_WITH = ['weapons', 'spells', 'all'];
 export const HIT_COUNTS: Record<string, Partial<OnHit>> = { always: { auto: 'always' }, 'natural 20': { auto: 'nat20' }, ask: {}, switch: { lasting: true } };
 /** Amounts worked out from the sheet, as a book writes them. */
 export const AMOUNT_WORDS: Record<string, string> = { proficiency: 'prof', 'half proficiency': 'half-prof', level: 'level', 'half level': 'half-level', speed: 'speed', ...Object.fromEntries(AB.flatMap((a) => [[a, a], [`${a} score`, `${a}-score`]])) };
@@ -135,7 +137,7 @@ const bonus: Check = (v, at, out) => {
   if (isObj(v) && v.set !== undefined && !SETS.test(String(v.to))) out.errors.push(`${at}: “set” only works for ability scores, senses, speeds and "crit", such as "score:str".`);
 };
 const onHit: Check = (v, at, out) => {
-  obj({ dice: [dieByLevel], amount: [scale], only: [list(text, 1)], uses: [num(1, 20)], bonus: [num(-9, 9)], type: [damage], when: [text], counts: [oneOf(Object.keys(HIT_COUNTS))], charges: [num(1, 100)] })(v, at, out);
+  obj({ dice: [dieByLevel], amount: [scale], only: [list(text, 1)], uses: [num(1, 20)], bonus: [num(-9, 9)], type: [damage], when: [text], counts: [oneOf(Object.keys(HIT_COUNTS))], with: [oneOf(HIT_WITH)], charges: [num(1, 100)] })(v, at, out);
   if (isObj(v) && v.dice === undefined && v.bonus === undefined && v.amount === undefined) out.errors.push(`${at}: dice is missing (such as "2d6").`);
 };
 const resist = either('a list of damage types', list(damage), obj({ types: list(damage, 1), when: [text] }));

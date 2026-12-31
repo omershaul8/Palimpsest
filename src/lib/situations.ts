@@ -10,7 +10,7 @@ import { holds, modifierSources, scaled, totalLevel, weaponFits, weaponKey } fro
 import type { Ability, Character, Feature, Item, ItemModifier, OnHit, OnYou } from './types';
 
 /** What is being rolled, for finding what applies to it. */
-export interface RollContext { kind: D20Kind | 'damage'; ability?: Ability; skill?: string; attackId?: string; spell?: boolean; damageType?: string; label?: string; reaction?: boolean; death?: boolean; keep?: { spell: string; dc: number } }
+export interface RollContext { kind: D20Kind | 'damage'; ability?: Ability; skill?: string; attackId?: string; spell?: boolean; damage?: string; damageType?: string; label?: string; reaction?: boolean; death?: boolean; keep?: { spell: string; dc: number } }
 
 /** Something the player can tick on the roll card. */
 export interface RollOption {
@@ -129,9 +129,19 @@ export function rollSituations(c: Character, x: RollContext): { notes: RollEffec
   // Armor that is noisy: disadvantage on Dexterity (Stealth) checks.
   if (x.skill === 'stealth') for (const a of c.items) if (a.equipped && a.armor?.stealthDis) notes.push({ text: `${a.name}: disadvantage on Stealth`, effect: 'dis' });
 
-  if (attack && (x.kind === 'attack' || x.kind === 'damage')) {
-    const add = (it: Item, list: OnHit[] | undefined, uses?: RollOption['cost']) => list?.forEach((o, k) => options.push({
-      id: `h${it.id}.${k}`, source: it.name, label: onHitText(o), dice: o.dice, type: o.dice ? o.type || attack.damageType : undefined, ...(o.bonus ? { bonus: o.bonus, damageBonus: o.bonus } : {}),
+  // Spells that only ask for a save don't hit, so they get none of it.
+  const spellHit = !attack && !!x.spell && x.kind === 'attack';
+  if (spellHit || (attack && (x.kind === 'attack' || x.kind === 'damage'))) {
+    const ownType = (attack ? attack.damageType : x.damageType) || 'damage';
+    /** Does this extra damage go with the attack being rolled? A spell attack rolled without its damage gets a line instead of dice. */
+    const goesWith = (o: OnHit, source: string, dice = o.dice): boolean => {
+      if (spellHit ? !o.hits : o.hits === 'spells') return false;
+      if (!spellHit || !dice || x.damage) return true;
+      notes.push({ text: `${source}: ${onHitText({ ...o, dice, type: o.type || 'damage' })} on a hit`, effect: 'info' });
+      return false;
+    };
+    const add = (it: Item, list: OnHit[] | undefined, uses?: RollOption['cost']) => list?.forEach((o, k) => goesWith(o, it.name) && options.push({
+      id: `h${it.id}.${k}`, source: it.name, label: onHitText(o), dice: o.dice, type: o.dice ? o.type || ownType : undefined, ...(o.bonus ? { bonus: o.bonus, damageBonus: o.bonus } : {}),
       nat20: o.auto === 'nat20' || undefined, on: o.auto === 'always' || (o.auto === 'nat20' && !o.ask) || (!!o.lasting && !!it.lit),
       cost: uses ?? (o.charges && it.charges ? { itemId: it.id, charges: o.charges } : undefined), ...(o.lasting ? { lasting: { itemId: it.id } } : {}), ...(o.group ? { group: `${it.id}.${o.group}` } : {}),
     }));
@@ -141,18 +151,18 @@ export function rollSituations(c: Character, x: RollContext): { notes: RollEffec
       if (it.kind === 'ammunition') {
         if (!weapon || !shoots(weapon, it) || it.qty < 1 || isAway(c, it)) continue;
         if (it.magicBonus) options.push({ id: `a${it.id}`, source: itemTitle(it), label: `+${it.magicBonus} to hit and damage`, bonus: it.magicBonus, damageBonus: it.magicBonus, on: false, cost: { itemId: it.id, qty: 1 }, group: 'ammo' });
-        add(it, it.onHit?.map((o) => ({ ...o, group: 'ammo' })), { itemId: it.id, qty: 1 });
-      } else if (!it.weapon && it.equipped && attunedIfNeeded(it)) add(it, it.onHit);
+        add(it, it.onHit?.map((o) => ({ ...o, hits: undefined, group: 'ammo' })), { itemId: it.id, qty: 1 });
+      } else if ((!it.weapon || spellHit) && it.equipped && attunedIfNeeded(it)) add(it, it.onHit);
     }
     for (const f of c.features ?? []) f.onHit?.forEach((o, k) => {
       const pay = o.uses ? payer(c, f) : undefined;
-      if (!weaponFits(c, attack, o.only) || (o.uses && !pay)) return;
-      const level = totalLevel(c);
-      const dice = diceNow(o.grows, level) ?? o.dice;
+      if ((attack && !weaponFits(c, attack, o.only)) || (o.uses && !pay)) return;
+      const dice = diceNow(o.grows, totalLevel(c)) ?? o.dice;
+      if (!goesWith(o, f.name, dice)) return;
       const flat = o.by ? scaled(c, o.by, o.bonus ?? 1) : 0;
       options.push({
-        id: `f${f.id}.${k}`, source: f.name, label: `+${[dice, flat || '', dice ? o.type || attack.damageType : 'damage'].filter(Boolean).join(' ')}${o.when ? ` ${o.when}` : ''}${pay ? ` (${pay.usesMax - pay.usesUsed} left)` : ''}`,
-        ...(dice ? { dice, type: o.type || attack.damageType } : {}), ...(flat ? { damageBonus: flat } : {}),
+        id: `f${f.id}.${k}`, source: f.name, label: `+${[dice, flat || '', dice ? o.type || ownType : 'damage'].filter(Boolean).join(' ')}${o.when ? ` ${o.when}` : ''}${pay ? ` (${pay.usesMax - pay.usesUsed} left)` : ''}`,
+        ...(dice ? { dice, type: o.type || ownType } : {}), ...(flat ? { damageBonus: flat } : {}),
         nat20: o.auto === 'nat20' || undefined, on: o.auto === 'always' || (o.auto === 'nat20' && !o.ask), ...(pay ? { cost: { featureId: pay.id, uses: o.uses } } : {}), ...(o.group ? { group: `${f.id}.${o.group}` } : {}),
       });
     });

@@ -3,6 +3,9 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.234', lines: [
+    'Extra damage on a hit can count for spell attacks too. Edit the item and choose under Works with: weapon attacks, spell attacks or both. Staffs, wands and rods can have extra damage now as well.',
+  ] },
   { version: '1.233', lines: [
     'Change your max HP by hand: tap your HP and type the new number at Max. Later level ups add to it, and you can go back to what the rules give.',
   ] },

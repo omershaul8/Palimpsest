@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { idRules } from '../lib/editions';
 import { EdTag } from './Editions';
 import type { Character, Item } from '../lib/types';
-import { canEquip, itemTitle, masteryKnown, modText, onHitText, studied } from '../lib/items';
+import { canEquip, hitWith, itemTitle, masteryKnown, modText, onHitText, studied } from '../lib/items';
 import { rollDice } from '../lib/dice';
 import { ABILITIES } from '../lib/rules';
 import { bookLine } from './library/BookTag';
@@ -155,8 +155,8 @@ export function ItemFacts(props: { c: Character; item: Item; /** Shown under "On
           <span className="row wrap filter-chips">{item.modifiers.map((m, i) => <span key={i} className="chip">{modText(m)}</span>)}</span></div>
       ) : null}
       {item.onHit?.length ? (
-        <div className="mods"><span className="small muted">On a hit{item.kind === 'weapon' || item.kind === 'ammunition' ? '' : ' with any weapon'}:</span>
-          <span className="row wrap filter-chips">{item.onHit.map((o, i) => <span key={i} className="chip">{onHitText(o)}</span>)}</span>
+        <div className="mods"><span className="small muted">On a hit{item.kind === 'weapon' || item.kind === 'ammunition' || item.onHit.some((o) => o.hits) ? '' : ' with any weapon'}:</span>
+          <span className="row wrap filter-chips">{item.onHit.map((o, i) => <span key={i} className="chip">{onHitText(o)}{item.kind !== 'ammunition' && item.onHit!.some((x) => x.hits) ? hitWith(o, !!item.weapon) : ''}</span>)}</span>
           {props.hit}</div>
       ) : null}
       {props.children}
