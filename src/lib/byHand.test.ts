@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { addFeat, allFeats, newPicked, removeFeat } from './addFeat';
-import { BY_HAND, changedCount, putAllBack, ruleScore, ruleSkill, saveChanged, setSave, setScore, setSkill, setTraining, skillChanged, trainingAdded, trainingGone, trainingOptions } from './byHand';
+import { BY_HAND, changedCount, putAllBack, ruleMaxHp, ruleScore, ruleSkill, saveChanged, setMaxHp, setSave, setScore, setSkill, setTraining, skillChanged, trainingAdded, trainingGone, trainingOptions } from './byHand';
 import { newCharacter } from './character';
 import { addSrdItem, weaponProficient } from './items';
 import { applyLevelUp, cleanLevelDraft, missedChoices, newLevelDraft, undoLevelUp } from './levelup';
+import { maxHp } from './rules';
 import { SRD } from './srd';
 import type { Character } from './types';
 
@@ -14,6 +15,32 @@ function hero(over: Partial<Character> = {}): Character {
     profSources: { 'save:dex': ['Rogue (class)'], 'save:int': ['Rogue (class)'], 'skill:stealth': ['Rogue (class)'], 'expertise:stealth': ['Rogue Expertise'], 'skill:acrobatics': ['Rogue (class)'], 'weapon:Simple Weapons': ['Rogue (class)'], "tool:Thieves' Tools": ['Rogue (class)'], "expertise:Thieves' Tools": ['X'], 'language:Common': ['Everyone'] }, ...over };
 }
 const plain = (c: Character) => ({ ...c, updatedAt: 0, otherProfs: '', saveProfs: [...c.saveProfs].sort() });
+
+describe('highest HP by hand', () => {
+  it('moves the maximum only, caps the current HP, and goes back', () => {
+    const c = hero();
+    const up = setMaxHp(c, 30);
+    expect(up.hp).toMatchObject({ max: 30, current: 15 });
+    expect(ruleMaxHp(up)).toBe(20);
+    expect(plain(setMaxHp(up, 20))).toEqual(plain(c));
+    expect(setMaxHp(c, 8).hp).toMatchObject({ max: 8, current: 8 });
+    expect(setMaxHp(c, 0).hp.max).toBe(1);
+  });
+  it('stays with a raised CON, a level up and its undo', () => {
+    const up = setMaxHp(hero(), 30);
+    expect(maxHp(setScore(up, 'con', 16))).toBe(36);
+    const lv = applyLevelUp(up, cleanLevelDraft(up, newLevelDraft(up)));
+    expect(maxHp(lv)).toBe(36);
+    expect(ruleMaxHp(lv)).toBe(26);
+    expect(maxHp(undoLevelUp(lv))).toBe(30);
+    expect(maxHp(undoLevelUp(setMaxHp(lv, 40)))).toBe(34);
+  });
+  it('is what you type on a hand-made sheet', () => {
+    const c = setMaxHp(hero({ locked: false }), 12);
+    expect(c.hp).toMatchObject({ max: 12, current: 12 });
+    expect(c.byHand).toBeUndefined();
+  });
+});
 
 describe('scores by hand', () => {
   it('moves the score, the hit points and back', () => {

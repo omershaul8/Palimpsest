@@ -1,7 +1,7 @@
 // The Abilities page of a created character, changed by hand: scores, saving throws, skills and other proficiencies.
 // The sheet remembers what the rules gave, so every change can be put back, also after a level up. Pure logic, no React.
 import { both, settle } from './addFeat';
-import { grantedSources, maxHp, weaponKey } from './rules';
+import { fitHp, grantedSources, maxHp, weaponKey } from './rules';
 import { skilledPicks, SRD } from './srd';
 import { isMagicWeapon } from './weaponKinds';
 import type { Ability, Character, ProfLevel } from './types';
@@ -16,7 +16,7 @@ type Hand = NonNullable<Character['byHand']>;
 const clean = (n: Character): Character => {
   const h = n.byHand;
   if (!h) return n;
-  for (const k of Object.keys(h) as (keyof Hand)[]) if (!Object.keys(h[k] ?? {}).length) delete h[k];
+  for (const k of Object.keys(h) as (keyof Hand)[]) if (k === 'hp' ? !h.hp : !Object.keys(h[k] ?? {}).length) delete h[k];
   if (!Object.keys(h).length) delete n.byHand;
   return n;
 };
@@ -46,6 +46,24 @@ export function setScore(c: Character, a: Ability, value: number): Character {
     const scores = ((n.byHand ??= {}).scores ??= {});
     if (moved) scores[a] = moved; else delete scores[a];
   });
+}
+
+// ---------- highest HP ----------
+
+/** What the rules make of the highest HP, without the player's change. */
+export const ruleMaxHp = (c: Character): number => maxHp(c) - (c.byHand?.hp ?? 0);
+/** Set the highest HP. Current HP stays, unless it is more than that now. Only how far it moved is kept, so levels, CON and items still count on top. */
+export function setMaxHp(c: Character, value: number): Character {
+  const max = Math.max(1, Math.round(value));
+  if (!c.locked) return fitHp({ ...c, hp: { ...c.hp, max } });
+  const by = max - maxHp(c);
+  if (!by) return c;
+  return fitHp(both(c, (was) => {
+    const n = structuredClone(was);
+    n.hp.max += by;
+    (n.byHand ??= {}).hp = (n.byHand.hp ?? 0) + by;
+    return clean(n);
+  }));
 }
 
 // ---------- sources ----------

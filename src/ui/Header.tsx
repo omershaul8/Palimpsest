@@ -2,6 +2,7 @@ import { countSaves, deathParts, deathRules, hurtWhileDown, isDead, isStable, NO
 import { newId } from '../lib/character';
 import { addToLog, diceDetail, rollDice } from '../lib/dice';
 import { afterCut, damageCuts, spendReaction, type Reaction } from '../lib/reactions';
+import { ruleMaxHp, setMaxHp } from '../lib/byHand';
 import { newTurn } from '../lib/turn';
 import { acSituations, saveNotes } from '../lib/situations';
 import { useEffect, useRef, useState } from 'react';
@@ -26,6 +27,7 @@ import { useBack } from './back';
 import { ActButton } from './ActIcon';
 import { onYou } from '../lib/onYou';
 import { OnYouWindow } from './OnYou';
+import { ByHandMark } from './tabs/ByHand';
 
 /** Hero header: name, HP ring (tap for the number pad), key numbers and status chips. */
 export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, onRest }: TabProps & { onBack: () => void; onHp: () => void; onLevelUp: () => void; onPortrait: () => void; onRest: () => void }) {
@@ -257,6 +259,8 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
   useBack(onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Digits typed in Current, Max or Temp belong to that field.
+      if (e.target instanceof HTMLInputElement && e.key !== 'Escape') return;
       if (/^[0-9]$/.test(e.key)) setAmount((a) => pressKey(a, e.key as PadKey));
       else if (e.key === 'Backspace') setAmount((a) => pressKey(a, 'back'));
       else if (e.key === 'Escape') onClose();
@@ -309,10 +313,11 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
             <button type="button" className="temp" disabled={!ready} onClick={() => applyClose(gainTempHp(c, n))} title="Gain this many temporary HP">Temp</button>
           </div>
         )}
-        
         <div className="pad-fine">
+          {/* Above the fields: the sheet grows upwards, so Done stays under the finger that leaves the Max field. */}
+          {!!c.byHand?.hp && <p className="hint max-back"><ByHandMark /> Max changed by you. <button type="button" className="link" onClick={() => replace(setMaxHp(c, ruleMaxHp(c)))}>Back to {ruleMaxHp(c)}</button></p>}
           <label>Current <NumInput value={c.hp.current} min={0} max={maxHp(c)} label="Current HP" onChange={(v) => edit((d) => { d.hp.current = v; if (v > 0) d.deathSaves = NO_SAVES; })} /></label>
-          {!c.locked && <label>Max <NumInput value={c.hp.max} min={1} label="Max HP" onChange={(v) => edit((d) => { d.hp.max = v; d.hp.current = Math.min(d.hp.current, v); })} /></label>}
+          <label>Max <NumInput late value={c.locked ? maxHp(c) : c.hp.max} min={1} max={999} label="Max HP" onChange={(v) => replace(setMaxHp(c, v))} /></label>
           <label>Temp <NumInput value={c.hp.temp} min={0} label="Temp HP" onChange={(v) => edit((d) => { d.hp.temp = v; })} /></label>
           <button type="button" className="ghost" onClick={onClose}>Done</button>
         </div>

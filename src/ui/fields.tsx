@@ -8,10 +8,16 @@ export function NumInput(props: {
   label?: string;
   className?: string;
   width?: number;
+  /** Take the number over only when the field is left, for numbers where "1" on the way to "15" would already change something. */
+  late?: boolean;
 }) {
-  const { value, onChange, min, max, label, className, width } = props;
+  const { value, onChange, min, max, label, className, width, late } = props;
   const [text, setText] = useState(String(value));
   useEffect(() => setText(String(value)), [value]);
+  const take = (typed: string) => {
+    const n = Number(typed);
+    if (typed.trim() !== '' && Number.isFinite(n)) onChange(Math.min(max ?? Infinity, Math.max(min ?? -Infinity, n)));
+  };
   return (
     <input
       className={`num ${className ?? ''}`}
@@ -19,15 +25,10 @@ export function NumInput(props: {
       inputMode="numeric"
       aria-label={label}
       value={text}
-      onChange={(e) => {
-        setText(e.target.value);
-        const n = Number(e.target.value);
-        if (e.target.value.trim() !== '' && Number.isFinite(n)) {
-          const clamped = Math.min(max ?? Infinity, Math.max(min ?? -Infinity, n));
-          onChange(clamped);
-        }
-      }}
-      onBlur={() => setText(String(value))}
+      enterKeyHint={late ? 'done' : undefined}
+      onChange={(e) => { setText(e.target.value); if (!late) take(e.target.value); }}
+      onKeyDown={late ? (e) => { if (e.key === 'Enter') e.currentTarget.blur(); } : undefined}
+      onBlur={() => { if (late && text !== String(value)) take(text); setText(String(value)); }}
     />
   );
 }

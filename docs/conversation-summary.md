@@ -666,6 +666,8 @@ artifact build, deploy workflow, version = commit count).
   (run over all of Omer's book files, old and new: it touches five subclasses, all rightly). **When a book's format grows, think of the copies already on people's phones.** Keyboard: `interactive-widget=resizes-content` in index.html makes the window smaller, so the page fits above the keyboard; where a browser slides the page up instead (Safari), `--app-h` keeps the full height (main.tsx).
   The field being typed in is scrolled into view. Checked with a pretend keyboard, not on a phone.
 - v1.232: search in the Spells step of the creator and Level up (Omer picked B, one box for the whole step, from mockups in project files `spell-search/`). `usePickSearch` in `create/parts.tsx` makes the shared box; each `ChipPick` gets its words as `find`. Swap lists aren't searched.
+- v1.233: max HP by hand on created characters too (Omer picked A, a Max field in the HP menu, from mockups in project files `max-hp/`). `setMaxHp`/`ruleMaxHp` in byHand.ts; `Character.byHand.hp` = how far it was moved, so levels, CON and items still count on top. Current HP stays unless it is over the new maximum. `NumInput late` takes a number only when the field is left.
+  “Put everything back” on the Abilities page leaves it alone. Also: digits typed with a computer's keyboard in the menu's small fields went to the damage amount instead.
 
 ## Backlog / ideas raised
 

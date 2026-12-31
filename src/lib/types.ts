@@ -484,7 +484,7 @@ export interface Character {
    * What the player changed on the Abilities page of a created character (byHand.ts). `scores`: how far each score was moved.
    * `gone`: proficiencies taken off, with the sources that gave them. `skills` and `saves`: the changed ones, with what they were when no source says so.
    */
-  byHand?: { scores?: Partial<Record<Ability, number>>; gone?: Record<string, string[]>; skills?: Record<string, ProfLevel>; saves?: Partial<Record<Ability, boolean>> };
+  byHand?: { /** How far the highest HP was moved. */ hp?: number; scores?: Partial<Record<Ability, number>>; gone?: Record<string, string[]>; skills?: Record<string, ProfLevel>; saves?: Partial<Record<Ability, boolean>> };
   /**
    * The base ability scores of a created character and what raised them (scores.ts); feats and changes by hand keep their own.
    * `typed`: filled in by the player, since sheets from before v1.228 don't have them.

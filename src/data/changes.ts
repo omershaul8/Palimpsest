@@ -3,6 +3,9 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.233', lines: [
+    'Change your max HP by hand: tap your HP and type the new number at Max. Later level ups add to it, and you can go back to what the rules give.',
+  ] },
   { version: '1.232', lines: [
     'Search for spells while you pick them, in the creator and at Level up. One box at the top of the Spells step searches cantrips and spells together.',
   ] },
