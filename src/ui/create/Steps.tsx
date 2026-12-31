@@ -11,7 +11,7 @@ import type { Ability, Edition } from '../../lib/types';
 import { bookLine } from '../library/BookTag';
 import type { FeatAnswers } from '../../lib/featPicks';
 import { FeatAsk, RaisePick } from './FeatAsk';
-import { CardChoice, ChipPick, Rule } from './parts';
+import { CardChoice, ChipPick, Rule, usePickSearch } from './parts';
 import { Cropper, PickFromFiles, PickImage } from '../Portrait';
 
 export interface StepProps {
@@ -356,11 +356,14 @@ export function SpellsStep({ d, set }: StepProps) {
   const srd = srdFor(d);
   const spell = (id: string) => srd.spells.find((s) => s.id === id);
   const granted = grantedSpells(d);
+  const groups = spellGroups(d).map((g) => ({ ...g, from: spellGroupOptions(d, g), what: /cantrip/i.test(g.label) ? 'cantrips' : 'spells' }));
+  const search = usePickSearch([...new Set(groups.map((g) => g.what))].join(' and '), groups.reduce((n, g) => n + g.from.length, 0));
   return (
     <div className="step">
+      {search.box}
       {granted.length > 0 && <p className="hint">You also get: {granted.map((g) => `${spell(g.id)?.name ?? g.id} (${g.from})`).join(', ')}.</p>}
-      {spellGroups(d).map((g) => (
-        <ChipPick key={g.key} label={g.label} count={g.count} options={spellGroupOptions(d, g)} selected={d.spellPicks[g.key] ?? []} hint={g.hint} book={(id) => spell(id)?.book}
+      {groups.map((g) => (
+        <ChipPick key={g.key} label={g.label} count={g.count} options={g.from} selected={d.spellPicks[g.key] ?? []} hint={g.hint} book={(id) => spell(id)?.book} search={g.what} find={search.find}
           name={(id) => { const s = spell(id); return s ? `${s.name}${s.concentration ? ' ©' : ''}${s.ritual ? ' ®' : ''}` : id; }}
           onChange={(v) => set({ ...d, spellPicks: { ...d.spellPicks, [g.key]: v } })}
           detail={(id) => { const s = spell(id); return s && (

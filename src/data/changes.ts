@@ -3,6 +3,9 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.232', lines: [
+    'Search for spells while you pick them, in the creator and at Level up. One box at the top of the Spells step searches cantrips and spells together.',
+  ] },
   { version: '1.231', lines: [
     'Divine Soul asks which affinity you have when you level up, also if you imported your books a while ago. If you got all five affinity spells before, pick yours on the Features page and the others go.',
     'Favored by the Gods is no longer listed twice.',

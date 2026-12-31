@@ -76,6 +76,8 @@ export function ChipPick(props: {
   book?: (o: string) => string | undefined;
   /** What a search box over a long list looks for, such as "origin feats". */
   search?: string;
+  /** The words in a search box that several lists share (`usePickSearch`), instead of a box of its own. */
+  find?: string;
   /** A heading per option instead, such as Skills and Tools; the options come in that order. */
   heading?: (o: string) => string;
 }) {
@@ -89,8 +91,10 @@ export function ChipPick(props: {
     else if (count === 1) onChange([o]);
     else if (valid.length < count) onChange([...valid, o]);
   };
-  const [q, setQ] = useState('');
-  const searching = !!props.search && options.length > 8;
+  const [own, setQ] = useState('');
+  const shared = props.find !== undefined;
+  const q = props.find ?? own;
+  const searching = !!props.search && (shared || options.length > 8);
   const nameOf = (o: string) => (props.name ? props.name(o) : o);
   const shown = searching ? options.filter((o) => { const b = props.book?.(o); return matches(q, nameOf(o), b && bookName(b)); }) : options;
   const hidden = valid.filter((o) => !shown.includes(o));
@@ -104,8 +108,8 @@ export function ChipPick(props: {
         <span className={valid.length === room ? 'count done' : 'count'}>{valid.length} / {room}</span>
       </div>
       {props.hint && <p className="hint">{props.hint}</p>}
-      {searching && <ListSearch what={`${options.length} ${props.search}`} value={q} onChange={setQ} />}
-      {searching && <SearchNote what={props.search!} q={q} found={shown.length} hidden={hidden.length ? hidden.map(nameOf).join(', ') : undefined} />}
+      {searching && !shared && <ListSearch what={`${options.length} ${props.search}`} value={q} onChange={setQ} />}
+      {searching && <SearchNote what={props.search!} q={q} found={options.length ? shown.length : 1} hidden={hidden.length ? hidden.map(nameOf).join(', ') : undefined} />}
       {(props.heading ? headed(props.heading) : byBook(shown, (o) => props.book?.(o))).map((g, _i, all) => (
       <div key={g.book} className="chips-wrap">
         {(all.length > 1 || (!!q.trim() && !!props.book)) && <h4 className="chips-book">{g.name}</h4>}
@@ -127,6 +131,13 @@ export function ChipPick(props: {
       {open && props.detail && <InfoPop title={props.name ? props.name(open) : open} onClose={() => setOpen(null)}>{props.detail(open)}</InfoPop>}
     </div>
   );
+}
+
+/** One search box for all the pick lists on a step: the box for the top, and the words to give each list as `find`. */
+export function usePickSearch(what: string, options: number): { box: React.ReactNode; find: string | undefined } {
+  const [q, setQ] = useState('');
+  if (options <= 8) return { box: null, find: undefined };
+  return { box: <ListSearch what={what} value={q} onChange={setQ} />, find: q };
 }
 
 /** A feature or trait with its rules text folded away. */

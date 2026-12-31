@@ -17,7 +17,7 @@ import { Toggle } from '../ItemForm';
 import { Swap } from './Swap';
 import { matches } from '../../lib/search';
 import { bookName } from '../../lib/library';
-import { ChipPick, ListSearch, Rule, SearchNote } from '../create/parts';
+import { ChipPick, ListSearch, Rule, SearchNote, usePickSearch } from '../create/parts';
 import { useStepInView } from '../create/useStepInView';
 import { WizFoot } from '../create/WizFoot';
 import { EdTag } from '../Editions';
@@ -384,13 +384,19 @@ function SpellsStep({ c, d, set }: StepProps) {
   const csw = cantripSwapOptions(c, d);
   const asw = arcanumSwapOptions(c, d);
   const named = (name: string, lv: number) => `${name} · ${LEVEL_LABEL[lv]}`;
+  const groups = levelSpellGroups(c, d).map((g) => ({
+    ...g, what: /cantrip/i.test(g.label) ? 'cantrips' : 'spells',
+    from: [...(d.spells[g.key] ?? []), ...spellGroupOptions(c, d, g).filter((o) => !(d.spells[g.key] ?? []).includes(o))].sort((a, b) => g.options.indexOf(a) - g.options.indexOf(b)),
+  }));
+  const search = usePickSearch([...new Set(groups.map((g) => g.what))].join(' and '), groups.reduce((n, g) => n + g.from.length, 0));
   return (
     <div className="step">
-      {levelSpellGroups(c, d).map((g) => (
+      {search.box}
+      {groups.map((g) => (
         <section key={g.key} className="card">
           <ChipPick label={`${g.label}: pick ${g.count}`} count={g.count} hint={g.hint}
-            options={[...(d.spells[g.key] ?? []), ...spellGroupOptions(c, d, g).filter((o) => !(d.spells[g.key] ?? []).includes(o))].sort((a, b) => g.options.indexOf(a) - g.options.indexOf(b))}
-            selected={d.spells[g.key] ?? []} book={(id) => spell(id)?.book}
+            options={g.from}
+            selected={d.spells[g.key] ?? []} book={(id) => spell(id)?.book} search={g.what} find={search.find}
             name={(id) => { const s = spell(id); return s ? `${nameHere(s)}${s.level ? ` · ${LEVEL_LABEL[s.level]}` : ''}` : id; }}
             detail={(id) => { const s = spell(id); return s ? <><p className="small muted">{LEVEL_LABEL[s.level]} {s.school} · {s.castingTime} · {s.range} · {s.duration}</p><p className="rule-text">{s.desc}</p>{s.book && <p className="hint">{bookLine(s)}</p>}</> : null; }}
             onChange={(v) => set({ ...d, spells: { ...d.spells, [g.key]: v } })} />

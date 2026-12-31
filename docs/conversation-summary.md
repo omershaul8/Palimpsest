@@ -665,6 +665,7 @@ artifact build, deploy workflow, version = commit count).
 - v1.231: three bugs from Omer's phone. Book files imported before v1.227 kept their old Divine Soul (all five affinity spells, a doubled counter): `src/lib/olderBook.ts` reads a subclass's table of one spell per row, "from the X spell list or the Y spell list" and doubled counters from its text when the books are joined, so nobody has to import again
   (run over all of Omer's book files, old and new: it touches five subclasses, all rightly). **When a book's format grows, think of the copies already on people's phones.** Keyboard: `interactive-widget=resizes-content` in index.html makes the window smaller, so the page fits above the keyboard; where a browser slides the page up instead (Safari), `--app-h` keeps the full height (main.tsx).
   The field being typed in is scrolled into view. Checked with a pretend keyboard, not on a phone.
+- v1.232: search in the Spells step of the creator and Level up (Omer picked B, one box for the whole step, from mockups in project files `spell-search/`). `usePickSearch` in `create/parts.tsx` makes the shared box; each `ChipPick` gets its words as `find`. Swap lists aren't searched.
 
 ## Backlog / ideas raised
 
