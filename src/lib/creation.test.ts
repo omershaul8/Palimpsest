@@ -150,6 +150,7 @@ describe('building the sheet', () => {
     for (const s of steps(d)) expect([s, stepIssues(d, s)]).toEqual([s, []]);
     const c = buildCharacter(d);
     expect(c.abilities).toMatchObject({ str: 17, con: 15 });
+    expect(c.scoreFrom).toEqual({ base: d.base, raises: [{ kind: 'start', from: 'Soldier', by: { str: 2, con: 1 } }] });
     expect(c.hp.max).toBe(12);
     expect(c.ac).toBe(17); // chain mail + Defense fighting style
     expect(c.locked).toBe(true);

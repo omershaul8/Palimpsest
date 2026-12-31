@@ -650,6 +650,8 @@ artifact build, deploy workflow, version = commit count).
   `ChipPick` has `search` ("origin feats"; the box shows from 9 options on). `matches` ignores hyphens and apostrophes. Click-through script: `feat-search/source/check.cjs`.
 - v1.227: Divine Soul (Omer: "understood wrong"). Subclasses can learn from another class's whole list: `alsoLearns` in a book's subclass, `SrdSubclass.alsoLists`; **use `spellListsOf(cls)` on the class from `withSubclassMagic`**, not `spellListOf`, for what a character may learn. A subclass that gives one spell out of a few
   has a `choose` whose options each give a spell (`optionGrants`); such picks are `late`, so older sheets are asked under Choices to make, and the spells of the other options go (`pickMissed`). `repairLevels` drops a book's doubled use counters. 15 subclasses corrected in the project's book files (script in `custom-data/fight-club/converter/subclasses/`, old files in `before-2026-12-31/`); older app versions refuse them, so update first.
+- v1.228: "Where it comes from" (Omer picked C, one window, from mockups in project files `ability-sources/`, and asked for saving throws in it too): the magnifying glass by the quill on the Abilities page, created characters only. `src/lib/scores.ts`, `tabs/Sources.tsx`. `Character.scoreFrom` {base, raises} is written by the creator (`startLog`) and Level up
+  (`noteRaise`); feats keep `Feature.raised` and hand changes `byHand.scores`, so a row always adds up (what nothing explains is "Other"). **New code that raises scores needs `noteRaise` or `raised`.** Older sheets have no base: the player fills it in (`setBase`), and the rest goes to the background and levels when only one way fits.
 
 ## Backlog / ideas raised
 

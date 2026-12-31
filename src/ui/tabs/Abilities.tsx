@@ -10,6 +10,7 @@ import type { Character } from '../../lib/types';
 import { changedCount, putAllBack } from '../../lib/byHand';
 import { ActButton } from '../ActIcon';
 import { useBack } from '../back';
+import { SourcesWindow } from './Sources';
 import { ByHandMark, EditSaves, EditScores, EditSkills, EditTraining, KINDS } from './ByHand';
 import { useState } from 'react';
 
@@ -64,13 +65,14 @@ export function AbilitiesTab({ c, edit, replace }: TabProps) {
   // The quill opens the whole page for changes until Done, Back or another page.
   const [byHand, setByHand] = useState(false);
   useBack(() => setByHand(false), byHand);
+  const [sources, setSources] = useState(false);
   const changed = locked ? changedCount(c) : 0;
   return (
     <>
 
       <Section title="Ability scores" actions={!locked ? undefined : byHand
         ? <button type="button" className="primary ed-done" onClick={() => setByHand(false)}>Done</button>
-        : <ActButton act="edit" label="Edit the abilities page" onClick={() => { pop.close(); setByHand(true); }} />}>
+        : <span className="acts"><ActButton act="look" label="Show where the numbers come from" onClick={() => { pop.close(); setSources(true); }} /><ActButton act="edit" label="Edit the abilities page" onClick={() => { pop.close(); setByHand(true); }} /></span>}>
         {byHand && <p className="hint ed-hint">Tap a number to type it, or a circle to change it. <ByHandMark /> marks what you changed.{changed > 0 && <> <button type="button" className="link" onClick={() => replace(putAllBack(c))}>Put everything back</button></>}</p>}
         {byHand ? <EditScores c={c} replace={replace} /> : <div className="abilities">
           {ABILITIES.map((a) => (
@@ -151,6 +153,7 @@ export function AbilitiesTab({ c, edit, replace }: TabProps) {
           : locked ? <p className="pre">{c.otherProfs}</p> : <Area label="Armor, weapons, tools, languages" value={c.otherProfs} onChange={(v) => edit((d) => { d.otherProfs = v; })} rows={3} />}
         {byHand && <button type="button" className="primary ed-end" onClick={() => setByHand(false)}>Done</button>}
       </Section>
+      {sources && <SourcesWindow c={c} replace={replace} onClose={() => setSources(false)} />}
       {pop.key && pop.anchor && (
         <Popover anchor={pop.anchor} onClose={pop.close}>
           <SourceText c={c} k={pop.key} />

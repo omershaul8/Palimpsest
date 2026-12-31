@@ -370,6 +370,8 @@ export interface AddedFeat {
 }
 
 /** How often a feature can be used: a number, the proficiency bonus, an ability modifier, or numbers by level. */
+/** Something that raised ability scores. `guess`: worked out when the player filled in the base scores. */
+export interface ScoreRaise { kind: 'start' | 'level' | 'feat' | 'hand' | 'other'; from: string; by: Partial<Record<Ability, number>>; guess?: boolean }
 export interface UsesRule { max: number | 'proficiency' | 'raised' | 'unlimited' | Ability | Record<string, number | 'unlimited'>; recharge: Recharge }
 
 export interface Slot {
@@ -469,6 +471,11 @@ export interface Character {
    * `gone`: proficiencies taken off, with the sources that gave them. `skills` and `saves`: the changed ones, with what they were when no source says so.
    */
   byHand?: { scores?: Partial<Record<Ability, number>>; gone?: Record<string, string[]>; skills?: Record<string, ProfLevel>; saves?: Partial<Record<Ability, boolean>> };
+  /**
+   * The base ability scores of a created character and what raised them (scores.ts); feats and changes by hand keep their own.
+   * `typed`: filled in by the player, since sheets from before v1.228 don't have them.
+   */
+  scoreFrom?: { base?: Record<Ability, number>; raises?: ScoreRaise[]; typed?: boolean };
   /** Rules ids of the species and lineage (created characters since v1.104). */
   speciesId?: string;
   subraceId?: string;

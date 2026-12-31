@@ -1736,3 +1736,31 @@ button.act-remove { color: var(--muted); }
 .conc-end .row { display: flex; flex-wrap: nowrap; gap: 10px; margin-top: 16px; }
 .conc-end .row button { flex: 1 1 0; min-width: 0; min-height: 46px; padding-inline: 8px; white-space: normal; line-height: 1.15; }
 .tag.turned { color: #fff; background: #c81e45; border-color: #c81e45; white-space: nowrap; }
+
+/* "Where it comes from" (Abilities page). */
+.acts { display: inline-flex; gap: 14px; }
+.sources h4 { margin: 14px 0 2px; font: 600 17px/1.2 var(--round); color: var(--accent); text-transform: none; letter-spacing: 0; }
+.sources h4:first-child { margin-top: 2px; }
+.score-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.score-table :is(th, td) { padding: 7px 3px; text-align: center; font-weight: 400; border-top: 1px solid rgb(var(--line-rgb) / .25); font-variant-numeric: tabular-nums; }
+.score-table thead th { padding-block: 4px; border: 0; font-size: 13px; line-height: 1.15; color: var(--muted); vertical-align: bottom; hyphens: auto; }
+.score-table th:first-child { padding-left: 0; text-align: left; }
+.score-table :is(th, td):last-child { padding-right: 0; text-align: right; }
+.score-table .sum { font: 600 18px/1 var(--num, var(--round)); color: var(--accent); }
+.score-table .none { opacity: .4; }
+.score-table .short, .score-table.many .long { display: none; }
+.score-table.many .short { display: inline; }
+.sources .hint { margin: 6px 0 0; }
+.base-ask { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.base-ask button { flex: none; }
+.base-form label { display: grid; grid-template-columns: 1fr 56px 56px; align-items: center; gap: 12px; padding: 4px 0; font-size: 16px; }
+.base-form small { color: var(--muted); font-size: 13px; }
+.base-foot { justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.source-list { margin: 0; }
+.source-list > div { display: grid; grid-template-columns: 34% 1fr; gap: 10px; padding: 7px 0; border-top: 1px solid rgb(var(--line-rgb) / .25); font-size: 15px; line-height: 1.3; }
+.source-list > div:first-child { border: 0; }
+.source-list dt { color: var(--muted); overflow-wrap: anywhere; }
+.source-list dd { margin: 0; }
+.source-list dd span { display: block; }
+.money-sheet:has(> .sources) { max-height: 90vh; max-height: 90dvh; overflow-y: auto; }
+.sources button.link { font-size: 15px; margin-top: 8px; }

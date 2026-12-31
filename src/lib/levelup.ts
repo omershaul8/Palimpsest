@@ -2,6 +2,7 @@
 // ability requirements are met), hit points, new features and subclass, Ability Score Improvement or feat, new
 // spells, and applying it all. The sheet before the level up is kept so the last level up can be undone.
 // Pure logic, no React.
+import { noteRaise } from './scores';
 import { masteryKinds } from './weaponKinds';
 import { newId } from './character';
 import { refreshBookFeats } from './bookFeats';
@@ -985,8 +986,10 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
     const source = `${cls.name} ${level} (${feat.type === 'epic-boon' ? 'epic boon' : 'feat'})`;
     add(feat.name, source, feat.desc, feat.fx);
     const a = d.asi.answers ?? noAnswers();
-    const up = (Object.keys(c.abilities) as Ability[]).filter((x) => n.abilities[x] > c.abilities[x]);
-    if (up.length) features.find((f) => f.name === feat.name && f.source === source)!.raised = Object.fromEntries(up.map((x) => [x, n.abilities[x] - c.abilities[x]]));
+    // Without what Lessons of the First Ones or a book's option raised at the same level.
+    const without = scoresAfter(c, { ...d, asi: { ...d.asi, featId: null } });
+    const up = (Object.keys(c.abilities) as Ability[]).filter((x) => n.abilities[x] > without[x]);
+    if (up.length) features.find((f) => f.name === feat.name && f.source === source)!.raised = Object.fromEntries(up.map((x) => [x, n.abilities[x] - without[x]]));
     applyAnswers(n, feat, a, features.find((f) => f.name === feat.name && f.source === source)!, grant, `${feat.name} (feat)`, castAbility(feat, a, c.abilities), c.abilities);
   }
   if (!n.unarmored && level === 1 && keyOf(cls) === 'barbarian') n.unarmored = { name: 'Unarmored Defense', base: 10, abilities: ['con'], shieldAllowed: true };
@@ -1026,6 +1029,7 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
   if (oldInv && newInv) { n = removeOriginFeat(n, oldInv); n.otherProfs = otherProfsText(n.profSources ?? {}); }
   if (lessonsId && d.lessons) { n = addOriginFeat(n, lessonsId, d.lessons); n.otherProfs = otherProfsText(n.profSources ?? {}); }
   n.abilities = scoresAfter(c, d);
+  n = noteRaise(n, c, 'level', `${cls.name} ${level}`);
   if (!n.spells.some((s) => s.name === n.spellcasting.concentration) && c.spells.some((s) => s.name === n.spellcasting.concentration)) n.spellcasting.concentration = '';
 
   n.levelUndo = { label: `${cls.name} ${level}`, before };
@@ -1125,7 +1129,7 @@ export function pickMissed(c: Character, m: MissedChoice, picked: string[], cant
     const s = srdOf(c).spells.find((x) => x.id === id);
     if (s && !n.spells.some((x) => spellIs(x, id))) n.spells.push({ ...srdSpell(s), id: newId(), prepared: true, source: m.cls.name, ...(m.cls.spellcasting ? { ability: m.cls.spellcasting.ability } : {}) });
   }
-  return addFeatureExtras(setFeatureLimits(addSubclassSpells(n)));
+  return addFeatureExtras(setFeatureLimits(addSubclassSpells(noteRaise(n, c, 'feat', picked.join(', ')))));
 }
 
 /** Cantrips to pick along with a late option (Blessed Warrior, Druidic Warrior). */

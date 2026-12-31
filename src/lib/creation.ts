@@ -1,5 +1,6 @@
 // Step-by-step character creation: the draft the wizard edits, what each step offers given earlier choices,
 // what each step still needs, and turning a finished draft into a character sheet. Pure logic, no React.
+import { startLog } from './scores';
 import { masteryKinds } from './weaponKinds';
 import { newCharacter, newId } from './character';
 import { addFeatureExtras, applyFx, featureFields, featureHp } from './effects';
@@ -223,21 +224,25 @@ export const speciesTraitChoices = (d: Draft): ClassChoice[] => [...(speciesOf(d
 /** Bonuses from race/subrace (2014) or background (2024), and from an origin feat that raises scores. */
 export function abilityBonuses(d: Draft, except = ''): Record<Ability, number> {
   const out: Record<Ability, number> = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
-  const add = (b: Partial<Record<Ability, number>> | undefined) => { for (const [k, v] of Object.entries(b ?? {})) out[k as Ability] += v ?? 0; };
+  for (const { by } of bonusParts(d, except)) for (const [k, v] of Object.entries(by)) out[k as Ability] += v ?? 0;
+  return out;
+}
+/** The same, each with what gives it. */
+function bonusParts(d: Draft, except = ''): { kind: 'start' | 'feat'; from: string; by: Partial<Record<Ability, number>> }[] {
+  const sum = (list: [Ability, number][]) => { const by: Partial<Record<Ability, number>> = {}; for (const [a, n] of list) by[a] = (by[a] ?? 0) + n; return by; };
+  const parts: ReturnType<typeof bonusParts> = [];
   if (d.edition === '2014') {
-    add(speciesOf(d)?.bonuses);
-    add(subraceOf(d)?.bonuses);
-    for (const a of d.bonusChoice) out[a] += speciesOf(d)?.bonusChoice?.amount ?? 0;
+    const sp = speciesOf(d), sub = subraceOf(d);
+    if (sp) parts.push({ kind: 'start', from: sp.name, by: sum([...(Object.entries(sp.bonuses) as [Ability, number][]), ...d.bonusChoice.map((a): [Ability, number] => [a, sp.bonusChoice?.amount ?? 0])]) });
+    if (sub) parts.push({ kind: 'start', from: sub.name, by: sub.bonuses });
   } else if (backgroundOf(d)) {
     const opts = backgroundOf(d)!.abilityOptions;
-    if (d.bgMode === '1-1-1') for (const a of opts) out[a] += 1;
-    else {
-      if (d.bgPlus2 && opts.includes(d.bgPlus2)) out[d.bgPlus2] += 2;
-      if (d.bgPlus1 && opts.includes(d.bgPlus1) && d.bgPlus1 !== d.bgPlus2) out[d.bgPlus1] += 1;
-    }
+    const up: [Ability, number][] = d.bgMode === '1-1-1' ? opts.map((a) => [a, 1])
+      : [...(d.bgPlus2 && opts.includes(d.bgPlus2) ? [[d.bgPlus2, 2] as [Ability, number]] : []), ...(d.bgPlus1 && opts.includes(d.bgPlus1) && d.bgPlus1 !== d.bgPlus2 ? [[d.bgPlus1, 1] as [Ability, number]] : [])];
+    parts.push({ kind: 'start', from: backgroundOf(d)!.name, by: sum(up) });
   }
-  for (const { key, ask } of askers(d)) if (key !== except) for (const [a, n] of raisePoints(ask, d.asked?.[key])) out[a] += n;
-  return out;
+  for (const { key, ask } of askers(d)) if (key !== except) parts.push({ kind: 'feat', from: ask.name, by: sum(raisePoints(ask, d.asked?.[key])) });
+  return parts;
 }
 
 export const pointBuySpent = (d: Draft): number =>
@@ -699,6 +704,7 @@ export function buildCharacter(d: Draft): Character {
   c.background = bg.name;
   c.classes = [{ name: cls.name, classId: cls.id, level: 1, hitDie: cls.hitDie, hitDiceUsed: 0, ...(cls.subclass ? { subclass: cls.subclass.name, subclassId: firstSubclass(d)?.id } : {}) }];
   c.abilities = scores;
+  c.scoreFrom = startLog(Object.fromEntries(ABILITIES.map((a) => [a.id, d.base[a.id] ?? 8])) as Record<Ability, number>, bonusParts(d));
   c.saveProfs = [...cls.saves];
 
   // Proficiencies, each with where it came from (shown when tapped on the sheet).

@@ -3,6 +3,10 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.228', lines: [
+    'See where your numbers come from: the magnifying glass on the Abilities page shows each base score and what raised it, and which source gave each saving throw and skill.',
+    'The app didn’t keep the base scores of characters you already have. Fill them in once in that window; your scores don’t change.',
+  ] },
   { version: '1.227', lines: [
     'Subclasses that learn from another class’s spell list, such as a sorcerer with cleric spells, now offer both lists in the creator, at Level up and in Add spell. Import the book again after updating.',
     'When a subclass gives you one spell out of a few, the app asks which one instead of adding them all. Characters who already have them all are asked on the Features page.',
