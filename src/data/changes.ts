@@ -3,6 +3,11 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.231', lines: [
+    'Divine Soul asks which affinity you have when you level up, also if you imported your books a while ago. If you got all five affinity spells before, pick yours on the Features page and the others go.',
+    'Favored by the Gods is no longer listed twice.',
+    'With the keyboard open, the page fits above it instead of leaving an empty gap.',
+  ] },
   { version: '1.230', lines: [
     'Sorcery points are small crystals now. A filled crystal is a point you still have; tap one to spend it or get it back.',
   ] },

@@ -5,6 +5,7 @@ import type { Monster } from './followers';
 import { freeInvocations, type Invocation } from './invocations';
 import { parseCost } from './items';
 import { costText, freeMetamagic, type MetaOption } from './metamagic';
+import { readOlderSubclass } from './olderBook';
 import { ABILITIES, SKILLS } from './rules';
 import { isMagicWeapon, ordinaryWeapon } from './weaponKinds';
 import { BASE_SRD, localId, skilledPicks, takenAt, type AskedPicks, type ClassChoice, type EquipGroup, type FeatRaise, type FeatureFx, type Named, type OptionNamed, type SpeciesBits, type SpellPick, type Srd, type SrdClass, type SrdClassLevel, type SrdSubclass, type SrdSubrace } from './srd';
@@ -368,7 +369,7 @@ function compileEdition(edition: Edition, books: Book[], tell: Note): { srd: Srd
 
   // ---------- subclasses ----------
   for (const e of elements.subclasses) {
-    const r = e.raw;
+    const r = readOlderSubclass(e.raw);
     const hits = all('classes', r.class);
     if (!hits.length) { tell(e.book, 'subclasses', r.id, `There’s no ${edition} class “${r.class}”, so this subclass doesn’t show up.`); continue; }
     const picks = (r.features as Raw[]).map((f) => picksOf(f, f.level, e, 'subclasses'));
