@@ -673,6 +673,8 @@ artifact build, deploy workflow, version = commit count).
 - v1.235: subraces from books inside their race in the creator (Omer: no Mountain Dwarf under Dwarf; mockups in project files `subraces/`). `src/lib/families.ts`: `familyOf` goes by the name ("Reef Dwarf", "Elf (Zendikar)", Duergar, Drow…), `byFamily` splits the list; only the creator's list changes, and the sheet
   still has the book's race (`speciesId`) without a `subraceId`. A book's race with lineages of its own stays in the list. Race search (`search.inside` in `CardChoice` shows the subraces it found on the card); subraces get a box of their own from 9 on. `src/lib/olderSpecies.ts` reads picks a race only tells in words (tools, skills, a language,
   a cantrip, Variant Human's feat) from its traits when the books are joined. Click-through script: `subraces/source/check.cjs`.
+- v1.236: the newer 2014 races (Omer picked A, like the 2024 backgrounds, from mockups in project files `race-bonuses/`): a pick of three +1 out of all six scores means "+2 and +1, or three +1" (`freeSplit` in olderSpecies.ts, `SrdSpecies.bonusSplit`, `Draft.raceBonus`); fixed bonuses next to it are dropped. Before, 36 races
+  in Omer's books gave both, and the others only the three +1. Sheets made before keep their scores.
 
 ## Backlog / ideas raised
 

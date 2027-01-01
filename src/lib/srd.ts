@@ -186,6 +186,8 @@ export interface SrdSpecies extends SpeciesBits, FromBook {
   id: string; name: string; size: string; speed: number;
   bonuses: Partial<Record<Ability, number>>;
   bonusChoice: { choose: number; amount: number; from: Ability[] } | null;
+  /** The newer 2014 races: +2 to one score and +1 to another, or +1 to three. */
+  bonusSplit?: boolean;
   languages: string[]; hpPerLevel?: number;
   subraces: SrdSubrace[];
 }

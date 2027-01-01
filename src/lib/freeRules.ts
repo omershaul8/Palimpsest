@@ -85,7 +85,7 @@ function speciesEntry(srd: Srd, s: Srd['species'][number]): RuleEntry {
   return {
     id: s.id, name: s.name, line: [s.size, `${s.speed} ft`, s.subraces.map((x) => x.name.replace(/^[^:]*: /, '')).join(', ')].filter(Boolean).join(' · '),
     facts: facts(['Size', s.size], ['Speed', `${s.speed} ft`], ...bitFacts(srd, { ...s, speedOverride: null }),
-      ['More scores', s.bonusChoice && `${s.bonusChoice.choose} others of your choice +${s.bonusChoice.amount}`],
+      ['More scores', s.bonusSplit ? '+2 and +1, or +1 to three' : s.bonusChoice && `${s.bonusChoice.choose} others of your choice +${s.bonusChoice.amount}`],
       ['Languages', [s.languages.join(', '), s.languageChoice ? `${s.languageChoice} of your choice` : ''].filter(Boolean).join(' and ')]),
     blocks: [
       ...s.traits.map((t) => named(t)), ...optionBlocks(s.traitChoices),

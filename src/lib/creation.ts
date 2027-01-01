@@ -33,6 +33,8 @@ export interface Draft {
   traitChoices: Record<string, string[]>;
   /** 2014 half-elf: the two abilities that get +1. */
   bonusChoice: Ability[];
+  /** How a race with `bonusSplit` is shared out; three +1 are in `bonusChoice`. */
+  raceBonus?: { mode: '2-1' | '1-1-1'; two: Ability | null; one: Ability | null };
   /** 2024 human: the origin feat from Versatile. */
   speciesFeat: string | null;
   backgroundId: string | null;
@@ -221,6 +223,12 @@ export const speciesTraitChoices = (d: Draft): ClassChoice[] => [...(speciesOf(d
 
 // ---------- ability scores ----------
 
+export const raceBonus = (d: Draft) => d.raceBonus ?? { mode: '2-1' as const, two: null, one: null };
+/** What the player picked for a race that leaves all its bonuses open. */
+function splitBonus(d: Draft): [Ability, number][] {
+  const { mode, two, one } = raceBonus(d);
+  return mode === '1-1-1' ? d.bonusChoice.map((a) => [a, 1]) : [...(two ? [[two, 2] as [Ability, number]] : []), ...(one && one !== two ? [[one, 1] as [Ability, number]] : [])];
+}
 /** Bonuses from race/subrace (2014) or background (2024), and from an origin feat that raises scores. */
 export function abilityBonuses(d: Draft, except = ''): Record<Ability, number> {
   const out: Record<Ability, number> = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
@@ -233,7 +241,7 @@ function bonusParts(d: Draft, except = ''): { kind: 'start' | 'feat'; from: stri
   const parts: ReturnType<typeof bonusParts> = [];
   if (d.edition === '2014') {
     const sp = speciesOf(d), sub = subraceOf(d);
-    if (sp) parts.push({ kind: 'start', from: sp.name, by: sum([...(Object.entries(sp.bonuses) as [Ability, number][]), ...d.bonusChoice.map((a): [Ability, number] => [a, sp.bonusChoice?.amount ?? 0])]) });
+    if (sp) parts.push({ kind: 'start', from: sp.name, by: sum([...(Object.entries(sp.bonuses) as [Ability, number][]), ...(sp.bonusSplit ? splitBonus(d) : d.bonusChoice.map((a): [Ability, number] => [a, sp.bonusChoice?.amount ?? 0]))]) });
     if (sub) parts.push({ kind: 'start', from: sub.name, by: sub.bonuses });
   } else if (backgroundOf(d)) {
     const opts = backgroundOf(d)!.abilityOptions;
@@ -520,6 +528,11 @@ export function stepIssues(d: Draft, step: StepId): string[] {
       if (!sp) { issues.push(d.edition === '2014' ? 'Choose a race.' : 'Choose a species.'); break; }
       if (sp.subraces.length && !subraceOf(d)) issues.push(`Choose a ${d.edition === '2014' ? 'subrace' : 'lineage'}.`);
       for (const c of speciesTraitChoices(d)) need(c.count, d.traitChoices[c.id]?.length, c.label);
+      if (sp.bonusSplit) {
+        const { mode, two, one } = raceBonus(d);
+        if (mode === '1-1-1') need(3, d.bonusChoice.length, 'abilities for +1');
+        else if (!two || !one) issues.push('Choose which ability scores go up.');
+      }
       if (sp.bonusChoice) need(sp.bonusChoice.choose, d.bonusChoice.length, 'abilities for +1');
       if (sp.featChoice && !d.speciesFeat) issues.push(d.edition === '2014' ? 'Choose a feat.' : 'Choose an origin feat.');
       if (lineageCasting(d) && !d.featAbility.lineage) issues.push('Choose the spellcasting ability for your lineage spells.');

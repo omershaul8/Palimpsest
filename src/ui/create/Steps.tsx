@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { equipText,
   abilityBonuses, abilityName, askers, featNeed, speciesFeats, stepOptions, askTaken, draftSheet, magicInitiates, backgroundOf, chosenEquipment, classOf, classStepChoices, equipmentGroups, finalScores,
   fixedSkills, grantedSpells, groupOptions, itemName, newDraft, POINT_BUY_BUDGET, POINT_BUY_COST, pointBuySpent,
-  castsAtFirst, proficiencyGroups, setMethod, skillName, speciesOf, speciesTraitChoices, lineageCasting, lineageAbilities, spellGroupOptions, spellGroups, srdFor, STANDARD_ARRAY,
+  castsAtFirst, proficiencyGroups, raceBonus, setMethod, skillName, speciesOf, speciesTraitChoices, lineageCasting, lineageAbilities, spellGroupOptions, spellGroups, srdFor, STANDARD_ARRAY,
   subraceOf, firstSubclass, firstSubclasses, type Draft,
 } from '../../lib/creation';
 import { ABILITIES, modifier, signed } from '../../lib/rules';
@@ -136,7 +136,8 @@ export function SpeciesStep({ d, set }: StepProps) {
   const home = sp && [...kin].find(([, list]) => list.includes(sp))?.[0];
   const head = (home && top.find((s) => s.id === home)) || sp;
   const inBooks = (head && kin.get(head.id)) ?? [];
-  const pick = (id: string, subraceId: string | null = null) => set({ ...d, speciesId: id, subraceId, ...(id === d.speciesId ? {} : { traitChoices: {}, bonusChoice: [], speciesFeat: null }) });
+  const pick = (id: string, subraceId: string | null = null) => set({ ...d, speciesId: id, subraceId, ...(id === d.speciesId ? {} : { traitChoices: {}, bonusChoice: [], raceBonus: undefined, speciesFeat: null }) });
+  const split = raceBonus(d);
   const scores = { ...sp?.bonuses };
   for (const [a, n] of Object.entries(sub?.bonuses ?? {}) as [Ability, number][]) scores[a] = (scores[a] ?? 0) + n;
   // A free race without subraces, such as Human, is a pick of its own among them.
@@ -156,7 +157,7 @@ export function SpeciesStep({ d, set }: StepProps) {
           <dl className="facts">
             <dt>Size</dt><dd>{sp.size}</dd>
             <dt>Speed</dt><dd>{sub?.speedOverride ?? sp.speedOverride ?? sp.speed} ft</dd>
-            {d.edition === '2014' && <><dt>Ability bonuses</dt><dd>{[bonusText(scores), sp.bonusChoice && `+${sp.bonusChoice.amount} to ${sp.bonusChoice.choose}${bonusText(scores) ? ' others' : ' of your choice'}`].filter(Boolean).join(', ') || '—'}</dd></>}
+            {d.edition === '2014' && <><dt>Ability bonuses</dt><dd>{sp.bonusSplit ? '+2 and +1, or +1 to three' : [bonusText(scores), sp.bonusChoice && `+${sp.bonusChoice.amount} to ${sp.bonusChoice.choose}${bonusText(scores) ? ' others' : ' of your choice'}`].filter(Boolean).join(', ') || '—'}</dd></>}
             {sp.languages.length > 0 && <><dt>Languages</dt><dd>{sp.languages.join(', ')}{sp.languageChoice ? `, +${sp.languageChoice} of your choice` : ''}</dd></>}
           </dl>
           {subraces.length > 0 && (
@@ -165,6 +166,25 @@ export function SpeciesStep({ d, set }: StepProps) {
               <CardChoice key={head!.id} items={subraces} selected={d.subraceId ?? d.speciesId} search={subraces.length > 8 ? { what: old ? 'subraces' : 'lineages' } : undefined}
                 onSelect={(id) => (head!.subraces.some((s) => s.id === id) ? pick(head!.id, id) : pick(id))} sub={(s) => s.line} />
               {home && <p className="hint">{sp.name} is from {bookLine(sp)}.</p>}
+            </>
+          )}
+          {sp.bonusSplit && (
+            <>
+              <h4>Ability bonuses</h4>
+              <div className="row wrap">
+                <button type="button" className={split.mode === '2-1' ? 'chip on' : 'chip'} onClick={() => set({ ...d, raceBonus: { ...split, mode: '2-1' } })}>+2 and +1</button>
+                <button type="button" className={split.mode === '1-1-1' ? 'chip on' : 'chip'} onClick={() => set({ ...d, raceBonus: { ...split, mode: '1-1-1' } })}>+1 to three</button>
+              </div>
+              {split.mode === '2-1' ? (
+                <>
+                  <ChipPick label="+2" count={1} options={ABILITIES.map((a) => a.id)} name={(a) => abilityName(a as Ability)} selected={split.two ? [split.two] : []}
+                    onChange={(v) => set({ ...d, raceBonus: { ...split, two: (v[0] as Ability) ?? null, one: split.one === v[0] ? null : split.one } })} />
+                  <ChipPick label="+1" count={1} options={ABILITIES.map((a) => a.id).filter((a) => a !== split.two)} name={(a) => abilityName(a as Ability)} selected={split.one ? [split.one] : []}
+                    onChange={(v) => set({ ...d, raceBonus: { ...split, one: (v[0] as Ability) ?? null } })} />
+                </>
+              ) : (
+                <ChipPick label="+1" count={3} options={ABILITIES.map((a) => a.id)} name={(a) => abilityName(a as Ability)} selected={d.bonusChoice} onChange={(v) => set({ ...d, bonusChoice: v as Ability[] })} />
+              )}
             </>
           )}
           <h4>Traits</h4>

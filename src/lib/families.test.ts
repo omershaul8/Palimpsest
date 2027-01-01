@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { readBookFile, type Raw } from './bookFile';
-import { buildCharacter, newDraft, proficiencyGroups, speciesFeats, speciesTraitChoices, stepIssues, askers, type Draft } from './creation';
+import { abilityBonuses, buildCharacter, newDraft, proficiencyGroups, speciesFeats, speciesTraitChoices, stepIssues, askers, type Draft } from './creation';
 import { byFamily, familyOf } from './families';
 import { applyBooks, mergeBooks } from './library';
 import { SRD } from './srd';
@@ -66,5 +66,25 @@ describe('picks that a race only tells in words', () => {
     use([race('Reef Elf', [{ name: 'Cantrip', text: 'You know one cantrip of your choice from the wizard spell list. Intelligence is your spellcasting ability for it.' }])]);
     expect(askers(draft('reef-elf'))[0].ask.picks).toMatchObject({ castWith: ['int'], spells: [{ count: 1, cantrips: true, list: 'wizard' }] });
     expect([proficiencyGroups(draft('reef-elf')), speciesTraitChoices(draft('reef-elf'))]).toEqual([[], []]);
+  });
+});
+
+describe('the newer 2014 races', () => {
+  const six = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+  const open = (abilityBonuses: Raw) => { use([race('Tidefolk', [], { abilityBonuses, abilityBonusChoice: { choose: 3, amount: 1, from: six } })]); return draft('tidefolk'); };
+  it('give +2 and +1, or three +1, never both', () => {
+    for (const given of [{ str: 2, con: 1 }, {}]) {
+      const d = open(given);
+      expect(stepIssues(d, 'species')).toEqual(['Choose which ability scores go up.']);
+      const two: Draft = { ...d, raceBonus: { mode: '2-1', two: 'dex', one: 'wis' } };
+      expect([stepIssues(two, 'species'), abilityBonuses(two)]).toEqual([[], { str: 0, dex: 2, con: 0, int: 0, wis: 1, cha: 0 }]);
+      const three: Draft = { ...two, raceBonus: { mode: '1-1-1', two: 'dex', one: 'wis' }, bonusChoice: ['str', 'int', 'cha'] };
+      expect([stepIssues(three, 'species'), abilityBonuses(three)]).toEqual([[], { str: 1, dex: 0, con: 0, int: 1, wis: 0, cha: 1 }]);
+      expect(stepIssues({ ...three, bonusChoice: ['str'] }, 'species')).toHaveLength(1);
+    }
+  });
+  it('other picks stay as the book has them', () => {
+    use([race('Tidefolk', [], { abilityBonuses: { cha: 2 }, abilityBonusChoice: { choose: 2, amount: 1, from: six.slice(0, 5) } })]);
+    expect(abilityBonuses({ ...draft('tidefolk'), bonusChoice: ['str', 'dex'] })).toMatchObject({ str: 1, dex: 1, cha: 2 });
   });
 });

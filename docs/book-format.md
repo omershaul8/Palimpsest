@@ -370,7 +370,7 @@ A 2014 race, which also has ability bonuses and languages:
 }
 ```
 
-`lineages` covers 2024 lineages, legacies and ancestries as well as 2014 subraces. A lineage can change `speed` or `darkvision`, and add its own `traits` and `spells`. The `level` on those spells is the character level. When the player picks where a bonus goes, add `"abilityBonusChoice": { "choose": 2, "amount": 1, "from": [ … ] }`. Free languages are `"languageChoice": 1`.
+`lineages` covers 2024 lineages, legacies and ancestries as well as 2014 subraces. A lineage can change `speed` or `darkvision`, and add its own `traits` and `spells`. The `level` on those spells is the character level. When the player picks where a bonus goes, add `"abilityBonusChoice": { "choose": 2, "amount": 1, "from": [ … ] }`. In 2014 rules, `{ "choose": 3, "amount": 1 }` with all six abilities in `from` is the rule of the newer races: the player takes +2 and +1, or three +1, and any `abilityBonuses` next to it are not added. Free languages are `"languageChoice": 1`.
 
 A 2014 subrace can also be a race of its own. When its name ends in a race of the free rules, such as “Reef Dwarf”, the creator offers it under that race.
 

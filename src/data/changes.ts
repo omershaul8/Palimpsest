@@ -3,6 +3,9 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.236', lines: [
+    'The newer 2014 races in your books, such as Goliath, Tabaxi and Eladrin, now give +2 and +1 or three +1, and you choose the scores. Some of them gave both at once. Characters you already have keep their scores; change them with the quill on the Abilities page.',
+  ] },
   { version: '1.235', lines: [
     'Subraces from your books stand inside their race now. Pick Dwarf and you find Mountain Dwarf next to Hill Dwarf; the same goes for elves, gnomes, halflings and the rest.',
     'Search for a race while you create a character. Subraces are found too.',

@@ -67,10 +67,12 @@ function startWays(c: Character): { from: string; ways: Some[] } | null {
     const o = bg.abilityOptions;
     return { from: bg.name, ways: [...o.flatMap((a) => o.filter((b) => b !== a).map((b): Some => ({ [a]: 2, [b]: 1 }))), Object.fromEntries(o.map((a) => [a, 1]))] };
   }
-  const pick = SRD['2014'].species.find((s) => s.id === c.speciesId)?.bonusChoice;
+  const race = SRD['2014'].species.find((s) => s.id === c.speciesId);
+  const six: Ability[] = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+  const pick = race?.bonusSplit ? { choose: 3, amount: 1, from: six } : race?.bonusChoice;
   if (!pick) return null;
   const sets = (from: Ability[], n: number): Ability[][] => (n ? from.flatMap((a, i) => sets(from.slice(i + 1), n - 1).map((r) => [a, ...r])) : [[]]);
-  return { from: c.species, ways: sets(pick.from, pick.choose).map((s) => Object.fromEntries(s.map((a) => [a, pick.amount]))) };
+  return { from: c.species, ways: [...(race?.bonusSplit ? six.flatMap((a) => six.filter((b) => b !== a).map((b): Some => ({ [a]: 2, [b]: 1 }))) : []), ...sets(pick.from, pick.choose).map((s) => Object.fromEntries(s.map((a) => [a, pick.amount])))] };
 }
 
 /** Points that levels gave and that nothing on the sheet accounts for yet; a feat taken at a level used that level up. */

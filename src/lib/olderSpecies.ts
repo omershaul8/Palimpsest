@@ -2,6 +2,7 @@
 // trait's text, so a book doesn't have to be imported again. Anything the book says itself wins. Pure logic.
 import type { Raw } from './bookFile';
 import { SKILLS } from './rules';
+import type { Edition } from './types';
 
 const NUMBER: Record<string, number> = { a: 1, one: 1, two: 2, three: 3, four: 4 };
 const N = '(a|one|two|three|four)';
@@ -37,6 +38,15 @@ function picksIn(s: string, tools: ToolNames): Raw {
   else if (few) out.cantrips = { choose: 1, from: list(few[1]).map((x) => x.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-')) };
   return out;
 }
+
+/**
+ * "+1 to three of all six" is how books write the newer 2014 races, which may also take +2 and +1. Some name a suggested +2
+ * and +1 besides; those aren't added on top.
+ */
+export const freeSplit = (r: Raw, edition: Edition): boolean => {
+  const c = r.abilityBonusChoice as { choose: number; amount: number; from: string[] } | undefined;
+  return edition === '2014' && !!c && c.choose === 3 && c.amount === 1 && c.from.length === 6;
+};
 
 export function readOlderSpecies(r: Raw, tools: ToolNames): Raw {
   const g = (r.gives ?? {}) as Raw;
