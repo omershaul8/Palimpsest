@@ -521,7 +521,7 @@ export function stepIssues(d: Draft, step: StepId): string[] {
       if (sp.subraces.length && !subraceOf(d)) issues.push(`Choose a ${d.edition === '2014' ? 'subrace' : 'lineage'}.`);
       for (const c of speciesTraitChoices(d)) need(c.count, d.traitChoices[c.id]?.length, c.label);
       if (sp.bonusChoice) need(sp.bonusChoice.choose, d.bonusChoice.length, 'abilities for +1');
-      if (sp.featChoice && !d.speciesFeat) issues.push('Choose an origin feat.');
+      if (sp.featChoice && !d.speciesFeat) issues.push(d.edition === '2014' ? 'Choose a feat.' : 'Choose an origin feat.');
       if (lineageCasting(d) && !d.featAbility.lineage) issues.push('Choose the spellcasting ability for your lineage spells.');
       issues.push(...askRaise());
       break;

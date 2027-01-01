@@ -3,6 +3,11 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.235', lines: [
+    'Subraces from your books stand inside their race now. Pick Dwarf and you find Mountain Dwarf next to Hill Dwarf; the same goes for elves, gnomes, halflings and the rest.',
+    'Search for a race while you create a character. Subraces are found too.',
+    'Races from your books now ask for picks they only mention in their text: the Mountain Dwarf’s artisan’s tools, the Variant Human’s feat, a skill, a language or a cantrip of your choice.',
+  ] },
   { version: '1.234', lines: [
     'Extra damage on a hit can count for spell attacks too. Edit the item and choose under Works with: weapon attacks, spell attacks or both. Staffs, wands and rods can have extra damage now as well.',
   ] },

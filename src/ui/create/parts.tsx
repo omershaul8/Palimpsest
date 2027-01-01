@@ -31,11 +31,12 @@ export function CardChoice<T extends { id: string; name: string; book?: string }
   onSelect: (id: string) => void;
   sub?: (item: T) => React.ReactNode;
   /** Adds a search box: `what` names the things in the list, `also` is more text to search besides the name and the book. */
-  search?: { what: string; also?: (item: T) => string };
+  search?: { what: string; also?: (item: T) => string; /** What is inside a card that the search found, to show on it. */ inside?: (item: T) => string[] };
 }) {
   const { items, search } = props;
   const [q, setQ] = useState('');
-  const shown = search ? items.filter((x) => matches(q, x.name, x.book && bookName(x.book), search.also?.(x))) : items;
+  const foundIn = (x: T) => (q.trim() && search?.inside && !matches(q, x.name) ? search.inside(x).filter((n) => matches(q, n)) : []);
+  const shown = search ? items.filter((x) => matches(q, x.name, x.book && bookName(x.book), search.also?.(x)) || foundIn(x).length > 0) : items;
   const chosen = items.find((x) => x.id === props.selected);
   const groups = byBook(shown, (x) => x.book);
   const grid = (list: T[]) => (
@@ -43,7 +44,7 @@ export function CardChoice<T extends { id: string; name: string; book?: string }
       {list.map((it) => (
         <button key={it.id} type="button" className={props.selected === it.id ? 'choice on' : 'choice'} onClick={() => props.onSelect(it.id)} aria-pressed={props.selected === it.id}>
           <b>{it.name}</b>
-          {props.sub && <small>{props.sub(it)}</small>}
+          {foundIn(it).length > 0 ? <small>{foundIn(it).slice(0, 2).join(', ')}{foundIn(it).length > 2 ? ` and ${foundIn(it).length - 2} more` : ''}</small> : props.sub && <small>{props.sub(it)}</small>}
         </button>
       ))}
     </div>

@@ -670,6 +670,9 @@ artifact build, deploy workflow, version = commit count).
   “Put everything back” on the Abilities page leaves it alone. Also: digits typed with a computer's keyboard in the menu's small fields went to the damage amount instead.
 - v1.234: extra damage on a hit can go with spell attacks (Omer picked B, a “Works with” field, from mockups in project files `extra-damage/`). `OnHit.hits`: none = weapon attacks (on a weapon: its own), `spells`, `all`; books: `with` (`weapons`, `spells`, `all`; app versions before this one refuse it). `rollSituations` treats a spell roll of
   kind `attack` as a hit; spells with only a save get nothing. A weapon has to be equipped for its extra to reach spells. `hitWith` in items.ts says which attacks it is for. The boxed × in the item form are pen crosses now. Staffs, wands and rods have the section too.
+- v1.235: subraces from books inside their race in the creator (Omer: no Mountain Dwarf under Dwarf; mockups in project files `subraces/`). `src/lib/families.ts`: `familyOf` goes by the name ("Reef Dwarf", "Elf (Zendikar)", Duergar, Drow…), `byFamily` splits the list; only the creator's list changes, and the sheet
+  still has the book's race (`speciesId`) without a `subraceId`. A book's race with lineages of its own stays in the list. Race search (`search.inside` in `CardChoice` shows the subraces it found on the card); subraces get a box of their own from 9 on. `src/lib/olderSpecies.ts` reads picks a race only tells in words (tools, skills, a language,
+  a cantrip, Variant Human's feat) from its traits when the books are joined. Click-through script: `subraces/source/check.cjs`.
 
 ## Backlog / ideas raised
 

@@ -314,6 +314,11 @@ export function skilledPicks(edition: Edition): AskedPicks {
   const tools = BASE_SRD[edition].gear.filter((g) => isTool.test(g.category) || kits.includes(g.name)).map((g) => g.name).sort((a, b) => a.localeCompare(b));
   return { choices: [{ id: 'skilled', label: 'Skilled', kind: 'training', count: 3, options: [...SKILLS.map((s) => ({ name: s.name, desc: '', skill: s.id })), ...tools.map((name) => ({ name, desc: '' }))] }], expertise: 0, spells: [] };
 }
+/** The names of the artisan's tools and the musical instruments. */
+export function toolKinds(edition: Edition): { artisan: string[]; instruments: string[] } {
+  const of = (kind: RegExp) => BASE_SRD[edition].gear.filter((g) => kind.test(g.category)).map((g) => g.name).sort((a, b) => a.localeCompare(b));
+  return { artisan: of(/^Artisan's Tools?$/), instruments: of(/^Musical Instrument$/) };
+}
 for (const f of SRD['2024'].feats) if (f.id === 'skilled') f.picks = skilledPicks('2024');
 
 export const SRD_CREDIT =

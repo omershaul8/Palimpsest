@@ -6,9 +6,10 @@ import { freeInvocations, type Invocation } from './invocations';
 import { parseCost } from './items';
 import { costText, freeMetamagic, type MetaOption } from './metamagic';
 import { readOlderSubclass } from './olderBook';
+import { readOlderSpecies } from './olderSpecies';
 import { ABILITIES, SKILLS } from './rules';
 import { isMagicWeapon, ordinaryWeapon } from './weaponKinds';
-import { BASE_SRD, localId, skilledPicks, takenAt, type AskedPicks, type ClassChoice, type EquipGroup, type FeatRaise, type FeatureFx, type Named, type OptionNamed, type SpeciesBits, type SpellPick, type Srd, type SrdClass, type SrdClassLevel, type SrdSubclass, type SrdSubrace } from './srd';
+import { BASE_SRD, localId, skilledPicks, takenAt, toolKinds, type AskedPicks, type ClassChoice, type EquipGroup, type FeatRaise, type FeatureFx, type Named, type OptionNamed, type SpeciesBits, type SpellPick, type Srd, type SrdClass, type SrdClassLevel, type SrdSubclass, type SrdSubrace } from './srd';
 import type { Ability, BlockAction, Edition, FeatSpell, Item, ItemModifier, LessDamage, OnHit, Recharge, UsesRule } from './types';
 
 export interface Compiled { srd: Record<Edition, Srd>; monsters: Record<Edition, Monster[]>; invocations: Record<Edition, Invocation[]>; metamagic: Record<Edition, MetaOption[]> }
@@ -448,8 +449,9 @@ function compileEdition(edition: Edition, books: Book[], tell: Note): { srd: Srd
       ...(picks ? { picks } : {}), featChoice: g.feat === 'origin' ? 'origin' : null, speedOverride: own ? null : r.speed ?? null, hpPerLevel: 0,
     };
   };
+  const toolNames = { all: skilledPicks(edition).choices[0].options!.filter((o) => !o.skill).map((o) => o.name), ...toolKinds(edition) };
   const species = [...base.species, ...elements.species.map((e) => {
-    const r = e.raw;
+    const r = readOlderSpecies(e.raw, toolNames);
     return {
       id: e.id, book: e.book, page: r.page, name: r.name, size: r.size.join(' or '), speed: r.speed, bonuses: r.abilityBonuses ?? {}, bonusChoice: r.abilityBonusChoice ?? null, languages: r.languages ?? [], ...bitsOf(r, r.name, e, true),
       subraces: ((r.lineages ?? []) as Raw[]).map((l): SrdSubrace => ({ id: `${e.id}/${l.id}`, name: l.name, bonuses: l.abilityBonuses ?? {}, ...bitsOf(l, l.name, e, false) })),

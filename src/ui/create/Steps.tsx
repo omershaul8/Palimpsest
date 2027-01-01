@@ -9,6 +9,8 @@ import { equipText,
 import { ABILITIES, modifier, signed } from '../../lib/rules';
 import type { Ability, Edition } from '../../lib/types';
 import { bookLine } from '../library/BookTag';
+import { byFamily } from '../../lib/families';
+import { bookName } from '../../lib/library';
 import type { FeatAnswers } from '../../lib/featPicks';
 import { FeatAsk, RaisePick } from './FeatAsk';
 import { CardChoice, ChipPick, Rule, usePickSearch } from './parts';
@@ -23,6 +25,11 @@ const ab = (a: Ability) => a.toUpperCase();
 const bonusText = (b: Partial<Record<Ability, number>>) =>
   Object.entries(b).filter(([, v]) => v).map(([k, v]) => `${k.toUpperCase()} ${signed(v!)}`).join(', ');
 
+/** What a subrace from a book adds to its race; all of its bonuses when it doesn't have the race's own. */
+const beyond = (b: Partial<Record<Ability, number>>, race: Partial<Record<Ability, number>>) => {
+  const own = Object.entries(race) as [Ability, number][];
+  return own.every(([a, n]) => (b[a] ?? 0) >= n) ? { ...b, ...Object.fromEntries(own.map(([a, n]) => [a, b[a]! - n])) } : b;
+};
 const answer = (d: Draft, key: string, a: FeatAnswers): Draft => ({ ...d, asked: { ...d.asked, [key]: a } });
 /** The scores raised by feats from books that this step gives. */
 function FeatRaisePick({ d, set, from }: StepProps & { from: 'background' | 'species' | 'class' }) {
@@ -122,27 +129,42 @@ export function SpeciesStep({ d, set }: StepProps) {
   const srd = srdFor(d);
   const sp = speciesOf(d);
   const sub = subraceOf(d);
-  const word = d.edition === '2014' ? 'race' : 'species';
+  const old = d.edition === '2014';
+  const word = old ? 'race' : 'species';
+  const { top, kin } = byFamily(srd.species);
+  // A subrace from a book is a race of its own: picking it keeps its home, such as Dwarf, chosen in the list.
+  const home = sp && [...kin].find(([, list]) => list.includes(sp))?.[0];
+  const head = (home && top.find((s) => s.id === home)) || sp;
+  const inBooks = (head && kin.get(head.id)) ?? [];
+  const pick = (id: string, subraceId: string | null = null) => set({ ...d, speciesId: id, subraceId, ...(id === d.speciesId ? {} : { traitChoices: {}, bonusChoice: [], speciesFeat: null }) });
+  const scores = { ...sp?.bonuses };
+  for (const [a, n] of Object.entries(sub?.bonuses ?? {}) as [Ability, number][]) scores[a] = (scores[a] ?? 0) + n;
+  // A free race without subraces, such as Human, is a pick of its own among them.
+  const subraces: { id: string; name: string; book?: string; line: string }[] = head ? [
+    ...(head.subraces.length || !inBooks.length ? head.subraces.map((s) => ({ id: s.id, name: s.name, line: old ? bonusText(s.bonuses) : '' })) : [{ id: head.id, name: head.name, line: old ? bonusText(head.bonuses) : '' }]),
+    ...inBooks.map((s) => ({ id: s.id, name: s.name, book: s.book, line: old ? bonusText(beyond(s.bonuses, head.subraces.length ? head.bonuses : {})) : '' })),
+  ] : [];
   return (
     <div className="step">
-      <CardChoice items={srd.species} selected={d.speciesId}
-        onSelect={(id) => set({ ...d, speciesId: id, subraceId: null, traitChoices: {}, bonusChoice: [], speciesFeat: null })}
+      <CardChoice items={top} selected={head?.id ?? null} search={{ what: old ? 'races' : 'species', also: (s) => (kin.get(s.id) ?? []).map((x) => bookName(x.book!)).join('\n'), inside: (s) => [...s.subraces, ...(kin.get(s.id) ?? [])].map((x) => x.name) }}
+        onSelect={(id) => { if (id !== head?.id) pick(id); }}
         sub={(s) => [d.edition === '2014' ? bonusText(s.bonuses) : '', `${s.speed} ft`].filter(Boolean).join(' · ')} />
       {sp && (
         <section className="card">
-          <h3>{sp.name}</h3>
-          {sp.book && <p className="hint">From {bookLine(sp)}</p>}
+          <h3>{head!.name}</h3>
+          {head!.book && <p className="hint">From {bookLine(head)}</p>}
           <dl className="facts">
             <dt>Size</dt><dd>{sp.size}</dd>
             <dt>Speed</dt><dd>{sub?.speedOverride ?? sp.speedOverride ?? sp.speed} ft</dd>
-            {d.edition === '2014' && <><dt>Ability bonuses</dt><dd>{bonusText({ ...sp.bonuses }) || '—'}{sp.bonusChoice ? `, +1 to ${sp.bonusChoice.choose} others` : ''}</dd></>}
+            {d.edition === '2014' && <><dt>Ability bonuses</dt><dd>{[bonusText(scores), sp.bonusChoice && `+${sp.bonusChoice.amount} to ${sp.bonusChoice.choose}${bonusText(scores) ? ' others' : ' of your choice'}`].filter(Boolean).join(', ') || '—'}</dd></>}
             {sp.languages.length > 0 && <><dt>Languages</dt><dd>{sp.languages.join(', ')}{sp.languageChoice ? `, +${sp.languageChoice} of your choice` : ''}</dd></>}
           </dl>
-          {sp.subraces.length > 0 && (
+          {subraces.length > 0 && (
             <>
-              <h4>{d.edition === '2014' ? 'Subrace' : 'Lineage'}</h4>
-              <CardChoice items={sp.subraces} selected={d.subraceId} onSelect={(id) => set({ ...d, subraceId: id })}
-                sub={(s) => (d.edition === '2014' ? bonusText(s.bonuses) : '')} />
+              <h4>{old ? 'Subrace' : 'Lineage'}</h4>
+              <CardChoice key={head!.id} items={subraces} selected={d.subraceId ?? d.speciesId} search={subraces.length > 8 ? { what: old ? 'subraces' : 'lineages' } : undefined}
+                onSelect={(id) => (head!.subraces.some((s) => s.id === id) ? pick(head!.id, id) : pick(id))} sub={(s) => s.line} />
+              {home && <p className="hint">{sp.name} is from {bookLine(sp)}.</p>}
             </>
           )}
           <h4>Traits</h4>
@@ -160,7 +182,7 @@ export function SpeciesStep({ d, set }: StepProps) {
               hint={`Your ${sub?.name.replace(/^.*?: /, '') ?? 'lineage'} spells use this ability.`} />
           )}
           {sp.bonusChoice && (
-            <ChipPick label={`+${sp.bonusChoice.amount} to two abilities`} count={sp.bonusChoice.choose} options={sp.bonusChoice.from} name={(a) => abilityName(a as Ability)}
+            <ChipPick label={`+${sp.bonusChoice.amount} to ${['', 'one ability', 'two abilities', 'three abilities'][sp.bonusChoice.choose] ?? `${sp.bonusChoice.choose} abilities`}`} count={sp.bonusChoice.choose} options={sp.bonusChoice.from} name={(a) => abilityName(a as Ability)}
               selected={d.bonusChoice} onChange={(v) => set({ ...d, bonusChoice: v as Ability[] })} />
           )}
           {sp.featChoice && (
