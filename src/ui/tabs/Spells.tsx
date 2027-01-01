@@ -11,6 +11,7 @@ import { asSpell, castingItems, chargesLeft, costWords, itemBlocked } from '../.
 import { InfoPop } from '../create/parts';
 import { ItemCasts } from '../ItemCast';
 import { SpellForm } from '../spells/SpellForm';
+import { endRage } from '../../lib/rage';
 import { spellBlocked } from '../../lib/turn';
 import { CastBlock, SorcerySection } from '../spells/Sorcery';
 import { Floating } from '../outside';
@@ -77,6 +78,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
   const [switchTo, setSwitchTo] = useState<string | null>(null);
   const conc = c.spellcasting.concentration;
   const concentrate = (name: string) => {
+    if (c.rage) return;
     if (conc && conc !== name) { setSwitchTo(name); return; }
     edit((d) => { d.spellcasting.concentration = name; });
   };
@@ -118,6 +120,12 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
       {switchTo && conc && (
         <SwitchAsk from={conc} to={switchTo} text={creaturesEnd(c, conc, true, 'Your')} onNo={() => setSwitchTo(null)}
           onYes={() => { const next = letGo(c, conc, true); replace({ ...next, spellcasting: { ...next.spellcasting, concentration: switchTo } }); setSwitchTo(null); }} />
+      )}
+      {c.rage && c.spells.length > 0 && (
+        <div className="conc-banner" role="status">
+          <div className="grow">You can’t cast or concentrate while raging.</div>
+          <button type="button" className="ghost" onClick={() => replace(endRage(c))}>End rage</button>
+        </div>
       )}
       {sc.metaNote && (
         <div className="conc-banner meta-note" role="status">
@@ -232,7 +240,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
                 </button>
                 <EdTag edition={s.edition} />
                 {s.concentration && (
-                  <button type="button" className={conc === s.name ? 'tag mark conc-tag on' : 'tag mark conc-tag'} aria-pressed={conc === s.name}
+                  <button type="button" className={conc === s.name ? 'tag mark conc-tag on' : 'tag mark conc-tag'} aria-pressed={conc === s.name} disabled={!!c.rage}
                     title={conc === s.name ? 'Concentrating' : 'Concentrate on this spell'} onClick={() => concentrate(s.name)}>C</button>
                 )}
                 {s.ritual && <span className="tag mark" title="Ritual">R</span>}

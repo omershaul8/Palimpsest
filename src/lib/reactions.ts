@@ -4,6 +4,7 @@ import { held, notEquipped } from './hands';
 import { itemTitle } from './items';
 import { castSlots } from './metamagic';
 import { isPsychicBlade, psiEdition, payPsi, psiPools, psiPowers, type PowerId } from './psionics';
+import { rageBonus, rageHelps, rageResists } from './rage';
 import { abilityMod, attackToHit, holds, profBonus, scaled, signed } from './rules';
 import { isReactionSpell } from './spells';
 import type { Ability, Attack, Character, Feature, LessDamage, Spell } from './types';
@@ -155,7 +156,8 @@ function unarmed(c: Character): Unarmed {
   const ability: Ability = monk && abilityMod(c, 'dex') > abilityMod(c, 'str') ? 'dex' : 'str';
   const mod = abilityMod(c, ability);
   const step = monk >= 17 ? 3 : monk >= 11 ? 2 : monk >= 5 ? 1 : 0;
-  const damage = monk ? `1d${(c.edition === '2024' ? 6 : 4) + 2 * step}${plus(mod)}` : String(Math.max(0, 1 + mod));
+  const rage = ability === 'str' && rageHelps(c) ? rageBonus(c) : 0;
+  const damage = monk ? `1d${(c.edition === '2024' ? 6 : 4) + 2 * step}${plus(mod + rage)}` : String(Math.max(0, 1 + mod + rage));
   return { bonus: mod + profBonus(c), damage, ability };
 }
 
@@ -206,7 +208,7 @@ export function reactionsOf(c: Character): Reaction[] {
     const slots = castSlots(c, s);
     const said = (s.castingTime ?? '').replace(/^\s*(1 )?reaction\s*,?\s*(which you take\s*)?/i, '');
     const when = SPELLS[s.name] ?? (said ? clip(said) : 'cast as a reaction');
-    out.push({ id: `spell:${s.id}`, name: s.name, hint: s.level > 0 && slots.length ? `${when} · ${slots.length > 1 ? 'slots' : 'slot'}: ${slots.map((x) => x.label).join(', ')}` : when, button: 'Cast', spell: s, ...(s.level > 0 && !slots.length ? { blocked: 'no slots left' } : {}) });
+    out.push({ id: `spell:${s.id}`, name: s.name, hint: s.level > 0 && slots.length ? `${when} · ${slots.length > 1 ? 'slots' : 'slot'}: ${slots.map((x) => x.label).join(', ')}` : when, button: 'Cast', spell: s, ...(c.rage ? { blocked: 'not while raging' } : s.level > 0 && !slots.length ? { blocked: 'no slots left' } : {}) });
   }
 
   for (const i of c.items) {
@@ -232,6 +234,7 @@ export function spendReaction(c: Character, r: Reaction): Character {
 
 /** Reactions that lower damage you take, for the HP pad. */
 export const damageCuts = (c: Character): Reaction[] => [
+  ...(rageHelps(c) ? [{ id: 'rage', name: 'Rage', hint: rageResists(c), button: 'Use', cut: 'half', free: true } as Reaction] : []),
   ...(noReactions(c) ? [] : reactionsOf(c).filter((r) => r.cut)),
   // Feats that lower damage by themselves, such as armor that takes the edge off every hit.
   ...c.features.flatMap((f) => (f.lessDamage ?? []).filter((x) => !x.reaction && holds(c, x)).map((x, i): Reaction => ({

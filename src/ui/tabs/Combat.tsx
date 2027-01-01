@@ -5,6 +5,8 @@ import { RollButton, useDice } from '../dice/Dice';
 import { canPair, notEquipped } from '../../lib/hands';
 import { Hands } from './Hands';
 import { Psionics } from './Psionics';
+import { Rage } from './Rage';
+import { rageDamage } from '../../lib/rage';
 import { AttackButton } from './AttackButton';
 import { Boons } from './Boons';
 import { Reactions } from './Reactions';
@@ -33,6 +35,8 @@ export function CombatTab({ c, edit, replace }: TabProps) {
   }, [c.attacks.length]);
   return (
     <>
+      <Rage c={c} edit={edit} replace={replace} />
+
       <Section title="Attacks" actions={
         <button type="button" className="add" onClick={() => edit((d) => {
           d.attacks.push({ id: newId(), name: 'New attack', ability: 'str', proficient: true, bonus: 0, damage: '1d6', damageType: '', range: '', properties: '', mastery: '' });
@@ -182,7 +186,7 @@ function AttackRolls({ c, a, replace }: { c: Character; a: Attack; replace: TabP
   return (
     <>
       <AttackButton c={c} a={a} cost={attackCost(a)} label={`Roll ${a.name} attack`} replace={replace} onRoll={(cost) => roll({ kind: 'attack', label: a.name, bonus: toHit, ability: a.ability, damage: dmg, damageType: a.damageType, attackId: a.id, cost })}>{signed(toHit)}</AttackButton>
-      <RollButton className="dmg" label={`Roll ${a.name} damage`} onTap={() => roll({ kind: 'damage', label: `${a.name} damage`, damage: dmg, damageType: a.damageType, attackId: a.id })}>{dmg} {a.damageType}{extra && <small> + {extra}</small>}</RollButton>
+      <RollButton className="dmg" label={`Roll ${a.name} damage`} onTap={() => roll({ kind: 'damage', label: `${a.name} damage`, damage: dmg, damageType: a.damageType, attackId: a.id })}>{dmg} {a.damageType}{rageDamage(c, a) > 0 && <em className="rage-word"> rage</em>}{extra && <small> + {extra}</small>}</RollButton>
     </>
   );
 }

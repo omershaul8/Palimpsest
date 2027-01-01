@@ -440,6 +440,10 @@ export interface Character {
     aim?: boolean;
     /** Which reaction was used (its id in reactions.ts). */
     reacted?: string };
+  /** Raging now (rage.ts). `frenzy`: the 2014 Berserker's frenzy; `saving`: at 0 HP, the Relentless Rage save isn't made yet. */
+  rage?: { frenzy?: boolean; saving?: boolean };
+  /** How often Relentless Rage was used since the last rest. */
+  relentless?: number;
   spellcasting: {
     ability: Ability | '';
     slots: Slot[]; // index 0 = 1st level … index 8 = 9th level
@@ -571,4 +575,4 @@ export interface Follower {
 }
 
 /** Why concentration ended, for the pop-up (concentration.ts). "gone": you still concentrate, but the spell's last creature is gone. */
-export interface ConcEnded { spell: string; why: 'save' | 'hp' | 'condition' | 'rest' | 'stop' | 'cast' | 'gone' | 'other'; detail?: string }
+export interface ConcEnded { spell: string; why: 'save' | 'hp' | 'condition' | 'rest' | 'stop' | 'cast' | 'rage' | 'gone' | 'other'; detail?: string }

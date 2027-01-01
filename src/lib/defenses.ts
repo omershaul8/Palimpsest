@@ -1,4 +1,5 @@
 import { activeItems } from './rules';
+import { rageHelps } from './rageCore';
 import { spellSources } from './onYou';
 import type { Character } from './types';
 import { DAMAGE_TYPES } from './types';
@@ -50,6 +51,7 @@ export function defenseList(c: Character): DefenseEntry[] {
   const feats = c.features ?? [];
   const from = (f: { name: string; source: string }) => (f.source ? `${f.name} (${f.source})` : f.name);
 
+  const raging = rageHelps(c) ? undefined : 'only while raging';
   for (const f of feats) {
     const n = f.name.trim();
     const typed = /^(?:Damage Resistance|Elemental Affinity): (\w+)/.exec(n);
@@ -61,10 +63,10 @@ export function defenseList(c: Character): DefenseEntry[] {
       if (t && DAMAGE_TYPES.includes(t.toLowerCase() as never)) add('resist', t, from(f));
     } else if (n === 'Dwarven Resilience') add('resist', 'poison', from(f));
     else if (n === 'Hellish Resistance') add('resist', 'fire', from(f));
-    else if (n === 'Rage') for (const t of ['bludgeoning', 'piercing', 'slashing']) add('resist', t, from(f), 'only while raging');
+    else if (n === 'Rage') for (const t of ['bludgeoning', 'piercing', 'slashing']) add('resist', t, from(f), raging);
     else if (n === 'Mindless Rage') {
-      add('immune', 'Charmed', from(f), 'only while raging');
-      add('immune', 'Frightened', from(f), 'only while raging');
+      add('immune', 'Charmed', from(f), raging);
+      add('immune', 'Frightened', from(f), raging);
     } else if (n === 'Purity of Body') { add('immune', 'poison', from(f)); add('immune', 'Poisoned', from(f)); add('immune', 'Disease', from(f)); }
     else if (n === 'Boon of the Night Spirit' && is2024) add('resist', 'all but psychic and radiant', from(f), 'only in dim light or darkness');
     else if (n === 'Divine Health') add('immune', 'Disease', from(f));

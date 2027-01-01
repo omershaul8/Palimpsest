@@ -1,3 +1,4 @@
+import { endRage } from '../../lib/rage';
 import { actionSurge, newTurn, spellBlocked, spellCost, surgeReady } from '../../lib/turn';
 import { useState } from 'react';
 import {
@@ -183,7 +184,7 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
     <div className="row wrap spent-line">
       <span className="grow">{spent}</span>
       {surge && <button type="button" className="ghost" onClick={() => replace(actionSurge(c))}>Action Surge</button>}
-      <button type="button" className="ghost" onClick={() => replace({ ...c, turn: newTurn() })}>New turn</button>
+      {c.rage ? <button type="button" className="ghost" onClick={() => replace(endRage(c))}>End rage</button> : <button type="button" className="ghost" onClick={() => replace({ ...c, turn: newTurn() })}>New turn</button>}
     </div>
   );
   const toggle = (name: string) => {

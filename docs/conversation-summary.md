@@ -680,6 +680,9 @@ artifact build, deploy workflow, version = commit count).
 - v1.238: heavy armor without the Strength for it lowers speed by 10 ft (Omer; both editions' rules say so). `tooHeavy` in speedFeatures.ts, with the exceptions: 2014 dwarves (by race name, `familyOf`), Boots of Striding and Springing, and features or items whose text says so. **Use `strengthNeeded(item)`**, not `armor.strMin`:
   mithral armor in Omer's books keeps the number and only says in words that it doesn't count. Created characters only.
 - v1.239–1.240: containers starting closed on the Bag page (Omer asked for it, then: "Push except v1.239") was built in v1.239 and taken back in v1.240, on hold until Omer says so. To bring it back, revert the v1.240 commit.
+- v1.241: the barbarian's Rage (Omer picked A, the box on top of Combat, and 2, the word with flames round the portrait, from mockups in project files `rage/`). `Character.rage` = raging now. `src/lib/rage.ts` (start, save, what ends it) and `rageCore.ts` (only what rules.ts needs; importing rage.ts there breaks the load order).
+  Starting spends a use and the bonus action and ends concentration; damage is in `damageParts`, STR advantage and the ticks for 2024 Primal Knowledge and Frenzy in `rageSituations`, half damage in the HP menu in `damageCuts`. `spellBlocked` refuses casting. `watchRage` runs on every change of the sheet: 0 HP, conditions, 2024 heavy armor; rests end it too.
+  Relentless Rage asks for its save in the box at 0 HP (`rage.saving`, `Character.relentless` = uses since a rest). Books' bonuses "while raging" switch with it. Turns aren't counted: the box only says when a rage runs out. UI `tabs/Rage.tsx`, `ui/Flame.tsx`.
 
 ## Backlog / ideas raised
 

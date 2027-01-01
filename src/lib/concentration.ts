@@ -9,7 +9,7 @@ export const heldBy = (c: Character, spell: string): Follower[] => (c.followers 
 const living = (f: Follower): number => (f.group ? standing(f) : f.block && f.hp.current <= 0 ? 0 : 1);
 const alive = (c: Character, spell: string): number => heldBy(c, spell).reduce((n, f) => n + living(f), 0);
 /** What broke it, against a spell you let go of or that ran out: the 2014 Conjure Elemental and Conjure Fey tell them apart. */
-export const isBroken = (why?: ConcEnded['why']): boolean => why === 'save' || why === 'hp' || why === 'condition' || why === 'cast';
+export const isBroken = (why?: ConcEnded['why']): boolean => why === 'save' || why === 'hp' || why === 'condition' || why === 'cast' || why === 'rage';
 
 /** Ends the concentration on a draft of the character and notes why, for the pop-up. */
 export function endConcentration(d: Character, why: ConcEnded['why'], spell = d.spellcasting.concentration, detail?: string): void {
@@ -69,6 +69,7 @@ export function endReason(n: ConcEnded | undefined): string {
     case 'hp': return 'You dropped to 0 HP.';
     case 'condition': return `You’re ${n.detail?.toLowerCase()}.`;
     case 'rest': return n.detail === 'long' ? 'It doesn’t last through a long rest.' : 'It ran out during your rest.';
+    case 'rage': return 'You can’t concentrate while raging.';
     case 'stop': return 'You stopped concentrating.';
     default: return '';
   }
@@ -98,8 +99,8 @@ export function watchConcentration(before: Character, after: Character): Charact
   if (n) {
     const over = n.why === 'gone' ? !now || !same(now, n.spell) || alive(c, n.spell) > 0
       : same(now, n.spell)
-        // You know already: the roll card said so, or you stopped it yourself. Only the creatures are worth a question.
-        || ((n.why === 'save' || n.why === 'stop') && alive(c, n.spell) === 0);
+        // You know already: the roll card or the Rage box said so, or you stopped it yourself. Only the creatures are worth a question.
+        || ((n.why === 'save' || n.why === 'stop' || n.why === 'rage') && alive(c, n.spell) === 0);
     if (over) { change((d) => { delete d.concEnded; }); if (n.why !== 'gone' && !same(now, n.spell)) c = letGo(c, n.spell, false); }
   }
   return c;

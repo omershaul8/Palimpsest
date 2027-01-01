@@ -1027,3 +1027,12 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 :root[data-look='pages'] { --spell-ink: #2f5f3d; }
 :root[data-look='pages'] .chip.on-spell { color: var(--spell-ink); background: transparent; }
 :root[data-look='pages'] .ony-add { background: none; box-shadow: none; border-image: none; }
+
+/* Rage (Omer chose A and 2 from project files rage/) */
+:root[data-look='pages'] .rage-go { font-variant: small-caps; font-weight: 400; font-size: 18px; border-radius: 11px 9px 12px 10px; }
+:root[data-look='pages'] .rage-band { border-radius: 11px 9px 12px 10px; }
+:root[data-look='pages'] .rage-band b { font-weight: 400; }
+:root[data-look='pages'] .rage-band p { font-size: 16px; }
+:root[data-look='pages'] .rage-band button, :root[data-look='pages'] .rage-band button:is(:hover, :focus, :active) { background: transparent; color: #fff2da; border: 1.5px solid rgb(255 242 218 / .75); border-radius: 11px 9px 12px 10px; }
+:root[data-look='pages'] .framed .mv-rage text { display: inline; fill: #a3180f; letter-spacing: .08em; animation: none; }
+:root[data-look='pages'] .mv-rage path:not([id]) { fill: #c2301c; }

@@ -3,6 +3,10 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.241', lines: [
+    'Barbarians have a Rage box at the top of Combat. “Enter rage” spends a rage and your bonus action, adds the extra damage to your Strength attacks, gives you advantage on Strength checks and saves, and offers half damage in the HP menu. Meanwhile you can’t cast or concentrate.',
+    'While you rage, “Raging” and small flames stand round your portrait. The rage ends when you end it, rest or drop to 0 hit points. From level 11 you first get to make the Relentless Rage save.',
+  ] },
   { version: '1.238', lines: [
     'Heavy armor slows you by 10 ft when your Strength is lower than it asks for: 13 for chain mail, 15 for splint and plate. Dwarves under the 2014 rules keep their speed, and so does anyone in mithral armor or Boots of Striding and Springing. Tap Speed to see it.',
   ] },

@@ -25,6 +25,8 @@ import type { TabProps } from './types';
 import { Floating } from './outside';
 import { useBack } from './back';
 import { ActButton } from './ActIcon';
+import { answerRelentless, relentlessDC } from '../lib/rage';
+import { RageRing } from './Flame';
 import { onYou } from '../lib/onYou';
 import { OnYouWindow } from './OnYou';
 import { ByHandMark } from './tabs/ByHand';
@@ -75,7 +77,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
             className={['ring', low ? 'low' : '', `photo st-${stage}`, glowing ? 'glow' : '', c.hp.temp > 0 ? 'temp' : ''].filter(Boolean).join(' ')}
             style={{ ['--p' as string]: `${frac * 100}%` }}
             {...press}
-            aria-label={`Hit points ${c.hp.current} of ${maxHp(c)}. Tap to change.`}
+            aria-label={`Hit points ${c.hp.current} of ${maxHp(c)}${c.rage ? ', raging' : ''}. Tap to change.`}
           >
             <PortraitImg c={c} className="in-ring" play react={react} />
           </button>
@@ -87,6 +89,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
               <text fontSize={conc.size}><textPath href="#conc-arch" startOffset="50%" textAnchor="middle">✦ {conc.text} ✦</textPath></text>
             </svg>
           </span>}
+          {pic.effects && c.rage && !c.spellcasting.concentration && <RageRing />}
           <span className="hp-badge" aria-hidden {...press}>
             {stage === 'dead' ? 'Dead' : <>{c.hp.current}<small> / {maxHp(c)}</small>{c.hp.temp > 0 && <em> +{c.hp.temp}</em>}</>}
           </span>
@@ -167,6 +170,20 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
 function DeathSaves({ c, edit, replace }: TabProps) {
   const { roll } = useDice();
   const { successes, failures, hours } = c.deathSaves;
+  if (c.rage?.saving) {
+    const dc = relentlessDC(c);
+    return (
+      <div className="death" role="status">
+        <b className="death-title">Relentless Rage</b>
+        <p>Make a Constitution save, DC {dc}, to stay on your feet and keep raging.</p>
+        <div className="death-btns">
+          <button type="button" className="bad" onClick={() => roll({ kind: 'save', label: 'Relentless Rage', ability: 'con', bonus: saveBonus(c, 'con'), relentless: dc })}>Roll the save</button>
+          <button type="button" onClick={() => replace(answerRelentless(c, true))}>Made it</button>
+          <button type="button" onClick={() => replace(answerRelentless(c, false))}>Failed</button>
+        </div>
+      </div>
+    );
+  }
   if (isStable(c)) {
     const rollHours = () => {
       const r = rollDice('1d4');

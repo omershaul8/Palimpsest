@@ -5,8 +5,9 @@ import { itemTitle } from './items';
 import type { D20Kind, RollEffects } from './dice';
 import { takeOff } from './onYou';
 import { hasNoAmount, modText, onHitText } from './items';
+import { rageSituations } from './rage';
 import { ELVEN, featNamed, featSituations } from './featEffects';
-import { holds, modifierSources, scaled, totalLevel, weaponFits, weaponKey } from './rules';
+import { abilityMod, holds, modifierSources, scaled, totalLevel, weaponFits, weaponKey } from './rules';
 import type { Ability, Character, Feature, Item, ItemModifier, OnHit, OnYou } from './types';
 
 /** What is being rolled, for finding what applies to it. */
@@ -171,7 +172,8 @@ export function rollSituations(c: Character, x: RollContext): { notes: RollEffec
   }
   if (x.keep) for (const text of mindful(c)) notes.push({ text, effect: 'adv' });
   const feats = featSituations(c, x);
-  return { notes: [...notes, ...feats.notes], options: [...options, ...feats.options] };
+  const rage = rageSituations(c, x, (a) => abilityMod(c, a));
+  return { notes: [...notes, ...rage.notes, ...feats.notes], options: [...options, ...rage.options, ...feats.options] };
 }
 
 /** Is there enough left to pay for an option? */

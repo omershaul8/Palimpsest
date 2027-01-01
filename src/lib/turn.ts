@@ -70,8 +70,10 @@ export function spellCost(s: Spell, metas: string[] = [], slotKey: string | null
 const cantripForAttack = (c: Character): boolean =>
   c.features.some((f) => /cantrips?\b[^.]*\bin place of one of (?:those|the) attacks|replace one of (?:those|the) attacks with a casting of [^.]*cantrip/i.test(f.description));
 
+export const NO_CASTING = 'You can’t cast spells while raging.';
 /** Why the spell can't be cast now, or null. */
 export function spellBlocked(c: Character, s: Spell, metas: string[] = [], slotKey: string | null = null): string | null {
+  if (c.rage) return NO_CASTING;
   const cost = spellCost(s, metas, slotKey);
   if (cost === 'reaction') return c.turn.reaction ? 'Your reaction is used until your next turn.' : null;
   if (cost === 'bonus') return c.turn.bonus ? 'Your bonus action is used this turn.' : null;

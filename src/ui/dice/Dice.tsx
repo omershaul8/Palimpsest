@@ -7,6 +7,7 @@ import { newId } from '../../lib/character';
 import { compose, dieFaces, dot, rollPath, tilt, rotate, rotationCss, type Vec } from '../../lib/polyhedra';
 import { canAim, fateReady, greatWeapon, greatWeaponDice, greatWeaponLine, savageFor, setFate, threeDice } from '../../lib/featEffects';
 import { endConcentration } from '../../lib/concentration';
+import { answerRelentless, calmed } from '../../lib/rage';
 import { checkParts, concentrationSave, critFrom, damageParts, initiativeParts, type Part, saveParts, signed, skillParts, toHitParts } from '../../lib/rules';
 import { paySeeking, seekCost } from '../../lib/metamagic';
 import { canPay, rollSituations, settle, type RollOption } from '../../lib/situations';
@@ -129,6 +130,8 @@ export interface RollRequest {
   death?: boolean;
   /** The save to keep concentrating after damage: the card ends the spell's concentration when it fails. */
   keep?: { spell: string; dc: number };
+  /** The Relentless Rage save at 0 HP: its DC. The card counts the result on the sheet. */
+  relentless?: number;
   /** A spell attack. */
   spell?: boolean;
   /** Roll for someone else (a follower): their conditions set advantage/disadvantage instead of yours. */
@@ -311,7 +314,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const { notes: itemNotes, options } = useMemo(() => (req.who ? { notes: [], options: [] } : rollSituations(c, req)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [req]);
-  const effects: RollEffects = useMemo(() => (isD20 ? rollEffects(req.who ? { edition: c.edition, conditions: req.who.conditions, exhaustion: req.who.exhaustion ?? 0 } : c, req.kind as D20Kind, req.ability, req.advantage, itemNotes) : { mode: 'normal', penalty: 0, notes: [] }),
+  const effects: RollEffects = useMemo(() => (isD20 ? rollEffects(req.who ? { edition: c.edition, conditions: req.who.conditions, exhaustion: req.who.exhaustion ?? 0 } : { ...c, conditions: calmed(c) }, req.kind as D20Kind, req.ability, req.advantage, itemNotes) : { mode: 'normal', penalty: 0, notes: [] }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [req]);
   const [mode, setMode] = useState<RollMode>(effects.mode);
@@ -369,6 +372,8 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const test = isD20 ? d20From(round.d20, bonus + psiBonus + fateBonus + addedBonus, mode) : null;
   const death = req.death && test ? deathSave(c, savesBefore, test.kept, test.total) : null;
   const conc = req.keep && test ? concentrationSave(req.keep, test.total) : null;
+  const [angry] = useState({ rage: c.rage, relentless: c.relentless, exhaustion: c.exhaustion });
+  const stayed = req.relentless && test ? test.total >= req.relentless : null;
   const extras: { o: Pick<RollOption, 'id' | 'type'>; roll: DiceRoll }[] = round.dmg ? ticked.filter((o) => o.dice).map((o) => ({ o, roll: round.extra[o.id] })) : [];
   if (round.dmg && sneaked && round.sneak?.dice.length) extras.push({ o: { id: 'sneak', type: 'sneak' }, roll: round.sneak });
   const dmgFlat = (round.dmg?.flat ?? 0) + ticked.reduce((n, o) => n + (o.damageBonus ?? 0), 0);
@@ -398,6 +403,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   useEffect(() => {
     edit((d) => {
       if (death) { d.deathSaves = death.saves; d.hp.current = death.hp; }
+      if (stayed !== null) Object.assign(d, { rage: undefined }, answerRelentless({ ...d, rage: angry.rage, exhaustion: angry.exhaustion }, stayed, angry.relentless));
       if (conc?.good) d.spellcasting.concentration = req.keep!.spell;
       else if (conc) endConcentration(d, 'save', req.keep!.spell);
       if (test) d.rollLog = addToLog(d.rollLog, { id: ids.test, label: req.label, total: test.total, detail: d20Detail(test), crit: test.kept === 20, fumble: test.kept === 1 });
@@ -534,6 +540,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
             <div className="roll-sum"><span>{test.kept} {bonus < 0 ? '−' : '+'} {Math.abs(bonus)}{psiBonus > 0 && <em className="psi-ink"> + {psiBonus}</em>}{fate && <em className="fate-ink"> + {fateBonus}</em>}{added.map((o) => <em key={o.id} className={o.steady ? 'spelled' : 'fate-ink'}> {round.plus[o.id] < 0 ? '−' : '+'} {Math.abs(round.plus[o.id])}</em>)} =</span><b className={test.kept === 20 ? 'gold' : ''}>{test.total}</b></div>
             {steady.length > 0 && <p className="made-of spelled">{steady.map((o) => `${o.source} ${o.label.replace(/^\+/, '')}: ${Math.abs(round.plus[o.id])}`).join(' · ')}</p>}
             {conc && <p className={conc.good ? 'death-said good' : 'death-said bad'} aria-live="polite">{conc.text}</p>}
+            {stayed !== null && <p className={stayed ? 'death-said good' : 'death-said bad'} aria-live="polite">{stayed ? `DC ${req.relentless}: you stay up with ${c.hp.current} HP and keep raging.` : `DC ${req.relentless}: you fall unconscious, and the rage is over.`}</p>}
             {death && <p className={death.good ? 'death-said good' : 'death-said bad'} aria-live="polite">{death.text}</p>}
             <div className="seg" role="radiogroup" aria-label="Advantage">
               {(['normal', 'adv', 'dis'] as const).map((m) => <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onClick={() => pickMode(m)}>{MODE_NAME[m]}</button>)}
@@ -636,7 +643,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
         )}
         <div className="row roll-btns">
           <button type="button" className="grow" onClick={onClose}>Close</button>
-          {isD20 && canAgain && !req.death && !req.keep && <button type="button" className="primary grow2" onClick={again}>{attackAgain ? 'Next attack' : 'Roll again'}</button>}
+          {isD20 && canAgain && !req.death && !req.keep && !req.relentless && <button type="button" className="primary grow2" onClick={again}>{attackAgain ? 'Next attack' : 'Roll again'}</button>}
           {round.dmg && <button type="button" className={isD20 ? 'grow2' : 'primary grow2'} onClick={isD20 ? rollDamageAgain : again}>{isD20 ? 'Damage again' : 'Roll again'}</button>}
         </div>
       </div>

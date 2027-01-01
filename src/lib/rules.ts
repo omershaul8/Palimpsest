@@ -4,6 +4,7 @@ import { archery, dueling } from './featEffects';
 import { held } from './hands';
 import { restSpells, spellSources } from './onYou';
 import { restPsi } from './psionics';
+import { endRage, rageDamage } from './rageCore';
 import { speedFeatures, tooHeavy } from './speedFeatures';
 import type { Ability, Attack, Character, Edition, Item, ItemModifier, ProfLevel } from './types';
 
@@ -282,7 +283,7 @@ export interface Swing { extra?: boolean; twoHands?: boolean }
 export function damageParts(c: Character, attackId: string, { extra, twoHands }: Swing = {}): Part[] {
   const atk = attackOf(c, attackId);
   const own = abilityPart(c, attackAbility(c, atk));
-  return real([extra ? { ...own, value: Math.min(0, own.value) } : own, ownBonus(atk), { label: 'Dueling', value: dueling(c, atk, twoHands) }, ...itemBonusParts(c, 'damage', attackWeapon(c, atk), atk)]);
+  return real([extra ? { ...own, value: Math.min(0, own.value) } : own, ownBonus(atk), { label: 'Dueling', value: dueling(c, atk, twoHands) }, { label: 'Rage', value: rageDamage(c, atk) }, ...itemBonusParts(c, 'damage', attackWeapon(c, atk), atk)]);
 }
 export function attackDamage(c: Character, attackId: string, swing: Swing = {}): string {
   const atk = attackOf(c, attackId);
@@ -364,7 +365,8 @@ const restConcentration = (c: Character, long: boolean): Pick<Character, 'concEn
   ? { concEnded: { spell: c.spellcasting.concentration, why: 'rest', detail: long ? 'long' : 'short' } } : {});
 
 /** Short rest: pact slots and short-rest features come back. Hit dice are spent separately. */
-export function shortRest(c: Character): Character {
+export function shortRest(was: Character): Character {
+  const { relentless: _again, ...c } = endRage(was);
   return {
     ...c,
     ...(c.onYou?.length ? { onYou: restSpells(c, false).kept } : {}),
@@ -385,7 +387,8 @@ export function regainCharges(items: Item[], times: string[]): Item[] {
  * Long rest: full HP, slots and features reset, exhaustion −1.
  * Hit dice: 2014 regains half the total (min 1), 2024 regains all.
  */
-export function longRest(c: Character): Character {
+export function longRest(was: Character): Character {
+  const c = endRage(was);
   const total = c.classes.reduce((s, k) => s + k.level, 0);
   let regain = c.edition === '2024' ? total : Math.max(1, Math.floor(total / 2));
   // Give back the biggest dice first.
