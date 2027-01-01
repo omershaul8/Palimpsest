@@ -683,6 +683,8 @@ artifact build, deploy workflow, version = commit count).
 - v1.241: the barbarian's Rage (Omer picked A, the box on top of Combat, and 2, the word with flames round the portrait, from mockups in project files `rage/`). `Character.rage` = raging now. `src/lib/rage.ts` (start, save, what ends it) and `rageCore.ts` (only what rules.ts needs; importing rage.ts there breaks the load order).
   Starting spends a use and the bonus action and ends concentration; damage is in `damageParts`, STR advantage and the ticks for 2024 Primal Knowledge and Frenzy in `rageSituations`, half damage in the HP menu in `damageCuts`. `spellBlocked` refuses casting. `watchRage` runs on every change of the sheet: 0 HP, conditions, 2024 heavy armor; rests end it too.
   Relentless Rage asks for its save in the box at 0 HP (`rage.saving`, `Character.relentless` = uses since a rest). Books' bonuses "while raging" switch with it. Turns aren't counted: the box only says when a rage runs out. UI `tabs/Rage.tsx`, `ui/Flame.tsx`.
+- v1.242: barbarian features that were only text. `src/lib/classFeatures.ts` (by name and text, like speedFeatures, part of `modifierSources`): Primal Champion, the 2024 monk's Body and Mind (scores on created characters only), Danger Sense (2014: a tick, since it is only against what you can see), Feral Instinct.
+  Indomitable Might is `mightFloor` in rage.ts, shown on the roll card. `STOPS` (incapacitating conditions) moved to `src/lib/stops.ts`.
 
 ## Backlog / ideas raised
 

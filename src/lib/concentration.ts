@@ -1,6 +1,6 @@
 import type { Character, ConcEnded, Follower, Spell } from './types';
 import { endedSummons } from './followers';
-import { STOPS } from './reactions';
+import { STOPS } from './stops';
 import { plural, standing, turnsHostile } from './summons';
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();

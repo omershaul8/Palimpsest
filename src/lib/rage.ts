@@ -1,7 +1,8 @@
 // The barbarian's Rage: starting it, what it does to rolls and damage, and what ends it. Pure logic, no React.
 import { endConcentration } from './concentration';
 import { baseName } from './featureUses';
-import { STOPS } from './reactions';
+import { STOPS } from './stops';
+import { abilityScore } from './rules';
 import { endRage, inHeavy, level, named, rageBonus, rageDamage, rageFeature, rageHelps, rules, switchOn, weaponOf } from './rageCore';
 import type { RollContext, RollOption } from './situations';
 import type { RollEffects } from './dice';
@@ -41,6 +42,13 @@ export const canFrenzy = (c: Character): boolean => { const f = named(c, 'frenzy
 
 /** 2014 Mindless Rage: Charmed and Frightened don't count while you rage. */
 export const calmed = (c: Character): string[] => (rageHelps(c) && named(c, 'mindless rage') ? c.conditions.filter((x) => x !== 'Charmed' && x !== 'Frightened') : c.conditions);
+
+/** Indomitable Might: the Strength score is the least a Strength check can come to (2024: a Strength save too). 0 without it. */
+export function mightFloor(c: Character, x: { kind: RollContext['kind']; ability?: string }, usesStr = false): number {
+  const f = named(c, 'indomitable might');
+  if (!f || (x.ability !== 'str' && !usesStr)) return 0;
+  return x.kind === 'check' || (x.kind === 'save' && rules(c, f) === '2024') ? abilityScore(c, 'str') : 0;
+}
 
 const PRIMAL = ['acrobatics', 'intimidation', 'perception', 'stealth', 'survival'];
 

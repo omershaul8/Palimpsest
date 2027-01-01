@@ -1,6 +1,7 @@
 // The reactions a character has: opportunity attacks, reaction spells, and what features and worn items allow. Pure logic, no React.
 import { baseName } from './featureUses';
 import { held, notEquipped } from './hands';
+import { STOPS } from './stops';
 import { itemTitle } from './items';
 import { castSlots } from './metamagic';
 import { isPsychicBlade, psiEdition, payPsi, psiPools, psiPowers, type PowerId } from './psionics';
@@ -37,9 +38,6 @@ export interface Reaction {
 }
 
 interface Unarmed { bonus: number; damage: string; ability: Ability }
-
-/** Conditions that stop you from taking reactions. */
-export const STOPS = ['Incapacitated', 'Paralyzed', 'Petrified', 'Stunned', 'Unconscious'];
 
 /** Why the character can't react at all right now, or null. */
 export function noReactions(c: Character): string | null {

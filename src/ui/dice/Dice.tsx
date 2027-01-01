@@ -7,7 +7,7 @@ import { newId } from '../../lib/character';
 import { compose, dieFaces, dot, rollPath, tilt, rotate, rotationCss, type Vec } from '../../lib/polyhedra';
 import { canAim, fateReady, greatWeapon, greatWeaponDice, greatWeaponLine, savageFor, setFate, threeDice } from '../../lib/featEffects';
 import { endConcentration } from '../../lib/concentration';
-import { answerRelentless, calmed } from '../../lib/rage';
+import { answerRelentless, calmed, mightFloor } from '../../lib/rage';
 import { checkParts, concentrationSave, critFrom, damageParts, initiativeParts, type Part, saveParts, signed, skillParts, toHitParts } from '../../lib/rules';
 import { paySeeking, seekCost } from '../../lib/metamagic';
 import { canPay, rollSituations, settle, type RollOption } from '../../lib/situations';
@@ -369,7 +369,11 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const added = ticked.filter((o) => o.plus);
   const steady = added.filter((o) => o.steady);
   const addedBonus = added.reduce((n, o) => n + round.plus[o.id], 0);
-  const test = isD20 ? d20From(round.d20, bonus + psiBonus + fateBonus + addedBonus, mode) : null;
+  const rolledTest = isD20 ? d20From(round.d20, bonus + psiBonus + fateBonus + addedBonus, mode) : null;
+  // Indomitable Might: a Strength check never comes out lower than the Strength score.
+  const might = req.who || req.death ? 0 : mightFloor(c, req, ticked.some((o) => o.id === 'primal'));
+  const lifted = !!rolledTest && might > rolledTest.total;
+  const test = rolledTest && lifted ? { ...rolledTest, total: might } : rolledTest;
   const death = req.death && test ? deathSave(c, savesBefore, test.kept, test.total) : null;
   const conc = req.keep && test ? concentrationSave(req.keep, test.total) : null;
   const [angry] = useState({ rage: c.rage, relentless: c.relentless, exhaustion: c.exhaustion });
@@ -539,6 +543,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
             {test.kept === 1 && <p className="fumble-text">Natural 1{req.kind === 'attack' ? ' · miss' : ''}</p>}
             <div className="roll-sum"><span>{test.kept} {bonus < 0 ? '−' : '+'} {Math.abs(bonus)}{psiBonus > 0 && <em className="psi-ink"> + {psiBonus}</em>}{fate && <em className="fate-ink"> + {fateBonus}</em>}{added.map((o) => <em key={o.id} className={o.steady ? 'spelled' : 'fate-ink'}> {round.plus[o.id] < 0 ? '−' : '+'} {Math.abs(round.plus[o.id])}</em>)} =</span><b className={test.kept === 20 ? 'gold' : ''}>{test.total}</b></div>
             {steady.length > 0 && <p className="made-of spelled">{steady.map((o) => `${o.source} ${o.label.replace(/^\+/, '')}: ${Math.abs(round.plus[o.id])}`).join(' · ')}</p>}
+            {lifted && <p className="made-of">Indomitable Might: {might}, your Strength score, instead of {rolledTest!.total}</p>}
             {conc && <p className={conc.good ? 'death-said good' : 'death-said bad'} aria-live="polite">{conc.text}</p>}
             {stayed !== null && <p className={stayed ? 'death-said good' : 'death-said bad'} aria-live="polite">{stayed ? `DC ${req.relentless}: you stay up with ${c.hp.current} HP and keep raging.` : `DC ${req.relentless}: you fall unconscious, and the rage is over.`}</p>}
             {death && <p className={death.good ? 'death-said good' : 'death-said bad'} aria-live="polite">{death.text}</p>}

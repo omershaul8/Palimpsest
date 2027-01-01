@@ -3,6 +3,10 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.242', lines: [
+    'Level 20 barbarians get the +4 Strength and Constitution of Primal Champion, hit points included, and level 20 monks under the 2024 rules the +4 Dexterity and Wisdom of Body and Mind. If you had added them yourself with the quill, take your own change off again.',
+    'Danger Sense and Feral Instinct give their advantage on the roll card. With Indomitable Might, a Strength check is never lower than your Strength score.',
+  ] },
   { version: '1.241', lines: [
     'Barbarians have a Rage box at the top of Combat. “Enter rage” spends a rage and your bonus action, adds the extra damage to your Strength attacks, gives you advantage on Strength checks and saves, and offers half damage in the HP menu. Meanwhile you can’t cast or concentrate.',
     'While you rage, “Raging” and small flames stand round your portrait. The rage ends when you end it, rest or drop to 0 hit points. From level 11 you first get to make the Relentless Rage save.',
