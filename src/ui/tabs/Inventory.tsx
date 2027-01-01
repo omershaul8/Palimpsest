@@ -83,7 +83,7 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
         </div>
         <p className={weight > cap ? 'warn' : 'hint'}>Carrying {weight} / {cap} lb · Tap an item for its card.{c.items.some((i) => i.inside) ? ' Hold one in a container to take it out.' : ''}</p>
         {c.items.length === 0 && <p className="hint">No items yet.</p>}
-        <Places c={c} onFold={(id) => edit((d) => { const x = d.items.find((i) => i.id === id)!; x.open = !x.open || undefined; })} onOpen={setOpenId} onPut={setPutId} onMove={replace} row={(it) => (
+        <Places c={c} onFold={(id) => edit((d) => { const x = d.items.find((i) => i.id === id)!; x.folded = !x.folded || undefined; })} onOpen={setOpenId} onPut={setPutId} onMove={replace} row={(it) => (
           <div key={it.id}>
           <div className={crowded(it) || itemSpells(c, it).length ? 'row item crowded' : 'row item'}>
             <HoldItem c={c} item={it} className="item-name grow" onTap={() => setOpenId(it.id)} onMove={replace}>

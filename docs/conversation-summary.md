@@ -679,7 +679,7 @@ artifact build, deploy workflow, version = commit count).
   `modifierSources`, by name and text, so older sheets have them as well. Created characters only for the walking speed; on hand-made sheets the typed number stays.
 - v1.238: heavy armor without the Strength for it lowers speed by 10 ft (Omer; both editions' rules say so). `tooHeavy` in speedFeatures.ts, with the exceptions: 2014 dwarves (by race name, `familyOf`), Boots of Striding and Springing, and features or items whose text says so. **Use `strengthNeeded(item)`**, not `armor.strMin`:
   mithral armor in Omer's books keeps the number and only says in words that it doesn't count. Created characters only.
-- v1.239: containers on the Bag page are closed until the player opens them (Omer). `Item.open` replaces `Item.folded`, so containers on older sheets start closed too; an opened one stays open.
+- v1.239–1.240: containers starting closed on the Bag page (Omer asked for it, then: "Push except v1.239") was built in v1.239 and taken back in v1.240, on hold until Omer says so. To bring it back, revert the v1.240 commit.
 
 ## Backlog / ideas raised
 
