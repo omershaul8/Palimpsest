@@ -256,8 +256,8 @@ export interface Item {
   inside?: string;
   /** Containers: left behind, so nothing in it is carried. */
   away?: boolean;
-  /** Containers: closed on the Bag page. */
-  folded?: boolean;
+  /** A container opened on the Bag page. They start closed. */
+  open?: boolean;
 }
 
 /** A spell the player gave an item. The other fields are those of ItemSpell (itemSpells.ts). */

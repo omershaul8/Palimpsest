@@ -3,6 +3,9 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.239', lines: [
+    'Containers on the Bag page start closed, with a line that says what is in them. Tap one to open it; it stays open until you close it.',
+  ] },
   { version: '1.238', lines: [
     'Heavy armor slows you by 10 ft when your Strength is lower than it asks for: 13 for chain mail, 15 for splint and plate. Dwarves under the 2014 rules keep their speed, and so does anyone in mithral armor or Boots of Striding and Springing. Tap Speed to see it.',
   ] },
