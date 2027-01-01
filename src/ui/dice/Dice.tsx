@@ -13,8 +13,10 @@ import { paySeeking, seekCost } from '../../lib/metamagic';
 import { canPay, rollSituations, settle, type RollOption } from '../../lib/situations';
 import type { Ability, Character } from '../../lib/types';
 import { extraAttack, held, type ExtraAttack } from '../../lib/hands';
-import { attackBlocked, extraCost, newTurn, spendAttack, type AttackCost } from '../../lib/turn';
+import { attackBlocked, extraCost, spendAttack, type AttackCost } from '../../lib/turn';
 import { payPsi, psiOffers, psiOutcome, psiPools, psiSave, type PowerId, type PsiOffer } from '../../lib/psionics';
+import { passTurn } from '../../lib/passTurn';
+import { brutalStrike, toggleBlow } from '../../lib/reckless';
 import { sneakFor, sneakLeft, strikeMax, strikesOf, toggleStrike, type Strike } from '../../lib/sneak';
 import type { Edit } from '../types';
 import { useBack } from '../back';
@@ -175,7 +177,8 @@ export function DiceProvider({ c, edit, children }: { c: Character; edit: Edit; 
 const spend = (edit: Edit, r: RollRequest) => {
   // Rolling initiative gives Boon of Fate back.
   if (r.kind === 'initiative' && !r.who) edit((d) => setFate(d, false));
-  if (r.kind === 'attack' && r.cost) edit((d) => { d.turn = spendAttack(d, r.cost!, d.attacks.find((a) => a.id === r.attackId)); });
+  if (r.kind === 'attack' && r.cost) edit((d) => { d.turn = { ...spendAttack(d, r.cost!, d.attacks.find((a) => a.id === r.attackId)), struck: true }; });
+  else if (r.kind === 'attack' && r.reaction && !r.who) edit((d) => { d.turn = { ...d.turn, struck: true }; });
 };
 
 const log = (edit: Edit, e: Parameters<typeof addToLog>[1]) => edit((d) => { d.rollLog = addToLog(d.rollLog, e); });
@@ -326,6 +329,12 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const strikes = sneak ? strikesOf(c) : [];
   const [picks, setPicks] = useState<Strike[]>([]);
   const sneakRest = sneak ? sneakLeft(sneak, picks) : '0';
+  // Brutal Strike (2024): gives up the advantage of a reckless attack for more damage and an effect.
+  const brutal = dmgExpr ? brutalStrike(c, req) : null;
+  const [struck, setStruck] = useState(false);
+  const [blows, setBlows] = useState<Strike[]>(() => brutal?.strikes.slice(0, 1) ?? []);
+  const [brutalTumble, setBrutalTumble] = useState(false);
+  const brutalDone = useCallback(() => setBrutalTumble(false), []);
   // Great Weapon Fighting changes low damage dice: every die in the 2024 rules, the weapon's own in the 2014 rules.
   const heavy = !req.who && greatWeapon(c, c.attacks.find((a) => a.id === req.attackId), req.twoHands);
   const critAt = req.who || req.kind !== 'attack' ? 20 : critFrom(c, c.attacks.find((a) => a.id === req.attackId));
@@ -336,6 +345,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const rollDamage = (crit: boolean) => ({
     dmg: dmgExpr ? weaponDice(crit) : null,
     sneak: sneak ? extraDice(sneakRest, crit) : null,
+    brutal: brutal ? extraDice(brutal.dice, crit) : null,
     extra: Object.fromEntries(options.filter((o) => o.dice).map((o) => [o.id, extraDice(o.dice!, crit && !o.nat20)])) as Record<string, DiceRoll>,
   });
   /** Dice added to the d20 test itself, such as a feat's 1d4: rolled with it, counted when ticked. */
@@ -380,6 +390,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const stayed = req.relentless && test ? test.total >= req.relentless : null;
   const extras: { o: Pick<RollOption, 'id' | 'type'>; roll: DiceRoll }[] = round.dmg ? ticked.filter((o) => o.dice).map((o) => ({ o, roll: round.extra[o.id] })) : [];
   if (round.dmg && sneaked && round.sneak?.dice.length) extras.push({ o: { id: 'sneak', type: 'sneak' }, roll: round.sneak });
+  if (round.dmg && struck && round.brutal) extras.push({ o: { id: 'strike', type: 'Brutal Strike' }, roll: round.brutal });
   const dmgFlat = (round.dmg?.flat ?? 0) + ticked.reduce((n, o) => n + (o.damageBonus ?? 0), 0);
 // A reduced weapon deals at least 1.
   const dmgSum = (round.dmg?.total ?? 0) - (round.dmg?.flat ?? 0) + dmgFlat + extras.reduce((n, e) => n + e.roll.total, 0) + psiDamage.reduce((n, x) => n + x.total, 0);
@@ -411,10 +422,10 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
       if (conc?.good) d.spellcasting.concentration = req.keep!.spell;
       else if (conc) endConcentration(d, 'save', req.keep!.spell);
       if (test) d.rollLog = addToLog(d.rollLog, { id: ids.test, label: req.label, total: test.total, detail: d20Detail(test), crit: test.kept === 20, fumble: test.kept === 1 });
-      if (round.dmg) d.rollLog = addToLog(d.rollLog, { id: ids.dmg, label: req.kind === 'damage' ? req.label : `${req.label} damage`, total: dmgTotal, detail: [diceDetail({ ...round.dmg, flat: dmgFlat }), ...extras.map((e) => `${e.roll.total < 0 ? '−' : '+'} ${Math.abs(e.roll.total)} ${e.o.type}`), ...psiDamage.map((x) => `+ ${x.total} force`), ...(sneaked ? picks.map((s) => `· ${s.name}`) : []), crit ? '· crit' : ''].filter(Boolean).join(' '), crit });
+      if (round.dmg) d.rollLog = addToLog(d.rollLog, { id: ids.dmg, label: req.kind === 'damage' ? req.label : `${req.label} damage`, total: dmgTotal, detail: [diceDetail({ ...round.dmg, flat: dmgFlat }), ...extras.map((e) => `${e.roll.total < 0 ? '−' : '+'} ${Math.abs(e.roll.total)} ${e.o.type}`), ...psiDamage.map((x) => `+ ${x.total} force`), ...(sneaked ? picks.map((s) => `· ${s.name}`) : []), ...(struck ? blows.map((s) => `· ${s.name}`) : []), crit ? '· crit' : ''].filter(Boolean).join(' '), crit });
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [round, mode, picked, psi, sneaked, fate]);
+  }, [round, mode, picked, psi, sneaked, struck, fate]);
 
   /** Rolling a weapon attack again is the next attack, so there has to be one left. Spell attacks roll again for each beam or ray. */
   const attackAgain = req.kind === 'attack' && !!(req.cost || req.reaction);
@@ -422,7 +433,11 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const again = () => {
     spend(edit, req);
     const d20 = rollTest();
-    setRound((r) => ({ n: r.n + 1, d20, plus: rollPlus(), ...rollDamage(isCrit(d20, mode)) }));
+    // Brutal Strike gave up the advantage of one attack only.
+    const from = struck ? effects.mode : mode;
+    setMode(from);
+    setStruck(false);
+    setRound((r) => ({ n: r.n + 1, d20, plus: rollPlus(), ...rollDamage(isCrit(d20, from)) }));
     nextRoll();
     setPsi([]);
     setFated(null);
@@ -501,6 +516,14 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
     setRound((r) => ({ ...r, sneak: rollDice(sneakRest, { crit: crit && critRule }) }));
     setSneaked(true);
     if (look === '3d' && sneakRest !== '0') setSneakTumble(true);
+  };
+  // Not with disadvantage from anything else, and once a turn.
+  const brutalNow = !!brutal && (struck || (!missed && mode !== 'dis' && !c.turn.brutal && !effects.notes.some((n) => n.effect === 'dis')));
+  const addBrutal = () => {
+    edit((d) => { d.turn = { ...d.turn, brutal: true }; });
+    pickMode('normal');
+    setStruck(true);
+    if (look === '3d') setBrutalTumble(true);
   };
   // After an attack with the main hand, the other hand is one tap away.
   const { roll } = useDice();
@@ -604,6 +627,20 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
         {aimed && <Ask title="It hits" text="Combat Prowess is used until your next turn." />}
         {savageNow && <Ask title="Savage Attacker?" text="On a hit, roll the weapon’s dice again and keep the better roll. Once a turn." button="Roll again" onClick={savageRoll} />}
         {savage && <Ask title="Savage Attacker" text={savage[1] > savage[0] ? `The second roll is better: ${savage[1]}, not ${savage[0]}.` : `You keep the first roll: ${savage[0]}. The second was ${savage[1]}.`} />}
+        {brutalTumble && round.brutal && <Tumble dice={round.brutal.dice} onDone={brutalDone} />}
+        {brutalNow && <Ask title={struck ? 'Brutal Strike' : 'Brutal Strike?'} text={struck ? `+${round.brutal!.total} damage on a hit. This attack has no advantage.` : `Give up the advantage on this attack. On a hit: ${brutal!.dice} more damage and ${brutal!.max > 1 ? 'up to two effects' : 'one effect'}.`}
+          button={struck ? undefined : `Add ${crit ? critText(brutal!.dice, critRule) : brutal!.dice}`} onClick={addBrutal} />}
+        {brutalNow && (
+          <div className="roll-opts strikes">
+            <div className="row wrap filter-chips" role="group" aria-label="Effects of Brutal Strike">
+              {brutal!.strikes.map((s) => {
+                const on = blows.some((x) => x.id === s.id);
+                return <button key={s.id} type="button" className={on ? 'chip on' : 'chip'} aria-pressed={on} onClick={() => setBlows(toggleBlow(blows, s, brutal!.max))}>{s.name.replace(' Blow', '')}</button>;
+              })}
+            </div>
+          </div>
+        )}
+        {struck && blows.map((s) => <Ask key={s.id} title={s.name} text={s.text} />)}
         {sneakTumble && round.sneak && <Tumble dice={round.sneak.dice} onDone={sneakDone} />}
         {sneakNow && (sneaked || !sneakSpent) && (
           <div className="next-off" aria-live="polite">
@@ -633,7 +670,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
         {sneakNow && !sneaked && sneakSpent && (
           <div className="next-off">
             <p className="grow">Sneak Attack is used this turn.</p>
-            <button type="button" className="ghost" onClick={() => edit((d) => { d.turn = newTurn(); })}>New turn</button>
+            <button type="button" className="ghost" onClick={() => edit((d) => { passTurn(d); })}>New turn</button>
           </div>
         )}
         <PsiBlock c={c} edit={edit} attack={req.kind === 'attack'} offers={psiNow} rolled={psi} setRolled={setPsi} />

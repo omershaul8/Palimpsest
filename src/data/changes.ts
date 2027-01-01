@@ -3,6 +3,11 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.243', lines: [
+    'Barbarians have an “Attack recklessly” button above their attacks. Until your next turn, your Strength attacks start with advantage.',
+    'Brutal Critical, and the 2014 half-orc’s Savage Attacks, add their dice to a critical hit by themselves. Brutal Strike (2024) is offered on a reckless attack, with its effects.',
+    'New turn asks whether your rage goes on when you didn’t attack. Instinctive Pounce shows how far you can move, and a rage can bring back Intimidating Presence (2024).',
+  ] },
   { version: '1.242', lines: [
     'Level 20 barbarians get the +4 Strength and Constitution of Primal Champion, hit points included, and level 20 monks under the 2024 rules the +4 Dexterity and Wisdom of Body and Mind. If you had added them yourself with the quill, take your own change off again.',
     'Danger Sense and Feral Instinct give their advantage on the roll card. With Indomitable Might, a Strength check is never lower than your Strength score.',

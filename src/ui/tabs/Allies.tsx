@@ -1,3 +1,4 @@
+import { passTurn } from '../../lib/passTurn';
 import { endRage } from '../../lib/rage';
 import { castItem, chargeWord, itemBlocked } from '../../lib/itemSpells';
 import { useEffect, useMemo, useState } from 'react';
@@ -12,7 +13,7 @@ import { SwitchAsk } from '../ConcEnd';
 import { canKeep, changeGroup, groupName, memberOf, optionCreatures, plural, slotMatters, standing, summonGroup, summonHint, summonFor, summonList, sheetSpell, summonOptions } from '../../lib/summons';
 import { castSlots, castSpell } from '../../lib/metamagic';
 import { recallDie, recallLine } from '../../lib/featEffects';
-import { actionSurge, newTurn, spellBlocked, spellCost, surgeReady } from '../../lib/turn';
+import { actionSurge, spellBlocked, spellCost, surgeReady } from '../../lib/turn';
 import { slotCount } from '../spells/Sorcery';
 import type { SummonCast } from '../summoning';
 import { matches } from '../../lib/search';
@@ -550,7 +551,7 @@ function FromSpell({ c, spells, cast, replace, onAdd, onKept }: { c: Character; 
         <div className="row wrap spent-line">
           <span className="grow">{blocked}</span>
           {surge && <button type="button" className="ghost" onClick={() => replace(actionSurge(c))}>Action Surge</button>}
-          {c.rage ? <button type="button" className="ghost" onClick={() => replace(endRage(c))}>End rage</button> : <button type="button" className="ghost" onClick={() => replace({ ...c, turn: newTurn() })}>New turn</button>}
+          {c.rage ? <button type="button" className="ghost" onClick={() => replace(endRage(c))}>End rage</button> : <button type="button" className="ghost" onClick={() => replace(passTurn({ ...c }))}>New turn</button>}
         </div>
       )}
       {asking && ends && !blocked && what && <SwitchAsk from={ends.spell} to={s.name} text={ends.text} yes="Summon" no="Don’t summon" onYes={summon} onNo={() => setAsking(false)} />}

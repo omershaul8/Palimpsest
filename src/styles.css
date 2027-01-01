@@ -1834,7 +1834,18 @@ button.act-remove { color: var(--muted); }
 .rage-band .flame { width: 30px; height: 30px; stroke: #ffd99a; fill: #ffb451; }
 .rage-band p { margin: 8px 0 0; font-size: 15px; line-height: 1.35; color: #ffdfae; }
 .rage-band button, .rage-band button:is(:hover, :focus, :active) { min-height: 44px; min-width: 58px; background: transparent; color: #fff2da; border: 1.5px solid rgb(255 242 218 / .75); }
+.rage-ask { margin-top: 10px; border-top: 1px solid rgb(255 242 218 / .35); }
+.rage-ask .row { margin-top: 10px; gap: 10px; }
 .rage-left { margin-top: 4px; }
+/* Reckless Attack: the long ring of New turn, filled with red while it lasts. */
+.new-turn.long.reckless { margin: 2px 0 8px; }
+.reckless .turn-name { white-space: nowrap; }
+.reckless.on, .reckless.on:is(:hover, :focus, :active):not(:disabled) { color: #fff2da; }
+.reckless.on .orb::before { background: #9c2015; border-color: #6d130e; }
+.reckless.on:not(.due) .turn-name { color: #fff2da; }
+.turn-mark.reckless[aria-pressed='true'] :is(.drawn, .turn-name) { opacity: 1; }
+.turn-mark.reckless[aria-pressed='true'] .orb::before { opacity: 1; }
+.reckless-hint { margin: 0 0 8px; }
 .rage-left .hint { margin: 0; }
 .rage-word { font-style: normal; font-weight: 700; color: var(--bad); }
 .ring-wrap .mv-rage { border: 0; animation: none; }

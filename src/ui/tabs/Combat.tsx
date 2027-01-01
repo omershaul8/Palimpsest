@@ -10,7 +10,7 @@ import { rageDamage } from '../../lib/rage';
 import { AttackButton } from './AttackButton';
 import { Boons } from './Boons';
 import { Reactions } from './Reactions';
-import { NewTurn, TurnMarks } from './TurnMarks';
+import { NewTurn, RecklessButton, TurnMarks } from './TurnMarks';
 import { attackCost, turnLine } from '../../lib/turn';
 import { ABILITIES, attackDamage, attackToHit, MASTERIES_2024, signed } from '../../lib/rules';
 import type { Ability, Attack, Character, Feature, Item } from '../../lib/types';
@@ -49,6 +49,7 @@ export function CombatTab({ c, edit, replace }: TabProps) {
             <NewTurn c={c} edit={edit} shape="side" />
           </div>
         )}
+        {c.attacks.length > 0 && <RecklessButton c={c} edit={edit} />}
         {canPair(c) && <Hands c={c} replace={replace} />}
         <div className="attack-list" ref={list}>
         {c.attacks.map((a, i) => {

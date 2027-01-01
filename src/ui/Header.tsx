@@ -3,7 +3,7 @@ import { newId } from '../lib/character';
 import { addToLog, diceDetail, rollDice } from '../lib/dice';
 import { afterCut, damageCuts, spendReaction, type Reaction } from '../lib/reactions';
 import { ruleMaxHp, setMaxHp } from '../lib/byHand';
-import { newTurn } from '../lib/turn';
+import { passTurn } from '../lib/passTurn';
 import { acSituations, saveNotes } from '../lib/situations';
 import { useEffect, useRef, useState } from 'react';
 import { endConcentration } from '../lib/concentration';
@@ -303,7 +303,7 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
         {!check && !rolled && cuts.some((r) => !r.free) && c.turn.reaction && (
           <div className="psi-row pad-react">
             <div className="grow"><small>Your reaction is used until your next turn ({cuts.filter((r) => !r.free).map((r) => r.name).join(', ')}).</small></div>
-            <button type="button" className="ghost" onClick={() => edit((d) => { d.turn = newTurn(); })}>New turn</button>
+            <button type="button" className="ghost" onClick={() => edit((d) => { passTurn(d); })}>New turn</button>
           </div>
         )}
         {!check && !rolled && cuts.filter((r) => r.free || !c.turn.reaction).map((r) => (

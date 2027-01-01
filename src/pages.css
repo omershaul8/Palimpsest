@@ -1029,6 +1029,8 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 :root[data-look='pages'] .ony-add { background: none; box-shadow: none; border-image: none; }
 
 /* Rage (Omer chose A and 2 from project files rage/) */
+:root[data-look='pages'] .reckless.on { color: #fff2da; }
+:root[data-look='pages'] .reckless.on .orb::before { background: #9c2015; }
 :root[data-look='pages'] .rage-go { font-variant: small-caps; font-weight: 400; font-size: 18px; border-radius: 11px 9px 12px 10px; }
 :root[data-look='pages'] .rage-band { border-radius: 11px 9px 12px 10px; }
 :root[data-look='pages'] .rage-band b { font-weight: 400; }

@@ -685,6 +685,9 @@ artifact build, deploy workflow, version = commit count).
   Relentless Rage asks for its save in the box at 0 HP (`rage.saving`, `Character.relentless` = uses since a rest). Books' bonuses "while raging" switch with it. Turns aren't counted: the box only says when a rage runs out. UI `tabs/Rage.tsx`, `ui/Flame.tsx`.
 - v1.242: barbarian features that were only text. `src/lib/classFeatures.ts` (by name and text, like speedFeatures, part of `modifierSources`): Primal Champion, the 2024 monk's Body and Mind (scores on created characters only), Danger Sense (2014: a tick, since it is only against what you can see), Feral Instinct.
   Indomitable Might is `mightFloor` in rage.ts, shown on the roll card. `STOPS` (incapacitating conditions) moved to `src/lib/stops.ts`.
+- v1.243: Reckless Attack (Omer picked B2, a long ink button above the attacks, out of ten mockups in project files `rage/barbarian/`). `turn.reckless` lasts until New turn. `src/lib/reckless.ts`: advantage on Strength attacks (2014: melee, own turn), Brutal Critical and the 2014 Savage Attacks as extra dice of a critical hit
+  (`steady`, a tick for weapons that can be thrown), Brutal Strike on the roll card (`brutalStrike`, once a turn: `turn.brutal`; gives up the advantage of that attack). **Every New turn button goes through `passTurn`** (`src/lib/passTurn.ts`), which marks a rage as `fading` when nothing kept it going: 2014 an attack (`turn.struck`) or damage (`turn.hurt`),
+  2024 an attack, not counting the turn it began (`rage.fresh`). The Rage box then asks “Keep raging” or “End the rage”; nothing ends by itself. Also there: Instinctive Pounce's feet, and “Spend a rage” for a used 2024 Intimidating Presence.
 
 ## Backlog / ideas raised
 

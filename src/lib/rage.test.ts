@@ -25,7 +25,7 @@ const save = (before: Character, after: Character) => watchRage(before, watchCon
 describe('rage', () => {
   it('spends a use and the bonus action, and can’t start twice in a turn or without uses', () => {
     const c = startRage(hero('2014'));
-    expect([c.rage, c.features[0].usesUsed, c.turn.bonus]).toEqual([{}, 1, true]);
+    expect([c.rage, c.features[0].usesUsed, c.turn.bonus]).toEqual([{ fresh: true }, 1, true]);
     expect(rageBlocked(endRage(c))).toBe('bonus action used');
     const spent = { ...hero('2014'), features: [feat('Rage', { usesMax: 3, usesUsed: 3 })] };
     expect([rageBlocked(spent), startRage(spent)]).toEqual(['no rages left', spent]);
@@ -80,7 +80,7 @@ describe('rage', () => {
     for (const [e, hp] of [['2014', 1], ['2024', 22]] as const) {
       const c = startRage(hero(e, 11, feat('Relentless Rage')));
       const down = save(c, applyDamage(c, 60));
-      expect([down.rage, relentlessDC(down)]).toEqual([{ saving: true }, 10]);
+      expect([down.rage, relentlessDC(down)]).toEqual([{ fresh: true, saving: true }, 10]);
       const up = save(down, answerRelentless(down, true));
       expect([up.hp.current, up.rage, relentlessDC(up), relentlessDC(shortRest(up))]).toEqual([hp, {}, 15, 10]);
       const out = save(down, answerRelentless(down, false));

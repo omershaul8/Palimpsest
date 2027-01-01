@@ -28,7 +28,7 @@ export function rageBlocked(c: Character): string | null {
 export function startRage(c: Character): Character {
   const f = rageFeature(c);
   if (!f || rageBlocked(c)) return c;
-  const d: Character = { ...c, spellcasting: { ...c.spellcasting }, rage: {}, turn: { ...c.turn, bonus: true } };
+  const d: Character = { ...c, spellcasting: { ...c.spellcasting }, rage: { fresh: true }, turn: { ...c.turn, bonus: true } };
   d.features = switchOn(c.features.map((x) => (x === f && ragesLeft(f) !== null ? { ...x, usesUsed: x.usesUsed + 1 } : x)), true);
   endConcentration(d, 'rage');
   // 2024: these end when you enter the rage. In 2014 they only wait, see `calmed`.
@@ -96,6 +96,13 @@ export function regainRages(c: Character): Character | null {
   return { ...c, features: c.features.map((x) => (x === f ? { ...x, usesUsed: 0 } : x === p ? { ...x, usesUsed: x.usesUsed + 1 } : x)) };
 }
 
+/** 2024 Intimidating Presence: once its use is gone, a rage gives it back. Null when there is nothing to do. */
+export function restorePresence(c: Character): Character | null {
+  const f = rageFeature(c), p = named(c, 'intimidating presence');
+  if (!f || !p || rules(c, p) !== '2024' || !p.usesMax || p.usesUsed < p.usesMax || !ragesLeft(f)) return null;
+  return { ...c, features: c.features.map((x) => (x === f ? { ...x, usesUsed: x.usesUsed + 1 } : x === p ? { ...x, usesUsed: 0 } : x)) };
+}
+
 /** Relentless Rage: the save to stay up, harder each time until a rest. */
 export const relentlessDC = (c: Character): number => 10 + 5 * (c.relentless ?? 0);
 /** The save was made or missed. `used` = how often it was used before this save. */
@@ -113,6 +120,8 @@ export function watchRage(before: Character, after: Character): Character {
     const f = rageFeature(after);
     return { ...endRage({ ...after, rage: {} }), turn: { ...after.turn, bonus: false }, features: switchOn(after.features.map((x) => (x === f && ragesLeft(x) !== null ? { ...x, usesUsed: Math.max(0, x.usesUsed - 1) } : x)), false) };
   }
+  const hp = (x: Character) => x.hp.current + x.hp.temp;
+  if (hp(after) < hp(before) && !after.turn.hurt && rageFeature(after)) after = { ...after, turn: { ...after.turn, hurt: true } };
   if (!after.rage) return after;
   if (after.hp.current <= 0) {
     if (after.rage.saving) return after;

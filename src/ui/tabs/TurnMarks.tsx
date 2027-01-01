@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { newTurn, setTurn } from '../../lib/turn';
+import { passTurn } from '../../lib/passTurn';
+import { canReckless } from '../../lib/reckless';
+import { setTurn } from '../../lib/turn';
 import { Section } from '../fields';
 import type { TabProps } from '../types';
 
@@ -23,13 +25,30 @@ export function NewTurn({ c, edit, shape }: Pick<TabProps, 'c' | 'edit'> & { sha
   const due = !!(c.turn.action || c.turn.bonus);
   const name = <span className="turn-name">New turn</span>;
   return (
-    <button type="button" className={`turn-mark new-turn ${shape}${due ? ' due' : ''}`} onClick={() => { edit((d) => { d.turn = newTurn(); }); setTurns(turns + 1); }}>
+    <button type="button" className={`turn-mark new-turn ${shape}${due ? ' due' : ''}`} onClick={() => { edit((d) => { passTurn(d); }); setTurns(turns + 1); }}>
       <span className="orb">
         <svg key={turns} className={`drawn${turns ? ' flip' : ''}`} viewBox="0 0 48 48" aria-hidden="true"><path className="sand" d={due ? SAND.run : SAND.full} /><path d={GLASS} /></svg>
         {shape === 'long' && name}
       </span>
       {shape === 'side' && name}
     </button>
+  );
+}
+
+const AXES = 'M10 42L35 11M38 42L13 11M28 7c6-2 12 1 14 8-5 0-9 2-11 5zM20 7C14 5 8 8 6 15c5 0 9 2 11 5z';
+
+/** Reckless Attack (Omer chose B2 from project files rage/barbarian/): a long ring above the attacks that fills with red until the next turn. */
+export function RecklessButton({ c, edit }: Pick<TabProps, 'c' | 'edit'>) {
+  if (!canReckless(c)) return null;
+  const on = !!c.turn.reckless;
+  return (
+    <>
+      <button type="button" className={`turn-mark new-turn long reckless${on ? ' on' : ''}`} aria-pressed={on} onClick={() => edit((d) => { d.turn = { ...d.turn, reckless: !on || undefined }; })}>
+        <span className="orb"><svg className="drawn" viewBox="0 0 48 48" aria-hidden="true"><path d={AXES} /></svg><span className="turn-name">{on ? 'Reckless until your next turn' : 'Attack recklessly'}</span></span>
+      </button>
+      {on ? <p className="hint reckless-hint">{c.edition === '2014' ? 'Melee attacks with Strength' : 'Strength attacks'} have advantage, and so do attacks against you.</p>
+        : c.turn.struck && <p className="hint reckless-hint">By the rules you choose this with the first attack of your turn.</p>}
+    </>
   );
 }
 

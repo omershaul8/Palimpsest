@@ -1,3 +1,4 @@
+import { passTurn } from '../lib/passTurn';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { castEnds, concQuestion, letGo } from '../lib/concentration';
@@ -11,7 +12,7 @@ import { isSpellAttack, spellBeams, spellDamageType, charLevel } from '../lib/me
 import { fitHp } from '../lib/rules';
 import { LEVEL_LABEL } from '../lib/spells';
 import { summonFor } from '../lib/summons';
-import { actionSurge, newTurn, spellCost, surgeReady } from '../lib/turn';
+import { actionSurge, spellCost, surgeReady } from '../lib/turn';
 import type { Character, Item } from '../lib/types';
 import { useBack } from './back';
 import { SwitchAsk } from './ConcEnd';
@@ -70,7 +71,7 @@ export function ItemCasts({ c, item, replace, onCast, slip, only }: { c: Charact
         <div className="row wrap spent-line">
           <span className="grow">{itemBlocked(c, item, stopped)}</span>
           {surge && <button type="button" className="ghost" onClick={() => replace(actionSurge(c))}>Action Surge</button>}
-          <button type="button" className="ghost" onClick={() => replace({ ...c, turn: newTurn() })}>New turn</button>
+          <button type="button" className="ghost" onClick={() => replace(passTurn({ ...c }))}>New turn</button>
         </div>
       )}
       {list.map((x) => <CastRow key={x.spell.id} c={c} item={item} x={x} replace={replace} onCast={onCast} />)}

@@ -1,5 +1,6 @@
+import { passTurn } from '../../lib/passTurn';
 import { useState } from 'react';
-import { actionSurge, attackBlocked, newTurn, surgeReady, type AttackCost } from '../../lib/turn';
+import { actionSurge, attackBlocked, surgeReady, type AttackCost } from '../../lib/turn';
 import type { Attack, Character } from '../../lib/types';
 import { RollButton } from '../dice/Dice';
 import { Popover } from '../Popover';
@@ -24,7 +25,7 @@ export function AttackButton(props: { c: Character; a: Attack; cost: AttackCost;
             <p>{why}</p>
             {surge && <button type="button" onClick={() => go(() => replace(actionSurge(c)))}>Use Action Surge</button>}
             {cost === 'action' && !c.turn.bonus && <button type="button" onClick={() => go(() => props.onRoll('bonus'))}>Attack with your bonus action</button>}
-            <button type="button" onClick={() => go(() => replace({ ...c, turn: newTurn() }))}>New turn</button>
+            <button type="button" onClick={() => go(() => replace(passTurn({ ...c })))}>New turn</button>
           </div>
         </Popover>
       )}
