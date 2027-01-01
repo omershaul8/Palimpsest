@@ -4,6 +4,7 @@ import { archery, dueling } from './featEffects';
 import { held } from './hands';
 import { restSpells, spellSources } from './onYou';
 import { restPsi } from './psionics';
+import { speedFeatures } from './speedFeatures';
 import type { Ability, Attack, Character, Edition, Item, ItemModifier, ProfLevel } from './types';
 
 export interface Part { label: string; value: number }
@@ -62,7 +63,7 @@ export const activeItems = (c: Character): Item[] =>
 
 /** Active items, features that change numbers (the ones that only count sometimes: while switched on) and the spells that are on the character. */
 export const modifierSources = (c: Character): { name: string; modifiers?: ItemModifier[] }[] =>
-  [...activeItems(c), ...(c.features ?? []).filter((f) => f.modifiers?.length && (!f.when || f.on)), ...spellSources(c)];
+  [...activeItems(c), ...(c.features ?? []).filter((f) => f.modifiers?.length && (!f.when || f.on)), ...speedFeatures(c), ...spellSources(c)];
 
 /** Keep current HP within the highest HP after an item that raised it comes off. */
 /** Where every proficiency came from, also those the player took off by hand: what the rules already gave. */

@@ -3,6 +3,10 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.237', lines: [
+    'Class features that make you faster count in your Speed now: the barbarian’s Fast Movement, the monk’s Unarmored Movement and the 2024 ranger’s Roving. Characters you already have get it too. Tap Speed to see where it comes from; armor that rules it out takes it away.',
+    'The 2024 ranger’s climb and swim speeds, and the 2024 Thief’s climb speed, are on the Abilities page.',
+  ] },
   { version: '1.236', lines: [
     'The newer 2014 races in your books, such as Goliath, Tabaxi and Eladrin, now give +2 and +1 or three +1, and you choose the scores. Some of them gave both at once. Characters you already have keep their scores; change them with the quill on the Abilities page.',
   ] },

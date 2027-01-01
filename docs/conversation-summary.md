@@ -675,6 +675,8 @@ artifact build, deploy workflow, version = commit count).
   a cantrip, Variant Human's feat) from its traits when the books are joined. Click-through script: `subraces/source/check.cjs`.
 - v1.236: the newer 2014 races (Omer picked A, like the 2024 backgrounds, from mockups in project files `race-bonuses/`): a pick of three +1 out of all six scores means "+2 and +1, or three +1" (`freeSplit` in olderSpecies.ts, `SrdSpecies.bonusSplit`, `Draft.raceBonus`); fixed bonuses next to it are dropped. Before, 36 races
   in Omer's books gave both, and the others only the three +1. Sheets made before keep their scores.
+- v1.237: speed from class features (Omer: "Check the fast movement feature of the barbarian"; it was only text). `src/lib/speedFeatures.ts` gives Fast Movement, Unarmored Movement (by monk level), 2024 Roving (climb and swim too) and the 2024 Thief's climb speed as bonuses in
+  `modifierSources`, by name and text, so older sheets have them as well. Created characters only for the walking speed; on hand-made sheets the typed number stays. Not built: heavy armor without the Strength for it lowers speed by 10.
 
 ## Backlog / ideas raised
 
