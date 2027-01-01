@@ -3,6 +3,9 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.238', lines: [
+    'Heavy armor slows you by 10 ft when your Strength is lower than it asks for: 13 for chain mail, 15 for splint and plate. Dwarves under the 2014 rules keep their speed, and so does anyone in mithral armor or Boots of Striding and Springing. Tap Speed to see it.',
+  ] },
   { version: '1.237', lines: [
     'Class features that make you faster count in your Speed now: the barbarian’s Fast Movement, the monk’s Unarmored Movement and the 2024 ranger’s Roving. Characters you already have get it too. Tap Speed to see where it comes from; armor that rules it out takes it away.',
     'The 2024 ranger’s climb and swim speeds, and the 2024 Thief’s climb speed, are on the Abilities page.',

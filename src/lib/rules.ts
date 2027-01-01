@@ -4,7 +4,7 @@ import { archery, dueling } from './featEffects';
 import { held } from './hands';
 import { restSpells, spellSources } from './onYou';
 import { restPsi } from './psionics';
-import { speedFeatures } from './speedFeatures';
+import { speedFeatures, tooHeavy } from './speedFeatures';
 import type { Ability, Attack, Character, Edition, Item, ItemModifier, ProfLevel } from './types';
 
 export interface Part { label: string; value: number }
@@ -475,6 +475,8 @@ export function acBreakdown(c: Character): { total: number; parts: Part[] } {
 /** Speed after exhaustion, and where it comes from. */
 export function speedBreakdown(c: Character): { total: number; parts: Part[] } {
   const parts: Part[] = [{ label: c.locked ? c.speedSource || 'Species' : 'Set by hand', value: c.speed }, ...(c.locked ? itemBonusParts(c, 'speed') : spellParts(c, 'speed'))];
+  const heavy = c.locked ? tooHeavy(c, abilityScore(c, 'str')) : null;
+  if (heavy) parts.push({ label: `${heavy.name} (needs STR ${heavy.needs})`, value: -10 });
   // "Your speed becomes 30 feet, unless it is higher."
   const least = c.locked ? itemSet(c, 'speed') : undefined;
   if (least && least.value > partsTotal(parts)) parts.push({ label: least.label, value: least.value - partsTotal(parts) });

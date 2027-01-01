@@ -9,6 +9,7 @@ import { bookLine } from './library/BookTag';
 import { Check, NumInput, Writing } from './fields';
 import { ItemCasts, setUsed, Sparks } from './ItemCast';
 import { scrimClose } from './outside';
+import { strengthNeeded } from '../lib/speedFeatures';
 import { containerInfo, holdsText } from '../lib/containers';
 import { Inside, KeepIn, PutIn } from './Containers';
 import { useBack } from './back';
@@ -140,7 +141,7 @@ export function ItemFacts(props: { c: Character; item: Item; /** Shown under "On
         <dl className="facts">
           <dt>{armor.category === 'Shield' ? 'AC bonus' : 'Armor class'}</dt>
           <dd>{armor.category === 'Shield' ? `+${armor.base}` : `${armor.base}${armor.dex ? (armor.maxDex === null ? ' + DEX' : ` + DEX (max ${armor.maxDex})`) : ''}`}{item.magicBonus ? `, +${item.magicBonus} magic` : ''}</dd>
-          {(() => { const a = srd.armor.find((x) => x.id === item.srdId); const strMin = armor.strMin ?? a?.strMin ?? 0; const stealth = armor.stealthDis ?? a?.stealthDis; return (<>
+          {(() => { const a = srd.armor.find((x) => x.id === item.srdId); const strMin = armor.category === 'Shield' ? armor.strMin ?? 0 : strengthNeeded(item); const stealth = armor.stealthDis ?? a?.stealthDis; return (<>
             {strMin > 0 && <><dt>Strength</dt><dd>Needs {strMin}</dd></>}
             {stealth && <><dt>Stealth</dt><dd>Disadvantage</dd></>}
           </>); })()}
