@@ -1,5 +1,6 @@
 // What depends on the situation when dice are rolled: advantage and disadvantage from items, bonuses that only count
 // sometimes ("against spells"), extra damage on a hit and magic ammunition. Pure logic, no React.
+import { hitIsOn } from './itemEffects';
 import { isAway } from './containers';
 import { itemTitle } from './items';
 import type { D20Kind, RollEffects } from './dice';
@@ -38,7 +39,7 @@ export interface RollOption {
   /** From a spell on you that always counts: said in a line, not ticked. */
   steady?: boolean;
   /** A switch on the item itself, remembered between rolls. */
-  lasting?: { itemId: string };
+  lasting?: { itemId: string; hit: number };
   group?: string;
 }
 
@@ -144,8 +145,8 @@ export function rollSituations(c: Character, x: RollContext): { notes: RollEffec
     };
     const add = (it: Item, list: OnHit[] | undefined, uses?: RollOption['cost']) => list?.forEach((o, k) => goesWith(o, it.name) && options.push({
       id: `h${it.id}.${k}`, source: it.name, label: onHitText(o), dice: o.dice, type: o.dice ? o.type || ownType : undefined, ...(o.bonus ? { bonus: o.bonus, damageBonus: o.bonus } : {}),
-      nat20: o.auto === 'nat20' || undefined, on: o.auto === 'always' || (o.auto === 'nat20' && !o.ask) || (!!o.lasting && !!it.lit),
-      cost: uses ?? (o.charges && it.charges ? { itemId: it.id, charges: o.charges } : undefined), ...(o.lasting ? { lasting: { itemId: it.id } } : {}), ...(o.group ? { group: `${it.id}.${o.group}` } : {}),
+      nat20: o.auto === 'nat20' || undefined, on: o.auto === 'always' || (o.auto === 'nat20' && !o.ask) || hitIsOn(it, o),
+      cost: uses ?? (o.charges && it.charges ? { itemId: it.id, charges: o.charges } : undefined), ...(o.lasting ? { lasting: { itemId: it.id, hit: k } } : {}), ...(o.group ? { group: `${it.id}.${o.group}` } : {}),
     }));
     if (weapon && attunedIfNeeded(weapon)) add(weapon, weapon.onHit);
     for (const it of c.items) {
@@ -200,7 +201,7 @@ export function settle(d: Character, o: RollOption, back = false): void {
   if (f) f.usesUsed = Math.min(f.usesMax, Math.max(0, f.usesUsed + (back ? -1 : 1) * (o.cost!.uses ?? 1)));
   const it = d.items.find((i) => i.id === (o.cost?.itemId ?? o.lasting?.itemId));
   if (!it) return;
-  if (o.lasting) it.lit = !back;
+  if (o.lasting) it.onHit = it.onHit?.map((h, k) => (k === o.lasting!.hit ? { ...h, on: !back } : h));
   if (o.cost?.qty) it.qty = Math.max(0, it.qty + (back ? 1 : -1) * o.cost.qty);
   if (o.cost?.charges && it.charges) it.charges = { ...it.charges, used: Math.min(it.charges.max, Math.max(0, it.charges.used + (back ? -1 : 1) * o.cost.charges)) };
 }

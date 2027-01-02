@@ -145,6 +145,7 @@ export function Settings(props: {
         {SRD_ATTRIBUTION.map((a) => <p key={a.id} className="credit-text">{linkify(a.text)}</p>)}
         {[...new Set(books.flatMap((b) => b.credits ?? []))].map((x) => <p key={x} className="credit-text">{linkify(x)}</p>)}
         <p className="credit-text">Rules data adapted from {linkify('https://github.com/5e-bits/5e-database')} (5e-bits), used under the MIT License below. The 2024 Eldritch Invocations come from the SRD 5.2.1 text.</p>
+        <p className="credit-text">Item drawings by Lorc, Delapouite and contributors, from {linkify('https://game-icons.net')}, under {linkify('https://creativecommons.org/licenses/by/3.0/')} (CC BY 3.0). Outlined and colored for this app.</p>
         <details>
           <summary>MIT License (5e-database)</summary>
           <pre className="license">{DATABASE_LICENSE}</pre>

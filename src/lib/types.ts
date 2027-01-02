@@ -78,7 +78,7 @@ export interface ArmorInfo {
   stealthDis?: boolean;
 }
 
-export const ITEM_KINDS = ['weapon', 'armor', 'shield', 'gear', 'tool', 'ammunition', 'potion', 'scroll', 'ring', 'rod', 'staff', 'wand', 'wondrous', 'container', 'other'] as const;
+export const ITEM_KINDS = ['weapon', 'armor', 'shield', 'gear', 'tool', 'ammunition', 'potion', 'scroll', 'ring', 'rod', 'staff', 'wand', 'wondrous', 'container', 'clothing', 'amulet', 'food', 'book', 'treasure', 'instrument', 'other'] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 export const RARITIES = ['mundane', 'common', 'uncommon', 'rare', 'very rare', 'legendary', 'artifact'] as const;
 export type Rarity = (typeof RARITIES)[number];
@@ -108,6 +108,8 @@ export interface ItemCharges {
  */
 export interface ItemModifier {
   target: string; amount: number; set?: boolean;
+  /** Items: the player's own words about it, shown on the item's card. */
+  about?: string;
   /** Scores only: the bonus can't take the score above this. */
   max?: number;
   /**
@@ -143,6 +145,10 @@ export interface ItemModifier {
   itemId?: string;
   /** A spell's die that can be used once: ticking it ends the spell. */
   once?: boolean;
+  /** Items: counts only while the player has it on (itemEffects.ts), which takes this many of the item's charges. */
+  switch?: boolean;
+  charges?: number;
+  on?: boolean;
 }
 
 /** A spell that is on the character (onYou.ts). `pick`: what was chosen for it; `conc`: held by the character's own concentration. */
@@ -184,8 +190,12 @@ export interface OnHit {
   ask?: boolean;
   /** A switch that stays on between rolls, like a burning blade. */
   lasting?: boolean;
+  /** That switch is on. Without it `Item.lit` says so. */
+  on?: boolean;
   /** Charges of the item it costs. */
   charges?: number;
+  /** The player's own words about it, shown on the item's card. */
+  about?: string;
   /** Feats: the uses of the feat it costs. */
   uses?: number;
   /** Feats: only with weapons that match one of these (as in `ItemModifier.only`). */
@@ -244,7 +254,7 @@ export interface Item {
   modifiers?: ItemModifier[];
   /** Extra damage: with this weapon or ammunition, or (worn items) with any weapon. */
   onHit?: OnHit[];
-  /** Its lasting extra damage is switched on. */
+  /** Its lasting extra damage is switched on (before v1.247; now each keeps its own `on`). */
   lit?: boolean;
   /** Advantage, situations and extra damage of the rules item were added to an item from before they existed. */
   situated?: boolean;
@@ -256,8 +266,8 @@ export interface Item {
   inside?: string;
   /** Containers: left behind, so nothing in it is carried. */
   away?: boolean;
-  /** Containers: closed on the Bag page. */
-  folded?: boolean;
+  /** A container opened on the Bag page. They start closed. */
+  open?: boolean;
 }
 
 /** A spell the player gave an item. The other fields are those of ItemSpell (itemSpells.ts). */

@@ -3,6 +3,12 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.247', lines: [
+    'Items have new colored drawings, over 250 of them, from rapiers and dragon orbs to monster parts. They’re also next to the name on an item’s page.',
+    'In the custom item form, the name decides what kind of item it is: write “Cloak of Embers” and it’s clothing, with a cloak as its drawing. Change opens everything you can pick, in five groups. New kinds are clothing, amulet, food, book, treasure and instrument.',
+    'An item’s effects are always on, or have a switch. Each effect with a switch gets its own tick box on the item’s page, and turning it on can cost some of the item’s charges. You can also write a line about each effect.',
+    'Packs, bags and other containers on the Bag page start closed, also when they’re too full. Tap one to see what’s in it; it stays open until you close it.',
+  ] },
   { version: '1.246', lines: [
     'The Zealot’s healing dice and Zealous Presence have their own section below the attacks on Combat, so your attacks are in view again. Their buttons have frames now.',
   ] },

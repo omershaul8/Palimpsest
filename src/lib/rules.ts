@@ -61,7 +61,10 @@ export const proficiencyBonus = (level: number): number => 2 + Math.floor((Math.
 
 /** Items whose bonuses apply now: equipped, and attuned if they need attunement. */
 export const activeItems = (c: Character): Item[] =>
-  (c.items ?? []).filter((i) => i.equipped && (!i.requiresAttunement || i.attuned) && i.modifiers?.length);
+  (c.items ?? []).filter((i) => i.equipped && (!i.requiresAttunement || i.attuned) && i.modifiers?.some(isOn))
+    .map((i) => (i.modifiers!.every(isOn) ? i : { ...i, modifiers: i.modifiers!.filter(isOn) }));
+/** Bonuses with a switch count only while it is on (itemEffects.ts). */
+function isOn(m: ItemModifier): boolean { return !m.switch || !!m.on; }
 
 /** Active items, features that change numbers (the ones that only count sometimes: while switched on) and the spells that are on the character. */
 export const modifierSources = (c: Character): { name: string; modifiers?: ItemModifier[] }[] =>

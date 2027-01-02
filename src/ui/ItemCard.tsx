@@ -15,6 +15,10 @@ import { Inside, KeepIn, PutIn } from './Containers';
 import { useBack } from './back';
 import { ActButton } from './ActIcon';
 import { Curl } from './Curl';
+import { ItemArt } from './ItemArt';
+import { ItemEffects } from './ItemEffects';
+import { effectsOf } from '../lib/itemEffects';
+import { itemIconOf } from '../lib/itemIcons';
 
 /** Floating card with an item's rules details and the player's own settings for it. */
 export function ItemCard(props: {
@@ -56,10 +60,11 @@ export function ItemCard(props: {
       <div className="item-card" role="dialog" aria-modal="true" aria-label={item.name}>
         <Curl onClose={onClose} />
         <header className="row curl-head">
+          {!box && <ItemArt icon={itemIconOf(item)} />}
           <h3 className="grow item-title">{itemTitle(item)}</h3>
           <EdTag edition={item.edition} />
         </header>
-        <ItemFacts c={c} item={item} hit={item.onHit?.some((o) => o.lasting) && <Check label="Switched on" checked={!!item.lit} onChange={(v) => onChange((it) => { it.lit = v; })} />}>
+        <ItemFacts c={c} item={item} effects={<ItemEffects c={c} item={item} replace={props.onMove} />}>
           {item.charges && (
             <Sparks item={item} onChange={(n) => onChange((it) => { it.charges = setUsed(it, n); })} />
           )}
@@ -101,8 +106,19 @@ export function ItemCard(props: {
   );
 }
 
+/** Effects as chips; one that the player described is a line with its words under it. */
+function Facts({ list }: { list: { text: string; about?: string }[] }) {
+  const plain = list.filter((x) => !x.about?.trim());
+  return (
+    <>
+      {plain.length > 0 && <span className="row wrap filter-chips">{plain.map((x, i) => <span key={i} className="chip">{x.text}</span>)}</span>}
+      {list.filter((x) => x.about?.trim()).map((x, i) => <div key={i} className="fx-row no-tap"><span className="grow"><b>{x.text}</b><span className="fx-about">{x.about!.trim()}</span></span></div>)}
+    </>
+  );
+}
+
 /** What the rules say about an item: its line, numbers, bonuses and text. Used on the item's card and before adding it. */
-export function ItemFacts(props: { c: Character; item: Item; /** Shown under "On a hit". */ hit?: ReactNode; /** Shown before the rules text. */ children?: ReactNode }) {
+export function ItemFacts(props: { c: Character; item: Item; /** The effects with a switch, when they can be turned on here; without it they are only listed. */ effects?: ReactNode; /** Shown before the rules text. */ children?: ReactNode }) {
   const { c, item } = props;
   const srd = idRules(c);
   const gear = item.srdId ? srd.gear.find((g) => g.id === item.srdId) : undefined;
@@ -110,6 +126,8 @@ export function ItemFacts(props: { c: Character; item: Item; /** Shown under "On
   const armor = item.armor;
   const [rule, setRule] = useState<string | null>(null);
   const holds = containerInfo(c.edition, item);
+  const always = (item.modifiers ?? []).filter((m) => !m.switch), onHit = (item.onHit ?? []).filter((o) => !o.lasting);
+  const switched = props.effects ? [] : effectsOf(item);
   const ruleText = (name: string) => srd.weaponProperties[name] ?? srd.masteryRules[name.split(' ')[0]] ?? '';
 
   return (
@@ -151,15 +169,19 @@ export function ItemFacts(props: { c: Character; item: Item; /** Shown under "On
       {/* On its card the list inside already says how much of it is used. */}
       {holds && (!props.children || holds.weightless || !(holds.holds || holds.pieces)) && <dl className="facts"><dt>Space</dt><dd>{holdsText(holds)}</dd></dl>}
 
-      {item.modifiers?.length ? (
+      {always.length ? (
         <div className="mods"><span className="small muted">While equipped{item.requiresAttunement ? ' and attuned' : ''}:</span>
-          <span className="row wrap filter-chips">{item.modifiers.map((m, i) => <span key={i} className="chip">{modText(m)}</span>)}</span></div>
+          <Facts list={always.map((m) => ({ text: modText(m), about: m.about }))} /></div>
       ) : null}
-      {item.onHit?.length ? (
-        <div className="mods"><span className="small muted">On a hit{item.kind === 'weapon' || item.kind === 'ammunition' || item.onHit.some((o) => o.hits) ? '' : ' with any weapon'}:</span>
-          <span className="row wrap filter-chips">{item.onHit.map((o, i) => <span key={i} className="chip">{onHitText(o)}{item.kind !== 'ammunition' && item.onHit!.some((x) => x.hits) ? hitWith(o, !!item.weapon) : ''}</span>)}</span>
-          {props.hit}</div>
+      {onHit.length ? (
+        <div className="mods"><span className="small muted">On a hit{item.kind === 'weapon' || item.kind === 'ammunition' || onHit.some((o) => o.hits) ? '' : ' with any weapon'}:</span>
+          <Facts list={onHit.map((o) => ({ text: `${onHitText(o)}${item.kind !== 'ammunition' && onHit.some((x) => x.hits) ? hitWith(o, !!item.weapon) : ''}`, about: o.about }))} /></div>
       ) : null}
+      {switched.length ? (
+        <div className="mods"><span className="small muted">You can turn on:</span>
+          <Facts list={switched.map((e) => ({ text: `${e.text}${e.cost ? ` for ${e.cost} charge${e.cost === 1 ? '' : 's'}` : ''}`, about: e.about }))} /></div>
+      ) : null}
+      {props.effects}
       {props.children}
       {gear?.desc && <p className="rule-text">{gear.desc}</p>}
       {item.description && item.description !== gear?.desc && <p className="rule-text">{item.description}</p>}

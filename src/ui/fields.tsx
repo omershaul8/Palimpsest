@@ -99,10 +99,10 @@ export function Area(props: { value: string; onChange: (s: string) => void; labe
   );
 }
 
-export function Check(props: { checked: boolean; onChange: (b: boolean) => void; label: string; hideLabel?: boolean }) {
+export function Check(props: { checked: boolean; onChange: (b: boolean) => void; label: string; hideLabel?: boolean; disabled?: boolean }) {
   return (
     <label className="check" title={props.label}>
-      <input type="checkbox" aria-label={props.hideLabel ? props.label : undefined} checked={props.checked} onChange={(e) => props.onChange(e.target.checked)} />
+      <input type="checkbox" aria-label={props.hideLabel ? props.label : undefined} checked={props.checked} disabled={props.disabled} onChange={(e) => props.onChange(e.target.checked)} />
       {!props.hideLabel && <span>{props.label}</span>}
     </label>
   );

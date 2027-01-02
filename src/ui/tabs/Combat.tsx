@@ -1,3 +1,4 @@
+import { hitIsOn, turnEffect } from '../../lib/itemEffects';
 import { useEffect, useRef, useState } from 'react';
 import { newId } from '../../lib/character';
 import { SRD } from '../../lib/srd';
@@ -146,7 +147,7 @@ function WeaponAttack({ c, a, item, i, edit, replace }: { c: Character; a: Attac
       {onHit.length > 0 && (item.requiresAttunement && !item.attuned
         ? <p className="small muted atk-line">Its extra damage counts once you are attuned to it.</p>
         : onHit.map((o, k) => (o.lasting
-          ? <Check key={k} label={onHitText(o)} checked={!!item.lit} onChange={(v) => edit((d) => { const x = d.items.find((y) => y.id === item.id); if (x) x.lit = v; })} />
+          ? <Check key={k} label={onHitText(o)} checked={hitIsOn(item, o)} onChange={(v) => replace(turnEffect(c, item.id, 'onHit', item.onHit!.indexOf(o), v))} />
           : !o.auto || o.auto === 'nat20' ? <p key={k} className="small muted atk-line">{onHitText(o)}</p> : null)))}
       <div className="row wrap atk-chips">
         {finesse ? (

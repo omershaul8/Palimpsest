@@ -251,7 +251,8 @@ export function toggleStudy(c: Character, item: Item, ability: Ability, text: st
 export const kindHas = (kind: ItemKind | undefined) => ({
   weapon: kind === 'weapon',
   armor: kind === 'armor' || kind === 'shield',
-  charges: kind === 'wand' || kind === 'staff' || kind === 'rod' || kind === 'ring' || kind === 'wondrous' || kind === 'weapon' || kind === 'other',
+  charges: !['ammunition', 'potion', 'scroll', 'food'].includes(kind ?? 'gear'),
+  casts: !['ammunition', 'potion', 'scroll', 'food', 'gear', 'tool', 'container'].includes(kind ?? 'gear'),
 });
 
 /** Everything an item bonus can change, grouped for the picker. */
@@ -343,7 +344,7 @@ export function situate(srd: Srd, it: Item): Item {
 }
 
 /** Kinds of item you wear or wield, so "equipped" means something. */
-const EQUIP_KINDS = new Set<string>(['weapon', 'armor', 'shield', 'ring', 'rod', 'staff', 'wand', 'wondrous', 'other']);
+const EQUIP_KINDS = new Set<string>(['weapon', 'armor', 'shield', 'ring', 'rod', 'staff', 'wand', 'wondrous', 'clothing', 'amulet', 'other']);
 
 /**
  * Whether the Bag shows an "equipped" box for this item: things you wear or wield, items with bonuses or attunement,

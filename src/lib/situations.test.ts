@@ -23,7 +23,7 @@ describe('what items do to a roll', () => {
     expect(rollSituations(c, x).options[0].on).toBe(true);
     expect(steadyExtra(c, c.attacks[0].id)).toBe('2d6 fire');
     settle(c, fire, true);
-    expect(c.items[0].lit).toBe(false);
+    expect(c.items[0].onHit![0].on).toBe(false);
   });
   it('without attunement it does nothing, and Frost Brand counts on every hit', () => {
     const c = hero('2024', ['flame-tongue', { base: 'longsword' }], ['frost-brand', { base: 'longsword' }]);

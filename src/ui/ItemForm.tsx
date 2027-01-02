@@ -1,14 +1,15 @@
 import { CONTAINER_ICONS, iconOf } from '../lib/containerIcons';
-import { ITEM_ICONS, itemIconOf, type ItemIcon } from '../lib/itemIcons';
+import { itemIconOf } from '../lib/itemIcons';
+import { FAMILIES, familyOfThing, KIND_LABEL, kindByName, thingName, type Thing } from '../lib/itemKinds';
 import { ContainerArt } from './ContainerArt';
 import { ItemArt } from './ItemArt';
 import { containerInfo, holdsText } from '../lib/containers';
-import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal, flushSync } from 'react-dom';
 import { ActButton } from './ActIcon';
 import { addItem, amountsFor, hasNoAmount, kindHas, modTargets, startAmount } from '../lib/items';
 import { attackDamage, attackToHit, MASTERIES_2024, signed } from '../lib/rules';
-import { DAMAGE_TYPES, ITEM_KINDS, RARITIES, RECHARGE_AMOUNTS, RECHARGE_TIMES, WEAPON_PROPERTIES, type ArmorInfo, type CoinUnit, type Item, type ItemKind, type ItemModifier, type OnHit, type RechargeTime, type WeaponInfo } from '../lib/types';
+import { DAMAGE_TYPES, RARITIES, RECHARGE_AMOUNTS, RECHARGE_TIMES, WEAPON_PROPERTIES, type ArmorInfo, type CoinUnit, type Item, type ItemKind, type ItemModifier, type OnHit, type RechargeTime, type WeaponInfo } from '../lib/types';
 import type { ContainerIcon, Character, ItemCast } from '../lib/types';
 import { parseDice } from '../lib/dice';
 import { castList, newCast, readSpells } from '../lib/itemSpells';
@@ -20,15 +21,11 @@ import { NumInput, Writing } from './fields';
 import { useBack } from './back';
 import { FormPage } from './FormPage';
 
-const KIND_LABEL: Record<ItemKind, string> = {
-  weapon: 'Weapon', armor: 'Armor', shield: 'Shield', gear: 'Gear', tool: 'Tool', ammunition: 'Ammo', potion: 'Potion', scroll: 'Scroll',
-  ring: 'Ring', rod: 'Rod', staff: 'Staff', wand: 'Wand', wondrous: 'Wondrous', container: 'Container', other: 'Other',
-};
 const COINS: CoinUnit[] = ['cp', 'sp', 'ep', 'gp', 'pp'];
 const isDice = (s: string) => { const e = parseDice(s); return e.terms.length > 0 || e.flat > 0; };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const BONUS_RANGE = Array.from({ length: 19 }, (_, i) => 9 - i); // +9 … -9
-const HIT_KINDS: ItemKind[] = ['weapon', 'ammunition', 'ring', 'rod', 'staff', 'wand', 'wondrous', 'other'];
+const HIT_KINDS: ItemKind[] = ['weapon', 'ammunition', 'ring', 'rod', 'staff', 'wand', 'wondrous', 'clothing', 'amulet', 'treasure', 'instrument', 'other'];
 const HIT_MODES = { always: 'Every hit', nat20: 'Natural 20', ask: 'If ticked', switch: 'Switch' } as const;
 type HitMode = keyof typeof HIT_MODES;
 const hitMode = (o: OnHit): HitMode => o.auto ?? (o.lasting ? 'switch' : 'ask');
@@ -87,52 +84,109 @@ function IconPick({ it, onPick }: { it: Item; onPick: (icon: ContainerIcon | und
   );
 }
 
-/** The drawing of anything else, for when it is in a container. The whole list is long, so it opens on a tap. */
-function ItemIconPick({ it, onPick }: { it: Item; onPick: (icon: ItemIcon | undefined) => void }) {
+/** What the item is, with its drawing. It follows the name until the player picks a thing: families on top, the things under them (Omer; project files item-form/round2-form.png). */
+function TypePick({ it, picked, onPick, onName }: { it: Item; /** The player chose it. */ picked: boolean; onPick: (t: Thing) => void; onName: () => void }) {
   const [open, setOpen] = useState(false);
-  const now = itemIconOf(it);
+  const top = useRef<HTMLDivElement>(null);
+  /** From the foot of a long list, back to what was picked. */
+  const shut = () => { flushSync(() => setOpen(false)); top.current?.scrollIntoView({ block: 'center' }); top.current?.querySelector<HTMLElement>('.type-change')?.focus({ preventScroll: true }); };
+  const fromRules = !!it.srdId, kind = it.kind ?? 'gear', now = itemIconOf(it);
+  const box = kind === 'container' && !fromRules;
+  const [fam, setFam] = useState('');
+  const [all, setAll] = useState(false);
+  const family = FAMILIES.find((f) => f.id === (fam || familyOfThing(kind, now)))!;
+  const isNow = (t: Thing) => (box ? t.kind === 'container' : t.icon === now && (fromRules || t.kind === kind));
+  // The first groups, about 20 drawings, unless the item's own is further down.
+  const groups = family.groups.map((g) => ({ ...g, things: g.things.filter((t) => !(fromRules && t.icon === 'pack')) }));
+  let upTo = 0;
+  for (let n = 0; upTo < groups.length && n < 18; upTo++) n += groups[upTo].things.length;
+  const rest = groups.slice(upTo), long = !all && rest.reduce((n, g) => n + g.things.length, 0) > 6 && !rest.some((g) => g.things.some(isNow));
+  const thing = box ? '' : thingName(kind, now);
+  const named = !!it.name.trim();
   return (
-    <div className="field" role="group" aria-label="Drawing">
-      <span>Drawing</span>
-      <div className="row icon-now"><ItemArt icon={now} /><span className="grow">{ITEM_ICONS.find((i) => i.id === now)?.name}</span>
-        <button type="button" className="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Done' : 'Change'}</button></div>
+    <div className="type-pick" ref={top}>
+      <div className="row type-now">
+        {box ? <ContainerArt icon={iconOf(it)} /> : <ItemArt icon={now} />}
+        <div className="grow"><b>{KIND_LABEL[kind]}</b>
+          <small>{fromRules ? 'Stats come from the rules' : picked ? (thing && thing !== KIND_LABEL[kind] ? `${thing}, your choice` : 'Your choice') : !named ? 'Goes by the name you write' : thing && thing !== KIND_LABEL[kind] && now !== 'parcel' ? `${thing}, going by its name` : 'Going by its name'}</small></div>
+        <button type="button" className="link type-change" aria-expanded={open} onClick={() => { setOpen(!open); setFam(''); setAll(false); }}>{open ? 'Done' : 'Change'}</button>
+      </div>
       {open && (
-        <div className="icon-pick">
-          {ITEM_ICONS.map((i) => (
-            <button key={i.id} type="button" className={now === i.id ? 'on' : ''} aria-pressed={now === i.id} onClick={() => onPick(i.id)}><ItemArt icon={i.id} /><span>{i.name}</span></button>
+        <>
+          <div className="families" role="group" aria-label="Families">
+            {FAMILIES.map((f) => <button key={f.id} type="button" aria-pressed={f === family} className={f === family ? 'on' : ''} onClick={() => { setFam(f.id); setAll(false); }}><ItemArt icon={f.icon} /><span>{f.name}</span></button>)}
+          </div>
+          {fromRules && <p className="hint">This only changes the drawing.</p>}
+          {(long ? groups.slice(0, upTo) : groups).map((g) => (
+            <div key={g.name} role="group" aria-label={g.name}>
+              <p className="pick-group">{g.name}</p>
+              <div className="icon-pick">
+                {g.things.map((t) => (
+                  <button key={`${t.kind} ${t.icon}`} type="button" className={isNow(t) ? 'on' : ''} aria-pressed={isNow(t)} onClick={() => onPick(t)}><ItemArt icon={t.icon} /><span>{t.name}</span></button>
+                ))}
+              </div>
+            </div>
           ))}
-        </div>
+          <div className="row wrap type-links">
+            {long && <button type="button" className="link" onClick={() => setAll(true)}>Show {rest.reduce((n, g) => n + g.things.length, 0)} more</button>}
+            {(picked || it.icon) && <button type="button" className="link" onClick={onName}>Let the name decide</button>}
+            <button type="button" className="link" onClick={shut}>Done</button>
+          </div>
+        </>
       )}
-      <p className="hint">{it.icon ? <><button type="button" className="link" onClick={() => onPick(undefined)}>Let the name decide</button></> : 'The item’s name decides the drawing. It shows on the card of the container you keep the item in.'}</p>
     </div>
   );
 }
 
-/** The bonuses of an item or a custom feat, one row each, with + Bonus under them. */
-export function ModRows({ modifiers, onChange }: { modifiers: ItemModifier[]; onChange: (m: ItemModifier[]) => void }) {
+/** A line of the player's own about an effect (Omer). It grows with the words. */
+const About = ({ of, onChange }: { of: { about?: string }; onChange: (about?: string) => void }) => (
+  <Writing className="mod-about" rows={1} aria-label="Description of this effect" placeholder="Description (optional)" value={of.about ?? ''} onChange={(e) => onChange(e.target.value || undefined)} />
+);
+
+/** The bonuses of an item or a custom feat, one block each, with the button for another one under them. `charges` (items): each can have a switch, which may cost up to that many charges. `free`: this kind of item never has charges. */
+export function ModRows({ modifiers, onChange, charges, free }: { modifiers: ItemModifier[]; onChange: (m: ItemModifier[]) => void; charges?: number; free?: boolean }) {
   const setMod = (i: number, patch: Partial<ItemModifier>) => onChange(modifiers.map((m, k) => (k === i ? { ...m, ...patch } : m)));
+  const word = charges === undefined ? 'bonus' : 'effect';
   return (
     <>
       {modifiers.map((m, i) => (
         <div key={i} className="mod-row">
-          <select aria-label="What it changes" value={m.target} onChange={(e) => setMod(i, { target: e.target.value, max: undefined, if: undefined, weapons: undefined, set: e.target.value === 'crit' || (e.target.value.startsWith('score:') && m.target.startsWith('score:') && m.set) || undefined, amount: startAmount(e.target.value, m.amount, m.target) })}>
-            {modTargets().map((g) => (
-              <optgroup key={g.group} label={g.group}>{g.options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</optgroup>
-            ))}
-          </select>
-          {m.target.startsWith('score:') && (
-            <select aria-label="Add or set" value={m.set ? 'set' : 'add'} onChange={(e) => setMod(i, e.target.value === 'set' ? { set: true, amount: 19 } : { set: undefined, amount: 2 })}>
-              <option value="add">Add</option><option value="set">Set to</option>
+          <div className="row">
+            <select className="grow" aria-label="What it changes" value={m.target} onChange={(e) => setMod(i, { target: e.target.value, max: undefined, if: undefined, weapons: undefined, set: e.target.value === 'crit' || (e.target.value.startsWith('score:') && m.target.startsWith('score:') && m.set) || undefined, amount: startAmount(e.target.value, m.amount, m.target) })}>
+              {modTargets().map((g) => (
+                <optgroup key={g.group} label={g.group}>{g.options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</optgroup>
+              ))}
             </select>
-          )}
-          {!hasNoAmount(m.target) && <select aria-label="Amount" value={m.amount} onChange={(e) => setMod(i, { amount: Number(e.target.value) })}>
-            {amountsFor(m).map((n) => <option key={n} value={n}>{m.target === 'crit' ? `${n}–20` : m.set ? n : signed(n)}</option>)}
-          </select>}
-          <ActButton act="close" label="Remove bonus" onClick={() => onChange(modifiers.filter((_, k) => k !== i))} />
-          {!m.set && <input className="text mod-when" aria-label="Only when" placeholder="only when…" value={m.when ?? ''} onChange={(e) => setMod(i, { when: e.target.value || undefined })} />}
+            <ActButton act="close" label={`Remove ${word}`} onClick={() => onChange(modifiers.filter((_, k) => k !== i))} />
+          </div>
+          <div className="mod-line">
+            {m.target.startsWith('score:') && (
+              <select aria-label="Add or set" value={m.set ? 'set' : 'add'} onChange={(e) => setMod(i, e.target.value === 'set' ? { set: true, amount: 19 } : { set: undefined, amount: 2 })}>
+                <option value="add">Add</option><option value="set">Set to</option>
+              </select>
+            )}
+            {!hasNoAmount(m.target) && <select aria-label="Amount" value={m.amount} onChange={(e) => setMod(i, { amount: Number(e.target.value) })}>
+              {amountsFor(m).map((n) => <option key={n} value={n}>{m.target === 'crit' ? `${n}–20` : m.set ? n : signed(n)}</option>)}
+            </select>}
+            {charges !== undefined && (
+              <select aria-label="Always, or with a switch" className={m.switch ? 'mode on' : 'mode'} value={m.switch ? 'switch' : 'always'} onChange={(e) => setMod(i, e.target.value === 'switch' ? { switch: true } : { switch: undefined, charges: undefined, on: undefined })}>
+                <option value="always">Always</option><option value="switch">Switch</option>
+              </select>
+            )}
+            {charges !== undefined && m.switch && !(free && !charges) && (
+              <select aria-label="What turning it on costs" className="cost" disabled={!charges} value={charges ? m.charges ?? 0 : 0} onChange={(e) => setMod(i, { charges: Number(e.target.value) || undefined })}>
+                <option value={0}>Costs nothing</option>
+                {upTo(1, charges, charges ? m.charges : undefined).map((n) => <option key={n} value={n}>{`Costs ${n} charge${n === 1 ? '' : 's'}`}</option>)}
+              </select>
+            )}
+            {!m.set && <input className="text mod-when" aria-label="Only when" placeholder="only when…" value={m.when ?? ''} onChange={(e) => setMod(i, { when: e.target.value || undefined })} />}
+          </div>
+          {charges !== undefined && <About of={m} onChange={(about) => setMod(i, { about })} />}
+          {!!charges && m.switch && (m.charges ?? 0) > charges && <p className="hint warn">The item only has {charges === 1 ? '1 charge' : `${charges} charges`}.</p>}
         </div>
       ))}
-      <button type="button" className="add" onClick={() => onChange([...modifiers, { target: 'ac', amount: 1 }])}>+ Bonus</button>
+      {charges === 0 && !free && modifiers.some((m) => m.switch) && <p className="hint">To let an effect cost charges, give the item some under Magic.</p>}
+      <button type="button" className="add" onClick={() => onChange([...modifiers, { target: 'ac', amount: 1 }])}>+ {word === 'bonus' ? 'Bonus' : 'Effect'}</button>
     </>
   );
 }
@@ -216,9 +270,13 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
   const [it, setIt] = useState<Item>(props.initial);
   const fromRules = !!it.srdId;
   const box = containerInfo(c.edition, it);
+  /** The player chose what it is, or filled in numbers that only fit that, so the name no longer decides. */
+  const [picked, setPicked] = useState(!props.isNew);
+  const rename = (name: string) => setIt((x) => { const next = { ...x, name }; const kind = kindByName(name); return picked || fromRules || kind === x.kind ? next : withKind(next, kind); });
   const set = (patch: Partial<Item>) => setIt((x) => ({ ...x, ...patch }));
-  const setW = (patch: Partial<WeaponInfo>) => setIt((x) => ({ ...x, weapon: { ...x.weapon!, ...patch } }));
-  const setA = (patch: Partial<ArmorInfo>) => setIt((x) => ({ ...x, armor: { ...x.armor!, ...patch } }));
+  const setW = (patch: Partial<WeaponInfo>) => { setPicked(true); setIt((x) => ({ ...x, weapon: { ...x.weapon!, ...patch } })); };
+  const setA = (patch: Partial<ArmorInfo>) => { setPicked(true); setIt((x) => ({ ...x, armor: { ...x.armor!, ...patch } })); };
+  const setBox = (patch: Partial<NonNullable<Item['container']>>) => { setPicked(true); setIt((x) => ({ ...x, container: { ...x.container, ...patch } })); };
   const setHit = (i: number, patch: Partial<OnHit>) => setIt((x) => ({ ...x, onHit: x.onHit!.map((o, k) => (k === i ? { ...o, ...patch } : o)) }));
   const has = kindHas(it.kind);
   const w = it.weapon;
@@ -246,18 +304,16 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
       back={props.isNew ? 'All items' : 'Cancel'} action={props.isNew ? 'Add to bag' : 'Save'}
       ready={!!name} onClose={onClose} onSave={() => props.onSave({ ...it, name })}>
       <div className="grid2 name-row">
-        <Field label="Name"><input className="text" value={it.name} placeholder="Item name" onChange={(e) => set({ name: e.target.value })} /></Field>
+        <Field label="Name"><input className="text" value={it.name} placeholder="Item name" onChange={(e) => rename(e.target.value)} /></Field>
         <Field label="Qty"><NumInput value={it.qty} min={0} label="Quantity" onChange={(v) => set({ qty: v })} /></Field>
       </div>
 
       <h4>Type</h4>
-      {fromRules
-        ? (box
-          ? <div className="row type-box"><ContainerArt icon={iconOf(it)} /><p className="hint">Container. {holdsText(box)}.</p></div>
-          : <p className="hint">{KIND_LABEL[it.kind ?? 'gear']} · stats come from the rules.</p>)
-        : <div className="row wrap filter-chips">{ITEM_KINDS.map((k) => (
-          <button key={k} type="button" className={it.kind === k ? 'chip on' : 'chip'} onClick={() => setIt((x) => withKind(x, k))}>{KIND_LABEL[k]}</button>
-        ))}</div>}
+      {fromRules && box
+        ? <div className="row type-box"><ContainerArt icon={iconOf(it)} /><p className="hint">Container. {holdsText(box)}.</p></div>
+        : <TypePick it={it} picked={picked}
+          onPick={(t) => { setPicked(true); setIt((x) => { const next = fromRules || x.kind === t.kind ? { ...x } : withKind(x, t.kind); if (t.icon === 'pack') delete next.icon; else next.icon = t.icon; return next; }); }}
+          onName={() => { setPicked(false); setIt((x) => { const next = { ...x }; delete next.icon; const kind = kindByName(x.name); return fromRules || kind === x.kind ? next : withKind(next, kind); }); }} />}
 
       {has.weapon && w && (
         <fieldset disabled={fromRules} className="form-sec">
@@ -319,15 +375,13 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
         <div className="form-sec">
           <h4>Container</h4>
           <div className="grid2">
-            <Field label="Holds up to (lb)"><NumInput value={it.container?.holds ?? 0} min={0} label="Holds up to, in pounds" onChange={(v) => set({ container: { ...it.container, holds: v || undefined } })} /></Field>
+            <Field label="Holds up to (lb)"><NumInput value={it.container?.holds ?? 0} min={0} label="Holds up to, in pounds" onChange={(v) => setBox({ holds: v || undefined })} /></Field>
           </div>
-          <Toggle checked={!!it.container?.weightless} label="What is inside adds no weight" onChange={(v) => set({ container: { ...it.container, weightless: v || undefined, otherSpace: v || undefined } })} />
+          <Toggle checked={!!it.container?.weightless} label="What is inside adds no weight" onChange={(v) => setBox({ weightless: v || undefined, otherSpace: v || undefined })} />
           <p className="hint">For magic bags, like a Bag of Holding. Leave 0 lb if there is no limit.</p>
-          <IconPick it={it} onPick={(icon) => set({ container: { ...it.container, icon } })} />
+          <IconPick it={it} onPick={(icon) => setBox({ icon })} />
         </div>
       )}
-
-      {!box && it.kind !== 'container' && <div className="form-sec"><h4>Look</h4><ItemIconPick it={it} onPick={(icon) => set({ icon })} /></div>}
 
       <div className="form-sec">
         <h4>Magic</h4>
@@ -371,12 +425,12 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
         )}
       </div>
 
-      {(has.charges || it.armor || it.casts || castList(c, it).length > 0) && <CastRows c={c} it={it} onChange={(casts) => set({ casts })} />}
+      {(has.casts || it.casts || castList(c, it).length > 0) && <CastRows c={c} it={it} onChange={(casts) => set({ casts })} />}
 
       <div className="form-sec">
-        <h4>Bonuses to your character</h4>
-        <p className="hint">These count while the item is equipped{it.requiresAttunement ? ' and you are attuned' : ''}.</p>
-        <ModRows modifiers={it.modifiers ?? []} onChange={(modifiers) => set({ modifiers })} />
+        <h4>Effects</h4>
+        <p className="hint">These count while the item is equipped{it.requiresAttunement ? ' and you are attuned' : ''}. A switch gives the effect its own tick box on the item’s page.</p>
+        <ModRows modifiers={it.modifiers ?? []} charges={it.charges?.max ?? 0} free={!has.charges} onChange={(modifiers) => set({ modifiers })} />
       </div>
 
       {(HIT_KINDS.includes(it.kind ?? 'gear') || it.onHit?.length) ? (
@@ -385,8 +439,12 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
           <p className="hint">{it.kind === 'weapon' ? 'Rolled with this weapon’s damage. For spell attacks the weapon has to be equipped.' : it.kind === 'ammunition' ? 'You can add it when you attack with a weapon that shoots it, which uses up one piece.' : 'Counts while the item is equipped.'}</p>
           {(it.onHit ?? []).map((o, i) => (
             <div key={i} className="hit-row">
+              <div className="row hit-dice">
+                <Field label="Dice" className="grow"><input className="text" value={o.dice ?? ''} placeholder="2d6" onChange={(e) => setHit(i, { dice: e.target.value.trim() || undefined })} /></Field>
+                <ActButton act="close" label="Remove extra damage" onClick={() => setIt((x) => { const left = x.onHit!.filter((_, k) => k !== i); return { ...x, onHit: left.length ? left : undefined }; })} />
+              </div>
+              {o.dice && !isDice(o.dice) && <p className="hint warn">Write dice like 2d6 or 1d8 + 1.</p>}
               <div className="grid2">
-                <Field label="Dice"><input className="text" value={o.dice ?? ''} placeholder="2d6" onChange={(e) => setHit(i, { dice: e.target.value.trim() || undefined })} /></Field>
                 <Field label="Type">
                   <select value={o.type ?? ''} onChange={(e) => setHit(i, { type: e.target.value || undefined })}>
                     <option value="">{it.kind === 'ammunition' || !o.hits ? 'As the weapon' : o.hits === 'spells' ? 'As the spell' : 'As the attack'}</option>
@@ -403,19 +461,21 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
                   </Field>
                 )}
                 <Field label="Counts">
-                  <select value={hitMode(o)} onChange={(e) => { const v = e.target.value as HitMode; setHit(i, { auto: v === 'always' || v === 'nat20' ? v : undefined, lasting: v === 'switch' || undefined, ask: undefined }); }}>
+                  <select value={hitMode(o)} onChange={(e) => { const v = e.target.value as HitMode; setHit(i, { auto: v === 'always' || v === 'nat20' ? v : undefined, lasting: v === 'switch' || undefined, on: undefined, ask: undefined }); }}>
                     {Object.entries(HIT_MODES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                   </select>
                 </Field>
+                {it.charges && (
+                  <Field label="Costs">
+                    <select value={o.charges ?? 0} onChange={(e) => setHit(i, { charges: Number(e.target.value) || undefined })}>
+                      <option value={0}>Nothing</option>
+                      {upTo(1, it.charges.max, o.charges).map((n) => <option key={n} value={n}>{`${n} charge${n === 1 ? '' : 's'}`}</option>)}
+                    </select>
+                  </Field>
+                )}
               </div>
-              <div className="row">
-                <input className="text grow" aria-label="When it counts" placeholder="against a dragon (optional)" value={o.when ?? ''} onChange={(e) => setHit(i, { when: e.target.value || undefined })} />
-                <ActButton act="close" label="Remove extra damage" onClick={() => setIt((x) => { const left = x.onHit!.filter((_, k) => k !== i); return { ...x, onHit: left.length ? left : undefined }; })} />
-              </div>
-              {it.charges && (
-                <Field label="Charges it costs"><NumInput value={o.charges ?? 0} min={0} max={it.charges.max} label="Charges it costs" onChange={(v) => setHit(i, { charges: v || undefined })} /></Field>
-              )}
-              {o.dice && !isDice(o.dice) && <p className="hint warn">Write dice like 2d6 or 1d8 + 1.</p>}
+              <input className="text" aria-label="When it counts" placeholder="only when… (against a dragon)" value={o.when ?? ''} onChange={(e) => setHit(i, { when: e.target.value || undefined })} />
+              <About of={o} onChange={(about) => setHit(i, { about })} />
             </div>
           ))}
           <button type="button" className="add" onClick={() => set({ onHit: [...(it.onHit ?? []), { dice: '1d6', type: 'fire', auto: 'always' }] })}>+ Extra damage</button>

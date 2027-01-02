@@ -7,6 +7,8 @@ import type { Character, ItemKind } from '../lib/types';
 import { EdTag, listNote, rowsOf, VersionTabs, versionsOf } from './Editions';
 import { NumInput } from './fields';
 import { ContainerArt } from './ContainerArt';
+import { ItemArt } from './ItemArt';
+import { itemIconOf } from '../lib/itemIcons';
 import { ItemFacts } from './ItemCard';
 import { BookWords, SourceFilter } from './library/BookTag';
 import { scrimClose } from './outside';
@@ -21,7 +23,7 @@ const FILTERS: { key: CatalogGroup | 'all'; label: string }[] = [
 /** Under "Magic": one kind at a time. */
 const MAGIC: { label: string; kinds: ItemKind[] }[] = [
   { label: 'Weapons', kinds: ['weapon', 'ammunition'] }, { label: 'Armor', kinds: ['armor', 'shield'] }, { label: 'Potions', kinds: ['potion'] }, { label: 'Scrolls', kinds: ['scroll'] },
-  { label: 'Rings', kinds: ['ring'] }, { label: 'Rods, staffs, wands', kinds: ['rod', 'staff', 'wand'] }, { label: 'Wondrous', kinds: ['wondrous', 'gear', 'tool', 'other'] },
+  { label: 'Rings', kinds: ['ring'] }, { label: 'Rods, staffs, wands', kinds: ['rod', 'staff', 'wand'] }, { label: 'Wondrous', kinds: ['wondrous', 'clothing', 'amulet', 'book', 'instrument', 'treasure', 'food', 'container', 'gear', 'tool', 'other'] },
 ];
 /** Rows drawn at once; more come while scrolling, so the sheet opens fast with hundreds of items. */
 const PAGE = 60;
@@ -127,7 +129,7 @@ function ItemPage(props: { c: Character; id: string; pick: ItemPick; tabs: React
       <div className="item-card" role="dialog" aria-modal="true" aria-label={item.name}>
         <Curl onClose={props.onClose} />
         <header className="row curl-head">
-          {containerInfo(c.edition, item) && <ContainerArt icon={iconOf(item)} />}
+          {containerInfo(c.edition, item) ? <ContainerArt icon={iconOf(item)} /> : <ItemArt icon={itemIconOf(item)} />}
           <h3 className="grow item-title">{itemTitle(item)}</h3>
         </header>
         {props.tabs}

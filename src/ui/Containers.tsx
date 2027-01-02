@@ -15,7 +15,7 @@ import { usePress } from './dice/Dice';
 import { Curl } from './Curl';
 
 /** The container's drawing, filled as far as it is full. */
-function BoxArt({ c, box }: { c: Character; box: Item }) {
+export function BoxArt({ c, box }: { c: Character; box: Item }) {
   const f = fillOf(c, box);
   return <ContainerArt icon={iconOf(box)} level={f.max ? f.used / f.max : itemsIn(c, box).length ? undefined : 0} />;
 }
@@ -50,7 +50,7 @@ export function Places(props: { c: Character; row: (it: Item) => ReactNode; onFo
     const inside = itemsIn(c, box), info = containerInfo(c.edition, box)!, over = full(c, box);
     // One line under the name: what is wrong, else a taste of what is in a closed container, else how much there is.
     const about = [box.away ? 'Left behind' : '', over ?? ''].filter(Boolean).join('. ')
-      || (!inside.length ? 'Empty' : box.folded ? inside.map((i) => i.name).join(', ') : `${inside.length} ${inside.length === 1 ? 'thing' : 'things'}`);
+      || (!inside.length ? 'Empty' : !box.open ? inside.map((i) => i.name).join(', ') : `${inside.length} ${inside.length === 1 ? 'thing' : 'things'}`);
     return (
       <div key={box.id} className={`box${boxState(c, box)}`}>
         <div className="box-line">
@@ -60,12 +60,12 @@ export function Places(props: { c: Character; row: (it: Item) => ReactNode; onFo
             <HoldItem c={c} item={box} className="box-name" onTap={() => props.onOpen(box.id)} onMove={props.onMove}>{itemTitle(box)}{box.qty !== 1 && <small> ×{box.qty}</small>}</HoldItem>
             <span className="box-about">{about}</span>
           </div>
-          <button type="button" className="box-fold" aria-expanded={!box.folded} aria-label={`${box.folded ? 'Show' : 'Hide'} what is in ${box.name}`} onClick={() => props.onFold(box.id)}>
+          <button type="button" className="box-fold" aria-expanded={!!box.open} aria-label={`${box.open ? 'Hide' : 'Show'} what is in ${box.name}`} onClick={() => props.onFold(box.id)}>
             <FillNumber c={c} box={box} />
             <svg className="box-arrow" viewBox="0 0 14 14" aria-hidden><path d="M2 4.5l5 5 5-5" /></svg>
           </button>
         </div>
-        {!box.folded && (
+        {box.open && (
           <>
             <p className="box-links">
               <button type="button" className="link" onClick={() => props.onPut(box.id)}>+ Put things in</button>
@@ -206,7 +206,7 @@ export function Inside({ c, box, onMove, onOpen, onPut, onAway }: { c: Character
       <div className="things">
         {inside.map((i) => <Thing key={i.id} c={c} item={i} held={i === held} onTap={() => { if (held) setHeldId(null); else onOpen(i.id); }} onHold={() => setHeldId(i.id)} />)}
         <button type="button" className="thing put" aria-label="Put things in" onClick={onPut}>
-          <svg className="item-art" viewBox="0 0 24 24" aria-hidden><rect x="4" y="4" width="16" height="16" rx="4" strokeDasharray="3 2.5" /><path d="M12 8v8M8 12h8" /></svg>
+          <svg className="item-art put-art" viewBox="0 0 24 24" aria-hidden><rect x="4" y="4" width="16" height="16" rx="4" strokeDasharray="3 2.5" /><path d="M12 8v8M8 12h8" /></svg>
           <span className="thing-name">Put in</span>
         </button>
       </div>
