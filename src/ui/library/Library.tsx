@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import guide from '../../../docs/book-format.md?raw';
 import template from '../../data/template-book.json?raw';
 import { bookFileText, describeEntry, KIND_ONE, kindCount, KINDS, parseJson, readBookFile, type Book, type BookFile, type Entry, type Kind, type Raw } from '../../lib/bookFile';
@@ -32,7 +32,7 @@ export function Library({ onBack }: { onBack: () => void }) {
   };
   useBack(() => show({ name: 'shelf' }), view.name !== 'shelf');
   const book = view.name === 'book' ? books.find((b) => b.id === view.id) : undefined;
-  const title = view.name === 'free' ? 'The free rules' : view.name === 'check' ? 'Check the book' : view.name === 'import' ? 'Import a book' : view.name === 'text' ? view.title : book ? book.name : 'Library';
+  const title = view.name === 'free' ? 'The free rules' : view.name === 'check' ? (view.file.books.length > 1 ? 'Check books' : 'Check the book') : view.name === 'import' ? 'Import a book' : view.name === 'text' ? view.title : book ? book.name : 'Library';
 
   return (
     <>
@@ -45,14 +45,13 @@ export function Library({ onBack }: { onBack: () => void }) {
         {view.name === 'shelf' || (view.name === 'book' && !book) ? (
           <>
             <p className="hint">Books with your own content. The ones you switch on appear everywhere in the app.</p>
-            {message && <p className="lib-said" role="status">{message}</p>}
-            <Shelf books={books} onOpen={(v) => show(v)} onSave={save} />
-            <div className="row wrap">
-              <button type="button" className="primary" onClick={() => show({ name: 'import' })}>+ Import a book</button>
-              <button type="button" className="ghost" onClick={() => show({ name: 'text', title: 'Template', text: template, file: 'tidewrack-coast.json', hint: 'A small made-up book with every field filled in somewhere, for the 2024 and the 2014 rules. Keep the parts you need, change the words, then import it.' })}>Get the template</button>
+            <div className="row wrap lib-start">
+              <button type="button" className="primary" onClick={() => show({ name: 'import' })}>+ Import</button>
+              <button type="button" className="ghost" onClick={() => show({ name: 'text', title: 'Template', text: template, file: 'tidewrack-coast.json', hint: 'A small made-up book with every field filled in somewhere, for the 2024 and the 2014 rules. Keep the parts you need, change the words, then import it.' })}>Template</button>
               <button type="button" className="ghost" onClick={() => show({ name: 'text', title: 'Format guide', text: guide, file: 'book-format.md', hint: 'Explains every field of a book file.' })}>Format guide</button>
             </div>
-            <p className="hint">The template shows every field a book can have, for both rule sets. Copy an example, change the words and import the file.</p>
+            {message && <p className="lib-said" role="status">{message}</p>}
+            <Shelf books={books} onOpen={(v) => show(v)} onSave={save} />
           </>
         ) : view.name === 'free' ? (
           <FreeRules />
@@ -201,8 +200,19 @@ const SOLO: Kind[] = ['classes', 'subclasses', 'species', 'backgrounds'];
 function CheckView({ books, file, from, onFile, onCancel, onAdd }: { books: Book[]; file: BookFile; from: string; onFile: (f: BookFile) => void; onCancel: () => void; onAdd: (next: Book[], count: number) => void }) {
   const [replace, setReplace] = useState<string[]>([]);
   const [editing, setEditing] = useState<Entry | null>(null);
-  const next = useMemo(() => mergeBooks(books, file, (e) => !e.errors.length, (id) => replace.includes(id)), [books, file, replace]);
-  const cross = useMemo(() => crossNotes(next, file.books.map((b) => b.id)), [next, file]);
+  /** With several books each one is a line; these are unfolded. */
+  const [open, setOpen] = useState<string[]>([]);
+  const many = file.books.length > 1;
+  const merged = (swapIds: string[]) => mergeBooks(books, file, (e) => !e.errors.length, (id) => swapIds.includes(id));
+  // Comparing every entry is slow for a file with a hundred books, so only once a book is unfolded, and after the tap has shown.
+  const late = useDeferredValue(replace);
+  const reading = !many || open.length > 0;
+  const cross = useMemo(() => (reading ? crossNotes(merged(late), file.books.map((b) => b.id)) : () => []), [books, file, late, reading]);
+  const mine = file.books.filter((b) => books.some((x) => x.id === b.id)).map((b) => b.id);
+  const swapped = mine.filter((id) => replace.includes(id)).length;
+  const wrong = file.books.map((b) => b.entries.filter((e) => e.errors.length).length);
+  const wrongAll = wrong.reduce((n, x) => n + x, 0);
+  const ready = file.books.filter((b) => b.entries.some((e) => !e.errors.length)).length;
   const good = file.books.reduce((n, b) => n + b.entries.filter((e) => !e.errors.length).length, 0);
   /** Check the whole file again after one entry changed (null: leave it out). */
   const swap = (entry: Entry, raw: Raw | null) => {
@@ -214,25 +224,54 @@ function CheckView({ books, file, from, onFile, onCancel, onAdd }: { books: Book
   return (
     <>
       {file.notes.map((n) => <p key={n} className="warn">{n}</p>)}
-      {file.books.map((b) => {
+      {many && wrongAll > 0 && <p className="warn">{wrongAll === 1 ? 'One entry has a mistake and will be left out unless you fix it. Open its book to see it.' : `${wrongAll} entries have mistakes and will be left out unless you fix them. Open their books to see them.`}</p>}
+      {many && mine.length > 1 && (
+        <div className="lib-have">
+          <p>{mine.length === file.books.length ? `All ${mine.length} books are` : `${mine.length} of these ${file.books.length} books are`} already on your shelf. For all of them:</p>
+          <div className="seg" role="group" aria-label="What to do with all books you already have">
+            <button type="button" aria-pressed={!swapped} className={swapped ? '' : 'on'} onClick={() => setReplace([])}>Add to all</button>
+            <button type="button" aria-pressed={swapped === mine.length} className={swapped === mine.length ? 'on' : ''} onClick={() => setReplace(mine)}>Replace all</button>
+          </div>
+          <p className="hint">{!swapped ? 'New entries join the old ones. Entries with the same id are updated. You can still choose for each book below.' : swapped === mine.length ? 'The old entries are removed and replaced by the ones in this file. You can still choose for each book below.' : `${swapped} will be replaced, ${mine.length - swapped} added to.`}</p>
+        </div>
+      )}
+      {file.books.map((b, at) => {
         const have = books.find((x) => x.id === b.id);
+        const shown = !many || open.includes(b.id);
+        const swapThis = replace.includes(b.id);
+        const choose = (yes: boolean) => setReplace(yes ? [...replace.filter((x) => x !== b.id), b.id] : replace.filter((x) => x !== b.id));
+        const line = many && (
+          <div className="lib-line">
+            <button type="button" className="shelf-open" aria-expanded={shown} onClick={() => setOpen(shown ? open.filter((x) => x !== b.id) : [...open, b.id])}>
+              <i className="lib-arrow" aria-hidden>{shown ? '▾' : '▸'}</i>
+              <span className="grow"><b>{b.name}</b><small>{RULES[b.rules]} · {b.entries.length} {b.entries.length === 1 ? 'entry' : 'entries'}</small>{wrong[at] > 0 && <small className="bad-line">{wrong[at]} with a mistake</small>}</span>
+            </button>
+            {have ? (
+              <span className="lib-pick" role="group" aria-label={`What to do with ${b.name}`}>
+                <button type="button" aria-pressed={!swapThis} onClick={() => choose(false)}>Add</button>
+                <button type="button" aria-pressed={swapThis} onClick={() => choose(true)}>Replace</button>
+              </span>
+            ) : <span className="lib-new">New</span>}
+          </div>
+        );
+        if (!shown) return <section key={b.id} className="lib-check">{line}</section>;
         const notesOf = (e: Entry) => [...e.notes, ...(e.errors.length ? [] : cross(b.id, e.kind, e.raw.id)), ...(!e.errors.length && inFreeRules(e.kind, e.name, e.raw.rules ?? b.rules) ? [`Same name as ${/^[aeiou]/.test(KIND_ONE[e.kind]) ? 'an' : 'a'} ${KIND_ONE[e.kind]} in the free rules. Both will be kept.`] : [])];
         const rows = b.entries.map((e) => ({ e, notes: notesOf(e) }));
         const flagged = rows.filter((r) => r.e.errors.length || r.notes.length);
         const fine = rows.filter((r) => !r.e.errors.length && !r.notes.length).map((r) => r.e);
         return (
           <section key={b.id} className="lib-check">
-            <h3>{b.name}</h3>
-            <p className="hint">For {RULES[b.rules]} characters · {b.entries.length} {b.entries.length === 1 ? 'entry' : 'entries'} found in {from}</p>
+            {line || <h3>{b.name}</h3>}
+            {!many && <p className="hint">For {RULES[b.rules]} characters · {b.entries.length} {b.entries.length === 1 ? 'entry' : 'entries'} found in {from}</p>}
             {b.notes.map((n) => <p key={n} className="hint">{n}</p>)}
-            {have && (
+            {have && !many && (
               <div className="lib-have">
                 <p>“{have.name}” is already on your shelf.</p>
                 <div className="seg" role="group" aria-label={`What to do with ${b.name}`}>
-                  <button type="button" className={replace.includes(b.id) ? '' : 'on'} onClick={() => setReplace(replace.filter((x) => x !== b.id))}>Add to it</button>
-                  <button type="button" className={replace.includes(b.id) ? 'on' : ''} onClick={() => setReplace([...replace, b.id])}>Replace it</button>
+                  <button type="button" aria-pressed={!swapThis} className={swapThis ? '' : 'on'} onClick={() => choose(false)}>Add to it</button>
+                  <button type="button" aria-pressed={swapThis} className={swapThis ? 'on' : ''} onClick={() => choose(true)}>Replace it</button>
                 </div>
-                <p className="hint">{replace.includes(b.id) ? 'The old book’s entries are removed and replaced by the ones in this file.' : 'New entries join it. Entries with the same id are updated.'}</p>
+                <p className="hint">{swapThis ? 'The old book’s entries are removed and replaced by the ones in this file.' : 'New entries join it. Entries with the same id are updated.'}</p>
               </div>
             )}
             <ul className="lib-list">
@@ -263,10 +302,10 @@ function CheckView({ books, file, from, onFile, onCancel, onAdd }: { books: Book
           </section>
         );
       })}
-      <div className="row wrap lib-foot">
-        <button type="button" className="primary" disabled={!good || !!editing} onClick={() => onAdd(next, good)}>Add {good} to the library</button>
+      <div className="card shelf-foot lib-foot"><div className="row">
+        <button type="button" className="primary" disabled={!good || !!editing} onClick={() => onAdd(merged(replace), good)}>{many ? `Add ${ready} ${ready === 1 ? 'book' : 'books'}` : `Add ${good} to the library`}</button>
         <button type="button" className="ghost" onClick={onCancel}>Cancel</button>
-      </div>
+      </div></div>
     </>
   );
 }

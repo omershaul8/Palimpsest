@@ -3,6 +3,10 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.249', lines: [
+    'Library: Import, Template and Format guide are at the top now, above your books.',
+    'Importing a file with several books shows one line per book; tap a name to see what’s in it. If you already have some of them, “Add to all” or “Replace all” decides for every book at once, and you can still choose for each one.',
+  ] },
   { version: '1.248', lines: [
     'Books you import can give an item’s bonuses a switch, with a cost in charges and a description. Items already in a bag stay as they are; add the item again to get its switches.',
   ] },

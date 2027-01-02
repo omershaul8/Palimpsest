@@ -703,6 +703,8 @@ artifact build, deploy workflow, version = commit count).
   kinds that never have charges don't offer a cost; "Done" is also at the foot of the drawings; wider tap areas for `.toggle-row`, `button.add`, `.spark` and the description lines. American spelling in the app's texts ("colored").
 - v1.248: books can give an item's bonus a switch (Omer: yes): `counts: "switch"`, `charges` and `about` on `bonuses`, `about` on `onHit`, items only (`without` in bookFile.ts refuses them in `gives`). A cost needs the item to have charges. Items already in a bag keep what they were added with. `only`, `amount` and dice by level now also work in an item's `onHit` (the format took them, the app ignored them), and a speed bonus by `speed` doubles the speed.
   The three official book files have extra damage and switches since 2027-01-02 (script in the project files, `custom-data/fight-club/converter/items/`).
+- v1.249: importing several books at once (Omer picked B, a short list, from mockups in project files `library-import/`): `CheckView` in Library.tsx shows one line per book (tap to unfold, Add / Replace on the right, “New”), a box with Add to all / Replace all when more than one is already on the shelf, and the button to add stays in view. A file with one book looks as before.
+  Import, Template and Format guide are at the top of the Library.
 
 ## Backlog / ideas raised
 

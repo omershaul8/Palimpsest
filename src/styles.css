@@ -1005,6 +1005,20 @@ label.lib-file { background: var(--accent); color: var(--accent-ink); border-rad
 .lib-check { display: flex; flex-direction: column; gap: 4px; }
 .lib-have { border: 1px solid var(--line-strong); border-radius: 12px; padding: 10px 12px; margin: 6px 0; }
 .lib-have p { margin: 0 0 6px; }
+.lib-start { justify-content: space-between; gap: 4px 2px; }
+.lib-start .ghost { padding-inline: 4px; white-space: nowrap; }
+.lib-foot .primary { flex: 1; }
+.lib-line { display: flex; align-items: center; gap: 8px; min-height: 60px; border-bottom: 1px solid var(--line); }
+.lib-line .shelf-open { align-self: stretch; }
+.lib-line .grow { display: flex; flex-direction: column; min-width: 0; }
+.lib-line b { font: 600 16px/1.25 var(--round); overflow-wrap: anywhere; }
+.lib-line small { color: var(--muted); font-size: 13px; }
+.lib-line .bad-line { color: var(--bad-ink); }
+.lib-arrow { flex: none; width: 14px; font-style: normal; color: var(--accent); }
+.lib-pick { display: flex; flex: none; }
+.lib-pick button, .lib-pick button:is(:focus, :active) { min-height: 44px; padding: 0 7px; background: none; border: 0; box-shadow: none; color: var(--muted); font: 500 14.5px var(--text); }
+.lib-pick button[aria-pressed='true'] { color: var(--accent); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.lib-new { flex: none; padding: 0 7px; color: var(--good); font: 500 14.5px var(--text); }
 .lib-list li.lib-group { padding: 10px 0 4px; color: var(--muted); font-weight: 700; font-size: 13px; }
 .lib-block { border-top: 1px solid var(--line); }
 .lib-block summary { cursor: pointer; padding: 9px 0; font-weight: 600; }

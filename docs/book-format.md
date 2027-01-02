@@ -2,7 +2,7 @@
 
 This is how rules content is written in JSON, so that Palimpsest can import it and show it by source. Import a file under **Settings › Library**, or paste its text there. The app checks every entry first and says in plain words what's wrong, so one mistake never blocks the rest.
 
-The quickest start is the template (Settings › Library › Get the template): a small made-up book with every field of this guide filled in somewhere. It comes in two parts, for the 2024 and the 2014 rules, so importing it adds two books.
+The quickest start is the template (Settings › Library › Template): a small made-up book with every field of this guide filled in somewhere. It comes in two parts, for the 2024 and the 2014 rules, so importing it adds two books.
 
 - The kinds of element and their fields follow how the official books lay them out: classes, species, backgrounds, feats, spells and equipment in the *Player's Handbook*, magic items in the *Dungeon Master's Guide*, and stat blocks in the *Monster Manual*.
 - The examples use the free rules (SRD 5.1 and 5.2.1), because the full text of the books is copyrighted. Long texts are shortened here with "…".
