@@ -143,11 +143,17 @@ export function rollSituations(c: Character, x: RollContext): { notes: RollEffec
       notes.push({ text: `${source}: ${onHitText({ ...o, dice, type: o.type || 'damage' })} on a hit`, effect: 'info' });
       return false;
     };
-    const add = (it: Item, list: OnHit[] | undefined, uses?: RollOption['cost']) => list?.forEach((o, k) => goesWith(o, it.name) && options.push({
-      id: `h${it.id}.${k}`, source: it.name, label: onHitText(o), dice: o.dice, type: o.dice ? o.type || ownType : undefined, ...(o.bonus ? { bonus: o.bonus, damageBonus: o.bonus } : {}),
-      nat20: o.auto === 'nat20' || undefined, on: o.auto === 'always' || (o.auto === 'nat20' && !o.ask) || hitIsOn(it, o),
-      cost: uses ?? (o.charges && it.charges ? { itemId: it.id, charges: o.charges } : undefined), ...(o.lasting ? { lasting: { itemId: it.id, hit: k } } : {}), ...(o.group ? { group: `${it.id}.${o.group}` } : {}),
-    }));
+    const add = (it: Item, list: OnHit[] | undefined, uses?: RollOption['cost']) => list?.forEach((given, k) => {
+      if (attack && !weaponFits(c, attack, given.only)) return;
+      const o = given.grows ? { ...given, dice: diceNow(given.grows, totalLevel(c)) ?? given.dice } : given;
+      if (!goesWith(o, it.name)) return;
+      const flat = o.by ? scaled(c, o.by, 1) : 0;
+      options.push({
+        id: `h${it.id}.${k}`, source: it.name, label: flat && !o.dice ? `+${flat} ${o.type || ownType}${o.when ? ` ${o.when}` : ''}` : onHitText(o), dice: o.dice, type: o.dice ? o.type || ownType : undefined, ...(o.bonus ? { bonus: o.bonus } : {}), ...(o.bonus || flat ? { damageBonus: (o.bonus ?? 0) + flat } : {}),
+        nat20: o.auto === 'nat20' || undefined, on: o.auto === 'always' || (o.auto === 'nat20' && !o.ask) || hitIsOn(it, o),
+        cost: uses ?? (o.charges && it.charges ? { itemId: it.id, charges: o.charges } : undefined), ...(o.lasting ? { lasting: { itemId: it.id, hit: k } } : {}), ...(o.group ? { group: `${it.id}.${o.group}` } : {}),
+      });
+    });
     if (weapon && attunedIfNeeded(weapon)) add(weapon, weapon.onHit);
     for (const it of c.items) {
       if (it === weapon) continue;

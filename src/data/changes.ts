@@ -3,6 +3,9 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.248', lines: [
+    'Books you import can give an item’s bonuses a switch, with a cost in charges and a description. Items already in a bag stay as they are; add the item again to get its switches.',
+  ] },
   { version: '1.247', lines: [
     'Items have new colored drawings, over 250 of them, from rapiers and dragon orbs to monster parts. They’re also next to the name on an item’s page.',
     'In the custom item form, the name decides what kind of item it is: write “Cloak of Embers” and it’s clothing, with a cloak as its drawing. Change opens everything you can pick, in five groups. New kinds are clothing, amulet, food, book, treasure and instrument.',

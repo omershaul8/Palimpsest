@@ -9,17 +9,20 @@ import { sometimes } from './effects';
 import { askedExpertise, askedOptions, askedSpellOptions, cleanAnswers, noAnswers, openPicks, spellCount, type Asking, type FeatAnswers, type Taken } from './featPicks';
 import { featPickIssues, lessonAsk, newFeatPick, removeOriginFeat } from './originFeat';
 import { invocationList } from './invocations';
-import { addSrdItem, catalog } from './items';
+import { newCharacter } from './character';
+import { effectsOf, turnEffect } from './itemEffects';
+import { addSrdItem, catalog, srdItem } from './items';
 import {
   applyLevelUp, cleanLevelDraft, levelAskers, optionTaken, asiDue, canLevelUp, classOptions, multiclassNeed, pickMissedLessons, choiceOptions, epicBoonDue, expertiseCount, expertiseOptions, featOptions, invocationCount, levelChoices, levelInvocationOptions, levelSpellGroups, levelStepIssues, masteryGain, masteryOptions,
   missingBooks, newLevelDraft, repairLevels, spellGroupOptions as lvOptions, subclassChoices, type LevelDraft,
 } from './levelup';
 import { applyBooks, booksFromBackup, crossNotes, mergeBooks } from './library';
 import { addFeat, addIssues, allFeats, newPicked, removeFeat } from './addFeat';
-import { attackDamage, initiative, itemBonus, saveBonus } from './rules';
+import { attackDamage, initiative, itemBonus, saveBonus, speedBreakdown } from './rules';
+import { rollSituations } from './situations';
 import { findSpells } from './spells';
 import { BASE_SRD, SRD } from './srd';
-import { ITEM_KINDS, type Character, type Edition } from './types';
+import { ITEM_KINDS, type Character, type Edition, type Item } from './types';
 
 const book = (over: Raw, rules = '2024') => readBookFile(JSON.stringify({ format: 'palimpsest-data', version: 1, sources: [{ id: 'T', name: 'Test', rules }], ...over }));
 const use = (file: ReturnType<typeof readBookFile>) => { const b = mergeBooks([], file, (e) => !e.errors.length, () => true); applyBooks(b); return b; };
@@ -82,6 +85,38 @@ describe('reading a book file', () => {
     const books = mergeBooks([], f, () => true, () => true);
     const notes = crossNotes(books, f.books.map((b) => b.id));
     expect(f.books.flatMap((b) => b.entries.flatMap((e) => notes(b.id, e.kind, e.raw.id)))).toEqual([]);
+  });
+  it('an item’s bonuses can have a switch, a cost and a description', () => {
+    tide();
+    const id = SRD['2024'].gear.find((g) => g.name === 'Ring of the Harbor')!.id;
+    const ring = { ...srdItem(SRD['2024'], id)!, id: 'r', equipped: true, attuned: true } as Item;
+    const c = { ...newCharacter('2024', 'T'), items: [ring] };
+    const [cold] = effectsOf(ring);
+    expect(cold).toMatchObject({ cost: 1, on: false, about: 'Lasts 1 hour. Turn the stone inward to end it sooner.' });
+    expect(defenseList(c).some((d) => /cold/i.test(d.name))).toBe(false);
+    const on = turnEffect(c, 'r', cold.at, cold.i, true);
+    expect(on.items[0].charges!.used).toBe(1);
+    expect(defenseList(on).some((d) => /cold/i.test(d.name))).toBe(true);
+    const harpoon = (template.items as Raw[]).find((i) => i.onHit?.some((o: Raw) => o.charges))!, wrong = (change: Raw) => checkEntry('items', { ...harpoon, ...change }).errors.join(' ');
+    expect(wrong({ bonuses: [{ to: 'ac', amount: 1, charges: 1 }] })).toMatch(/needs "counts": "switch"/);
+    expect(wrong({ charges: undefined })).toMatch(/“charges” is missing/);
+    const feat = { id: 'f', name: 'F', source: 'T', category: 'general', text: 'x', gives: { bonuses: [{ to: 'ac', amount: 1, counts: 'switch' }] } };
+    expect(checkEntry('feats', feat).errors.join(' ')).toMatch(/only works on items/);
+  });
+  it('an item’s extra damage can be for some attacks only and grow with an ability, and an item can double the speed', () => {
+    const at = { id: 'b', name: 'Brine Bow', source: 'T', kind: 'weapon', text: 'x', weapon: { category: 'martial', type: 'ranged', damage: '1d8', damageType: 'piercing', range: '150/600' }, onHit: [{ amount: 'cha', type: 'thunder' }] };
+    const gear = [at, { id: 'g', name: 'Surf Gloves', source: 'T', kind: 'wondrous', text: 'x', onHit: [{ dice: '1d6', type: 'cold', only: ['melee'] }] }, { id: 's', name: 'Surf Shoes', source: 'T', kind: 'wondrous', text: 'x', bonuses: [{ to: 'speed', amount: 'speed', counts: 'switch' }] }];
+    const f = book({ items: gear });
+    expect(f.books[0].entries.flatMap((e) => [...e.errors, ...e.notes])).toEqual([]);
+    use(f);
+    let c: Character = { ...newCharacter('2024', 'T'), locked: true, speed: 30, abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 16 } };
+    for (const n of ['Brine Bow', 'Surf Gloves', 'Surf Shoes', 'Club']) c = addSrdItem(c, SRD['2024'], SRD['2024'].gear.find((g) => g.name === n)!.id, 1);
+    c = { ...c, items: c.items.map((i) => ({ ...i, equipped: true })) };
+    const offered = (name: string) => rollSituations(c, { kind: 'attack', attackId: c.attacks.find((a) => a.name === name)!.id }).options.map((o) => `${o.source}: ${o.label}`);
+    expect(offered('Brine Bow')).toEqual(['Brine Bow: +3 thunder']);
+    expect(offered('Club')).toEqual(['Surf Gloves: +1d6 cold']);
+    expect(speedBreakdown(c).total).toBe(30);
+    expect(speedBreakdown(turnEffect(c, c.items.find((i) => i.name === 'Surf Shoes')!.id, 'modifiers', 0, true)).total).toBe(60);
   });
   it('the template shows every field of the format', () => {
     readBookFile(JSON.stringify(template));

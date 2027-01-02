@@ -884,7 +884,7 @@
       },
       "charges": {"max": 4, "regain": "1d4", "when": "dawn"},
       "onHit": [
-        {"dice": "1d6", "type": "lightning", "counts": "switch", "when": "while it crackles"},
+        {"dice": "1d6", "type": "lightning", "counts": "switch", "when": "while it crackles", "about": "Say the command word to start or stop the lightning."},
         {"dice": "2d6", "type": "thunder", "counts": "ask", "when": "if you call for it", "charges": 1},
         {"dice": "1d6", "counts": "natural 20", "with": "all"}
       ],
@@ -947,13 +947,15 @@
       "kind": "ring",
       "rarity": "rare",
       "attunement": true,
+      "charges": {"max": 3, "regain": "all", "when": "dawn"},
       "bonuses": [
         {"to": "ac", "amount": 1},
         {"to": "score:str", "set": 19},
         {"to": "adv:skill:perception", "when": "at sea"},
-        {"to": "saves", "amount": 1, "when": "against being moved"}
+        {"to": "saves", "amount": 1, "when": "against being moved"},
+        {"to": "resist:cold", "counts": "switch", "charges": 1, "about": "Lasts 1 hour. Turn the stone inward to end it sooner."}
       ],
-      "text": "While you wear this ring, your Strength is 19 and you have a +1 bonus to Armor Class."
+      "text": "While you wear this ring, your Strength is 19 and you have a +1 bonus to Armor Class. The ring has 3 charges and regains all of them at dawn. You can spend 1 charge to have Resistance to Cold damage for 1 hour."
     },
     {
       "id": "wreckers-chest",

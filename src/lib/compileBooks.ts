@@ -26,7 +26,8 @@ const isList = Array.isArray;
 const bonusOf = (b: Raw): ItemModifier => {
   const n = b.set ?? b.amount ?? 0;
   return { target: b.to, amount: typeof n === 'string' ? b.times ?? 1 : n, ...(typeof n === 'string' ? { by: AMOUNT_WORDS[n] } : {}), ...(b.set !== undefined ? { set: true } : {}), ...(b.when ? { when: b.when } : {}),
-    ...(typeof b.dice === 'string' ? { dice: b.dice } : b.dice ? { dice: Object.values(b.dice as Record<string, string>)[0], grows: b.dice } : {}), ...(b.only ? { only: b.only } : {}), ...(b.while ? { if: b.while } : {}), ...(b.damage ? { damage: b.damage } : {}), ...(b.uses ? { uses: b.uses } : {}), ...(b.instead ? { instead: b.instead } : {}), ...(b.orMore ? { orMore: b.orMore } : {}) };
+    ...(typeof b.dice === 'string' ? { dice: b.dice } : b.dice ? { dice: Object.values(b.dice as Record<string, string>)[0], grows: b.dice } : {}), ...(b.only ? { only: b.only } : {}), ...(b.while ? { if: b.while } : {}), ...(b.damage ? { damage: b.damage } : {}), ...(b.uses ? { uses: b.uses } : {}), ...(b.instead ? { instead: b.instead } : {}), ...(b.orMore ? { orMore: b.orMore } : {}),
+    ...(b.counts === 'switch' ? { switch: true } : {}), ...(b.charges ? { charges: b.charges } : {}), ...(b.about ? { about: b.about } : {}) };
 };
 const onHitOf = ({ counts, dice, amount, with: hits, ...o }: Raw): OnHit => ({ ...o, ...(hits && hits !== 'weapons' ? { hits } : {}), ...(typeof dice === 'string' ? { dice } : dice ? { grows: dice } : {}), ...(amount ? { by: AMOUNT_WORDS[amount] } : {}), ...HIT_COUNTS[(counts ?? 'always') as string] });
 const lessOf = (x: Raw): LessDamage => ({ ...(x.half ? { half: true } : {}), ...(typeof x.amount === 'number' ? { amount: x.amount } : x.amount ? { by: AMOUNT_WORDS[x.amount], amount: x.times ?? 1 } : {}), ...(x.dice ? { dice: x.dice } : {}), ...(x.perProficiency ? { perProf: true } : {}),

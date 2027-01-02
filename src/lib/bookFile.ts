@@ -132,12 +132,18 @@ const SETS = /^(score|sense|speed):|^(speed|crit)$/;
 const wornWords = test(`words such as "${Object.keys(WORN).slice(0, 4).join('", "')}"`, (v) => typeof v === 'string' && v.split(' ').every((w) => WORN[w] || w === 'unarmored'));
 const bonus: Check = (v, at, out) => {
   obj({ to: test('something a bonus can change, such as "ac", "save:dex" or "skill:stealth"', (x) => typeof x === 'string' && TARGETS.has(x)), amount: [either('a number, or a word such as "proficiency" or "str"', num(-300, 300), scale)], times: [num(1, 10)],
-    set: [either('a number, "speed", or a word such as "con score"', num(1, 300), oneOf(['speed', ...AB.map((a) => `${a} score`)]))], when: [text], dice: [dieByLevel], only: [list(text, 1)], while: [wornWords], damage: [num(-30, 30)], uses: [num(1, 20)], instead: [text], orMore: [num(5, 300)] })(v, at, out);
+    set: [either('a number, "speed", or a word such as "con score"', num(1, 300), oneOf(['speed', ...AB.map((a) => `${a} score`)]))], when: [text], dice: [dieByLevel], only: [list(text, 1)], while: [wornWords], damage: [num(-30, 30)], uses: [num(1, 20)], instead: [text], orMore: [num(5, 300)], counts: [oneOf(['always', 'switch'])], charges: [num(1, 100)], about: [text] })(v, at, out);
   if (isObj(v) && v.amount === undefined && v.set === undefined && v.dice === undefined && !hasNoAmount(String(v.to))) out.errors.push(`${at}: amount is missing (a number).`);
   if (isObj(v) && v.set !== undefined && !SETS.test(String(v.to))) out.errors.push(`${at}: “set” only works for ability scores, senses, speeds and "crit", such as "score:str".`);
+  if (isObj(v) && v.charges !== undefined && v.counts !== 'switch') out.errors.push(`${at}: “charges” is what the switch costs, so it needs "counts": "switch".`);
+};
+/** For feats and features: fields that only items have. */
+const without = (check: Check, ...fields: string[]): Check => (v, at, out) => {
+  check(v, at, out);
+  if (isObj(v)) for (const k of fields) if (v[k] !== undefined) out.errors.push(`${at}: “${k}” only works on items.`);
 };
 const onHit: Check = (v, at, out) => {
-  obj({ dice: [dieByLevel], amount: [scale], only: [list(text, 1)], uses: [num(1, 20)], bonus: [num(-9, 9)], type: [damage], when: [text], counts: [oneOf(Object.keys(HIT_COUNTS))], with: [oneOf(HIT_WITH)], charges: [num(1, 100)] })(v, at, out);
+  obj({ dice: [dieByLevel], amount: [scale], only: [list(text, 1)], uses: [num(1, 20)], bonus: [num(-9, 9)], type: [damage], when: [text], counts: [oneOf(Object.keys(HIT_COUNTS))], with: [oneOf(HIT_WITH)], charges: [num(1, 100)], about: [text] })(v, at, out);
   if (isObj(v) && v.dice === undefined && v.bonus === undefined && v.amount === undefined) out.errors.push(`${at}: dice is missing (such as "2d6").`);
 };
 const resist = either('a list of damage types', list(damage), obj({ types: list(damage, 1), when: [text] }));
@@ -160,12 +166,12 @@ const gives = obj({
   spells: [either('a list of spells, or { "choose": 1, "list": "wizard" }', list(either('a spell or a pick', spellAt, spellPick)), spellPick)],
   cantrips: [either('a list of spells, or { "choose": 1, "list": "wizard" }', list(either('a spell id', ref, spellAt, spellPick)), spellPick)],
   spellAbility: [either('an ability, a list of them, or "raised"', ability, oneOf(['raised']), list(ability, 1))],
-  onHit: [list(onHit)], attacks: [list(attackGiven)], weaponDice: [list(obj({ only: list(text, 1), damage: [dice], versatile: [dice] }))], attackWith: [list(obj({ only: list(text, 1), ability }))],
+  onHit: [list(without(onHit, 'about'))], attacks: [list(attackGiven)], weaponDice: [list(obj({ only: list(text, 1), damage: [dice], versatile: [dice] }))], attackWith: [list(obj({ only: list(text, 1), ability }))],
   reminders: [list(obj({ on: test('a roll such as "attack", "save:dex" or "crit"', (v) => typeof v === 'string' && (v === 'crit' || v === 'spell-damage' || TARGETS.has(v))), text, only: [list(text, 1)] }))],
   lessDamage: [list(lessDamage)], spellList: [list(ref, 1)], prepareLists: [flag],
   hpPerLevel: [num(1, 5)], resistances: [resist], immunities: [immune],
   unarmoredAC: [obj({ base: num(5, 25), add: [list(ability)], shield: [flag] })],
-  bonuses: [list(bonus)], when: [text], feat: [oneOf(['origin'])],
+  bonuses: [list(without(bonus, 'counts', 'charges', 'about'))], when: [text], feat: [oneOf(['origin'])],
 });
 const count = either('a number, or numbers by level such as { "2": 2, "10": 3 }', num(1, 30), map(levelKey, 'a level from 1 to 20', num(1, 30)));
 const usesMax = either('a number, "proficiency", an ability such as "cha", "raised", "unlimited", or numbers by level', num(1, 200), oneOf(['proficiency', 'raised', 'unlimited', ...AB]),
@@ -257,6 +263,7 @@ export function checkEntry(kind: Kind, raw: unknown): Entry {
   if (!out.errors.length) {
     if (kind === 'items' && r.kind === 'weapon' && !r.weapon) out.errors.push('weapon is missing (a weapon needs its damage).');
     if (kind === 'items' && (r.kind === 'armor' || r.kind === 'shield') && !r.armor) out.errors.push('armor is missing (it needs its AC).');
+    if (kind === 'items' && !r.charges && [r.bonuses, r.onHit].some((l) => Array.isArray(l) && l.some((x) => isObj(x) && x.charges))) out.errors.push('An effect costs charges, but the item has none: “charges” is missing.');
     for (const f of [...(Array.isArray(r.features) ? r.features : []), ...(Array.isArray(r.traits) ? r.traits : []), ...(kind === 'feats' ? [r] : [])]) {
       if (isObj(f.choose) && !['from', 'options', 'feats', 'write'].some((k) => f.choose[k] !== undefined)) out.errors.push(`${f.name}: choose needs “from”, “options”, “feats” or “write”.`);
     }

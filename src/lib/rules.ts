@@ -150,8 +150,9 @@ export function weaponFits(c: Character, a: Attack | undefined, only: string[] |
 }
 
 /** Each item or feature bonus to a target, for breakdowns. Bonuses for some weapons only count when `weapon` is one of them. */
+const addsSpeed = (m: ItemModifier) => m.target === 'speed' && m.by === 'speed' && !m.set;
 export const itemBonusParts = (c: Character, target: string, weapon?: string, attack?: Attack): Part[] =>
-  modifierSources(c).flatMap((i) => i.modifiers!.filter((m) => m.target === target && !m.set && !m.max && (counts(c, m) || (!!m.itemId && m.itemId === attack?.itemId)) && (!m.weapons || (!!weapon && m.weapons.some((w) => weaponKey(w) === weapon))) && (!m.only || weaponFits(c, attack, m.only)))
+  modifierSources(c).flatMap((i) => i.modifiers!.filter((m) => m.target === target && !addsSpeed(m) && !m.set && !m.max && (counts(c, m) || (!!m.itemId && m.itemId === attack?.itemId)) && (!m.weapons || (!!weapon && m.weapons.some((w) => weaponKey(w) === weapon))) && (!m.only || weaponFits(c, attack, m.only)))
     .map((m) => ({ label: i.name, value: scaled(c, m.by, m.amount) })));
 
 export const itemBonus = (c: Character, ...targets: string[]): number =>
@@ -487,6 +488,8 @@ export function speedBreakdown(c: Character): { total: number; parts: Part[] } {
   // "Your speed becomes 30 feet, unless it is higher."
   const least = c.locked ? itemSet(c, 'speed') : undefined;
   if (least && least.value > partsTotal(parts)) parts.push({ label: least.label, value: least.value - partsTotal(parts) });
+  // Items that add your speed once more, such as winged shoes that double it (never in the sum above: it would count itself).
+  if (c.locked) for (const i of modifierSources(c)) for (const m of i.modifiers!) if (addsSpeed(m) && counts(c, m)) parts.push({ label: `${i.name} (doubled)`, value: partsTotal(parts) });
   // Haste doubles it, Slow halves it.
   for (const s of spellSources(c)) for (const m of s.modifiers) if (m.target === 'speed-times') parts.push({ label: `${s.name} (${m.amount > 1 ? 'doubled' : 'halved'})`, value: m.amount > 1 ? partsTotal(parts) : -Math.ceil(partsTotal(parts) / 2) });
   const ex = c.exhaustion;
