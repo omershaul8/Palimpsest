@@ -3,6 +3,11 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.244', lines: [
+    'Path of the Zealot (from your books): you pick Necrotic or Radiant for Divine Fury at level 3, and the roll card offers its damage once a turn while you rage. Zealots you already have are asked on the Features page. Under the 2024 rules you can still switch the type on every hit.',
+    'Fanatical Focus rerolls a failed save on its roll card. Zealous Presence and the 2024 healing dice are in the Rage box.',
+    'Rage of the Gods (2024) is a tick under Enter rage, and its resistances only count in that form. With Rage beyond Death (2014) you stay up at 0 hit points, and three failed death saves only kill you once the rage ends.',
+  ] },
   { version: '1.243', lines: [
     'Barbarians have an “Attack recklessly” button above their attacks. Until your next turn, your Strength attacks start with advantage.',
     'Brutal Critical, and the 2014 half-orc’s Savage Attacks, add their dice to a critical hit by themselves. Brutal Strike (2024) is offered on a reckless attack, with its effects.',

@@ -76,7 +76,11 @@ export function defenseList(c: Character): DefenseEntry[] {
     }
   }
 
-  for (const f of feats) for (const m of f.modifiers ?? []) {
+  // Rage of the Gods: older books give its resistances without saying that they need the form.
+  const gods = feats.find((f) => /^rage of the gods$/i.test(f.name));
+  if (gods) for (const t of ['necrotic', 'psychic', 'radiant']) add('resist', t, from(gods), c.rage?.gods ? undefined : 'only in the form it gives');
+
+  for (const f of feats) for (const m of f === gods ? [] : f.modifiers ?? []) {
     const hit = /^(resist|immune|vuln):(.+)$/.exec(m.target);
     if (hit) add(hit[1] as DefenseKind, hit[2], from(f), f.when ?? m.when);
   }

@@ -9,6 +9,7 @@ import { readOlderSubclass } from './olderBook';
 import { freeSplit, readOlderSpecies } from './olderSpecies';
 import { ABILITIES, SKILLS } from './rules';
 import { isMagicWeapon, ordinaryWeapon } from './weaponKinds';
+import { FURY_LABEL } from './zealot';
 import { BASE_SRD, localId, skilledPicks, takenAt, toolKinds, type AskedPicks, type ClassChoice, type EquipGroup, type FeatRaise, type FeatureFx, type Named, type OptionNamed, type SpeciesBits, type SpellPick, type Srd, type SrdClass, type SrdClassLevel, type SrdSubclass, type SrdSubrace } from './srd';
 import type { Ability, BlockAction, Edition, FeatSpell, Item, ItemModifier, LessDamage, OnHit, Recharge, UsesRule } from './types';
 
@@ -383,8 +384,8 @@ function compileEdition(edition: Edition, books: Book[], tell: Note): { srd: Srd
     const sub: SrdSubclass = {
       id: e.id, book: e.book, page: r.page, name: r.name, desc: r.text ?? r.summary ?? '', features: (r.features as Raw[]).map((f) => ({ level: f.level, ...namedOf(f, e, 'subclasses') })),
       spells: spellRefs(r.spells ?? [], e, 'subclasses'),
-      // A pick between spells is also asked on sheets from before the book had it (the Features page).
-      choices: picks.flatMap((p) => [...p.choices.map((ch) => (ch.options?.length && ch.options.every((o) => o.fx?.spells?.length) ? { ...ch, late: true } : ch)), ...p.expertise.map(([level, count]) => ({ id: `${r.id}-expertise-${level}`, label: 'Expertise', kind: 'expertise' as const, count, level }))]),
+      // A pick between spells, or Divine Fury's damage type, is also asked on sheets from before the book had it (the Features page).
+      choices: picks.flatMap((p) => [...p.choices.map((ch) => (ch.options?.length && (ch.label === FURY_LABEL || ch.options.every((o) => o.fx?.spells?.length)) ? { ...ch, late: true } : ch)), ...p.expertise.map(([level, count]) => ({ id: `${r.id}-expertise-${level}`, label: 'Expertise', kind: 'expertise' as const, count, level }))]),
       spellPicks: picks.flatMap((p) => p.spells), ...(alsoLists.length ? { alsoLists } : {}), ...(fx ? { fx } : {}), ...(cast && listId ? { casting: { ability: cast.ability, caster: cast.caster, list: listId, preparedBy: cast.preparedBy, rows: cast.rows } } : {}),
     };
     for (const h of hits) {

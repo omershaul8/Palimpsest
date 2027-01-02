@@ -1,8 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { named } from '../../lib/rageCore';
 import { speedBreakdown } from '../../lib/rules';
-import { canFrenzy, endRage, rageBlocked, rageBonus, rageFeature, rageHelps, rageLasts, rageResists, ragesLeft, regainRages, restorePresence, startRage } from '../../lib/rage';
+import { canFrenzy, endRage, godsForm, rageBlocked, rageBonus, rageFeature, rageHelps, rageLasts, rageResists, ragesLeft, regainRages, restorePresence, startRage } from '../../lib/rage';
 import type { Feature } from '../../lib/types';
+import { battleCry, healPool, healWithDice } from '../../lib/zealot';
+import { Die } from '../dice/Dice';
 import { Check } from '../fields';
 import { Flame } from '../Flame';
 import type { TabProps } from '../types';
@@ -19,6 +21,41 @@ function Flames({ f, left, edit }: { f: Feature; left: number; edit: TabProps['e
   );
 }
 
+/** 2024 Zealot: d12s to heal with (mockups in project files rage/zealot/). Tap a die to correct the number. */
+function HealDice({ c, edit, replace }: TabProps) {
+  const [n, setN] = useState(1);
+  const [said, setSaid] = useState('');
+  const pool = healPool(c);
+  if (!pool) return null;
+  const { f, left, max, blocked } = pool;
+  const use = Math.max(1, Math.min(n, left));
+  const heal = () => { const r = healWithDice(c, use); if (r) { replace(r.sheet); setSaid(`Healed ${r.total}${r.faces.length > 1 ? ` (${r.faces.join(' + ')})` : ''}.`); } };
+  return (
+    <div className="heal-dice">
+      <div className="psi-row"><div className="grow"><b>Warrior of the Gods</b><small>bonus action: roll dice and heal that much · {left} of {max} left</small></div></div>
+      <div className="psi-dice" role="group" aria-label="Healing dice, d12">
+        {Array.from({ length: max }, (_, i) => {
+          const spent = i >= left;
+          return (
+            <button key={i} type="button" className={spent ? 'psi-die spent' : 'psi-die'} aria-pressed={!spent} aria-label={spent ? `Die ${i + 1}, spent. Tap to get it back` : `Die ${i + 1}. Tap to spend it`}
+              onClick={() => edit((d) => { const x = d.features.find((y) => y.id === f.id); if (x) x.usesUsed = Math.max(0, Math.min(x.usesMax, x.usesUsed + (spent ? -1 : 1))); })}>
+              <Die sides={12} value={12} size={42} tone={spent ? 'dim' : 'teal'} />
+              {spent && <svg className="psi-x" viewBox="0 0 40 40" aria-hidden><path d="M6 7 C15 17 25 26 35 35 M34 6 C26 16 15 27 5 34" /></svg>}
+            </button>
+          );
+        })}
+      </div>
+      <div className="row heal-row">
+        <button type="button" className="ghost" aria-label="Fewer dice" disabled={use <= 1} onClick={() => setN(use - 1)}>−</button>
+        <b aria-live="polite">{use}</b>
+        <button type="button" className="ghost" aria-label="More dice" disabled={use >= left} onClick={() => setN(use + 1)}>+</button>
+        <button type="button" className="ghost accent grow" disabled={!!blocked} onClick={heal}>Roll {use}d12 and heal</button>
+      </div>
+      {(said || blocked) && <p className="hint" aria-live="polite">{[said, blocked && `${blocked.charAt(0).toUpperCase()}${blocked.slice(1)}.`].filter(Boolean).join(' ')}</p>}
+    </div>
+  );
+}
+
 const count = (f: Feature): string => { const left = ragesLeft(f); return left === null ? 'no limit' : `${left} of ${f.usesMax} left`; };
 
 /** The barbarian's Rage on top of Combat (Omer chose A from project files rage/): a red band while it lasts. */
@@ -28,6 +65,7 @@ export function Rage({ c, edit, replace }: TabProps) {
   const ask = useRef<HTMLDivElement>(null);
   const fading = !!c.rage?.fading;
   useEffect(() => { if (fading) ask.current?.scrollIntoView?.({ block: 'center' }); }, [fading]);
+  const [form, setForm] = useState(false);
   if (!f) return null;
   const left = ragesLeft(f);
   const pips = left === null ? null : <Flames f={f} left={left} edit={edit} />;
@@ -45,6 +83,19 @@ export function Rage({ c, edit, replace }: TabProps) {
       <button type="button" className="ghost" onClick={() => replace(scare)}>Spend a rage</button>
     </div>
   );
+  const cry = battleCry(c), cryBack = restorePresence(c, 'zealous presence');
+  const zealot = (
+    <>
+      <HealDice c={c} edit={edit} replace={replace} />
+      {cry && (
+        <div className="psi-row">
+          <div className="grow"><b>Zealous Presence</b><small>{cry.used ? (cryBack ? 'used; spend a rage to use it again' : 'used until a long rest') : `${cry.cost === 'bonus' ? 'bonus action' : 'action'}: ${c.edition === '2014' && cry.cost === 'action' ? 'allies' : 'up to ten others'} within 60 ft have advantage on attacks and saves until your next turn`}</small></div>
+          {cry.used ? cryBack && <button type="button" className="ghost" onClick={() => replace(cryBack)}>Spend a rage</button>
+            : <button type="button" className="ghost" disabled={!!cry.blocked} title={cry.blocked ?? undefined} onClick={() => replace(cry.cry)}>Use</button>}
+        </div>
+      )}
+    </>
+  );
   if (c.rage) return (
     <section className="card rage-box" aria-label="Rage">
       <div className="rage-band" role="status">
@@ -56,6 +107,7 @@ export function Rage({ c, edit, replace }: TabProps) {
           ? `+${rageBonus(c)} damage with Strength · advantage on STR checks and saves · half damage from ${rageResists(c)}`
           : 'Heavy armor takes away everything a rage gives you. Take it off in the Bag.'}</p>
         {c.rage.fresh && named(c, 'instinctive pounce') && <p>Instinctive Pounce: move up to {Math.floor(speedBreakdown(c).total / 2)} ft now.</p>}
+        {c.rage.gods && <p>Divine warrior for 1 minute: fly {speedBreakdown(c).total} ft and hover. The reaction that saves someone is under Reactions.</p>}
         {fading && (
           <div className="rage-ask" ref={ask}>
             <p>{c.edition === '2014' ? 'No attack and no damage since your last turn, so the rage would end.' : 'No attack since your last turn. The rage ends, unless you forced a save or used a bonus action to keep it.'}</p>
@@ -70,6 +122,7 @@ export function Rage({ c, edit, replace }: TabProps) {
       <div className="rage-left">{pips}<p className="hint">{[count(f), rageLasts(c)].filter(Boolean).join(' · ')}</p></div>
       {regain}
       {presence}
+      {zealot}
     </section>
   );
   const why = rageBlocked(c);
@@ -78,11 +131,18 @@ export function Rage({ c, edit, replace }: TabProps) {
     <section className="card rage-box" aria-label="Rage">
       <div className="row">
         <div className="grow"><h3>Rage</h3>{pips}</div>
-        <button type="button" className="rage-go" disabled={!!why} onClick={() => replace(startRage(c))}>Enter rage</button>
+        <button type="button" className="rage-go" disabled={!!why} onClick={() => { replace(startRage(c, form)); setForm(false); }}>Enter rage</button>
       </div>
       <p className="hint">{[why ?? 'bonus action', `+${rageBonus(c)} damage`, left === 0 ? '' : count(f)].filter(Boolean).join(' · ')}{conc && !why && `. Ends your concentration on ${conc}.`}</p>
+      {godsForm(c) && !why && (
+        <>
+          <Check label="Rage of the Gods: take the form of a divine warrior" checked={form} onChange={setForm} />
+          <p className="hint">fly {speedBreakdown(c).total} ft and hover · half damage from necrotic, psychic and radiant too · once per long rest</p>
+        </>
+      )}
       {regain}
       {presence}
+      {zealot}
     </section>
   );
 }

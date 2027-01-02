@@ -17,6 +17,7 @@ import { attackBlocked, extraCost, spendAttack, type AttackCost } from '../../li
 import { payPsi, psiOffers, psiOutcome, psiPools, psiSave, type PowerId, type PsiOffer } from '../../lib/psionics';
 import { passTurn } from '../../lib/passTurn';
 import { brutalStrike, toggleBlow } from '../../lib/reckless';
+import { divineFury, focusBonus, FURY_TYPES, type FuryType } from '../../lib/zealot';
 import { sneakFor, sneakLeft, strikeMax, strikesOf, toggleStrike, type Strike } from '../../lib/sneak';
 import type { Edit } from '../types';
 import { useBack } from '../back';
@@ -335,6 +336,14 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const [blows, setBlows] = useState<Strike[]>(() => brutal?.strikes.slice(0, 1) ?? []);
   const [brutalTumble, setBrutalTumble] = useState(false);
   const brutalDone = useCallback(() => setBrutalTumble(false), []);
+  // Divine Fury (Zealot): extra damage for the first creature hit on each turn of a rage.
+  const fury = dmgExpr ? divineFury(c, req) : null;
+  const [furious, setFurious] = useState(false);
+  const [furyType, setFuryType] = useState<FuryType>(fury?.type ?? 'radiant');
+  const [furyTumble, setFuryTumble] = useState(false);
+  const furyDone = useCallback(() => setFuryTumble(false), []);
+  // Fanatical Focus (Zealot): a failed save rolled again; null = not used on this card.
+  const [focused, setFocused] = useState<number | null>(null);
   // Great Weapon Fighting changes low damage dice: every die in the 2024 rules, the weapon's own in the 2014 rules.
   const heavy = !req.who && greatWeapon(c, c.attacks.find((a) => a.id === req.attackId), req.twoHands);
   const critAt = req.who || req.kind !== 'attack' ? 20 : critFrom(c, c.attacks.find((a) => a.id === req.attackId));
@@ -346,6 +355,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
     dmg: dmgExpr ? weaponDice(crit) : null,
     sneak: sneak ? extraDice(sneakRest, crit) : null,
     brutal: brutal ? extraDice(brutal.dice, crit) : null,
+    fury: fury ? extraDice(fury.dice, crit) : null,
     extra: Object.fromEntries(options.filter((o) => o.dice).map((o) => [o.id, extraDice(o.dice!, crit && !o.nat20)])) as Record<string, DiceRoll>,
   });
   /** Dice added to the d20 test itself, such as a feat's 1d4: rolled with it, counted when ticked. */
@@ -365,7 +375,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const offered = options.filter((o) => !o.nat20 || crit || !isD20);
   const isOn = (o: RollOption) => picked[o.id] ?? (o.on && (!o.nat20 || crit));
   const ticked = offered.filter(isOn);
-  const bonus = (req.bonus ?? 0) + effects.penalty + ticked.reduce((n, o) => n + (o.bonus ?? 0), 0);
+  const bonus = (req.bonus ?? 0) + effects.penalty + (focused ?? 0) + ticked.reduce((n, o) => n + (o.bonus ?? 0), 0);
   // Psionic Energy dice (Soulknife, Psi Warrior) rolled on this card.
   const [psi, setPsi] = useState<PsiRolled[]>([]);
   const psiBonus = psi.filter((x) => x.offer.power.type === 'bonus').reduce((n, x) => n + x.total, 0);
@@ -391,6 +401,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const extras: { o: Pick<RollOption, 'id' | 'type'>; roll: DiceRoll }[] = round.dmg ? ticked.filter((o) => o.dice).map((o) => ({ o, roll: round.extra[o.id] })) : [];
   if (round.dmg && sneaked && round.sneak?.dice.length) extras.push({ o: { id: 'sneak', type: 'sneak' }, roll: round.sneak });
   if (round.dmg && struck && round.brutal) extras.push({ o: { id: 'strike', type: 'Brutal Strike' }, roll: round.brutal });
+  if (round.dmg && furious && round.fury) extras.push({ o: { id: 'fury', type: furyType }, roll: round.fury });
   const dmgFlat = (round.dmg?.flat ?? 0) + ticked.reduce((n, o) => n + (o.damageBonus ?? 0), 0);
 // A reduced weapon deals at least 1.
   const dmgSum = (round.dmg?.total ?? 0) - (round.dmg?.flat ?? 0) + dmgFlat + extras.reduce((n, e) => n + e.roll.total, 0) + psiDamage.reduce((n, x) => n + x.total, 0);
@@ -418,14 +429,14 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   useEffect(() => {
     edit((d) => {
       if (death) { d.deathSaves = death.saves; d.hp.current = death.hp; }
-      if (stayed !== null) Object.assign(d, { rage: undefined }, answerRelentless({ ...d, rage: angry.rage, exhaustion: angry.exhaustion }, stayed, angry.relentless));
+      if (stayed !== null) Object.assign(d, { rage: undefined }, answerRelentless({ ...d, rage: focused === null ? angry.rage : { ...angry.rage, focus: true }, exhaustion: angry.exhaustion }, stayed, angry.relentless));
       if (conc?.good) d.spellcasting.concentration = req.keep!.spell;
       else if (conc) endConcentration(d, 'save', req.keep!.spell);
       if (test) d.rollLog = addToLog(d.rollLog, { id: ids.test, label: req.label, total: test.total, detail: d20Detail(test), crit: test.kept === 20, fumble: test.kept === 1 });
       if (round.dmg) d.rollLog = addToLog(d.rollLog, { id: ids.dmg, label: req.kind === 'damage' ? req.label : `${req.label} damage`, total: dmgTotal, detail: [diceDetail({ ...round.dmg, flat: dmgFlat }), ...extras.map((e) => `${e.roll.total < 0 ? '−' : '+'} ${Math.abs(e.roll.total)} ${e.o.type}`), ...psiDamage.map((x) => `+ ${x.total} force`), ...(sneaked ? picks.map((s) => `· ${s.name}`) : []), ...(struck ? blows.map((s) => `· ${s.name}`) : []), crit ? '· crit' : ''].filter(Boolean).join(' '), crit });
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [round, mode, picked, psi, sneaked, struck, fate]);
+  }, [round, mode, picked, psi, sneaked, struck, fate, furious, furyType]);
 
   /** Rolling a weapon attack again is the next attack, so there has to be one left. Spell attacks roll again for each beam or ray. */
   const attackAgain = req.kind === 'attack' && !!(req.cost || req.reaction);
@@ -437,6 +448,8 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
     const from = struck ? effects.mode : mode;
     setMode(from);
     setStruck(false);
+    setFurious(false);
+    setFocused(null);
     setRound((r) => ({ n: r.n + 1, d20, plus: rollPlus(), ...rollDamage(isCrit(d20, from)) }));
     nextRoll();
     setPsi([]);
@@ -525,6 +538,20 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
     setStruck(true);
     if (look === '3d') setBrutalTumble(true);
   };
+  const furyNow = !!fury && (furious || (!missed && !c.turn.fury));
+  const addFury = () => {
+    edit((d) => { d.turn = { ...d.turn, fury: true }; });
+    setFurious(true);
+    if (look === '3d') setFuryTumble(true);
+  };
+  // The Relentless Rage save may already have ended the rage, so that one goes by the rage before it.
+  const focusNow = req.kind === 'save' && !req.who && focused === null ? focusBonus(c, req.relentless ? angry.rage : c.rage) : null;
+  const refocus = () => {
+    if (!req.relentless) edit((d) => { if (d.rage) d.rage = { ...d.rage, focus: true }; });
+    setFocused(focusNow);
+    setRound((r) => ({ ...r, n: r.n + 1, d20: rollTest(), plus: rollPlus() }));
+    if (look === '3d') setTumbling(true);
+  };
   // After an attack with the main hand, the other hand is one tap away.
   const { roll } = useDice();
   const extra = req.kind === 'attack' && req.attackId && !req.offHand && !req.reaction && !req.who ? extraAttack(c) : null;
@@ -568,7 +595,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
             {steady.length > 0 && <p className="made-of spelled">{steady.map((o) => `${o.source} ${o.label.replace(/^\+/, '')}: ${Math.abs(round.plus[o.id])}`).join(' · ')}</p>}
             {lifted && <p className="made-of">Indomitable Might: {might}, your Strength score, instead of {rolledTest!.total}</p>}
             {conc && <p className={conc.good ? 'death-said good' : 'death-said bad'} aria-live="polite">{conc.text}</p>}
-            {stayed !== null && <p className={stayed ? 'death-said good' : 'death-said bad'} aria-live="polite">{stayed ? `DC ${req.relentless}: you stay up with ${c.hp.current} HP and keep raging.` : `DC ${req.relentless}: you fall unconscious, and the rage is over.`}</p>}
+            {stayed !== null && <p className={stayed ? 'death-said good' : 'death-said bad'} aria-live="polite">{stayed ? `DC ${req.relentless}: you stay up with ${c.hp.current} HP and keep raging.` : c.rage ? `DC ${req.relentless}: you stay at 0 HP, but Rage beyond Death keeps you going.` : `DC ${req.relentless}: you fall unconscious, and the rage is over.`}</p>}
             {death && <p className={death.good ? 'death-said good' : 'death-said bad'} aria-live="polite">{death.text}</p>}
             <div className="seg" role="radiogroup" aria-label="Advantage">
               {(['normal', 'adv', 'dis'] as const).map((m) => <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onClick={() => pickMode(m)}>{MODE_NAME[m]}</button>)}
@@ -641,6 +668,18 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
           </div>
         )}
         {struck && blows.map((s) => <Ask key={s.id} title={s.name} text={s.text} />)}
+        {furyTumble && round.fury && <Tumble dice={round.fury.dice} onDone={furyDone} />}
+        {furyNow && <Ask title={furious ? 'Divine Fury' : 'Divine Fury?'} text={furious ? `+${round.fury!.total} ${furyType} damage. Used this turn.` : `The first creature you hit each turn takes ${fury!.dice} more ${fury!.choose ? '' : `${furyType} `}damage.`}
+          button={furious ? undefined : `Add ${crit ? critText(fury!.dice, critRule) : fury!.dice}`} onClick={addFury} />}
+        {furyNow && fury!.choose && (
+          <div className="roll-opts strikes">
+            <div className="row wrap filter-chips" role="group" aria-label="Divine Fury damage type">
+              {FURY_TYPES.map((t) => <button key={t} type="button" className={furyType === t ? 'chip on' : 'chip'} aria-pressed={furyType === t} onClick={() => setFuryType(t)}>{t.charAt(0).toUpperCase() + t.slice(1)}</button>)}
+            </div>
+          </div>
+        )}
+        {focusNow !== null && <Ask title="Failed?" text={`Fanatical Focus rolls the save again${focusNow ? ` with ${signed(focusNow)}` : ''}. Once per rage, and the new roll counts.`} button={focusNow ? `Reroll ${signed(focusNow)}` : 'Reroll'} onClick={refocus} />}
+        {focused !== null && <Ask title="Fanatical Focus" text={`This is the new roll${focused ? `, with ${signed(focused)}` : ''}. Used for this rage.`} />}
         {sneakTumble && round.sneak && <Tumble dice={round.sneak.dice} onDone={sneakDone} />}
         {sneakNow && (sneaked || !sneakSpent) && (
           <div className="next-off" aria-live="polite">

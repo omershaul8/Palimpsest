@@ -437,6 +437,8 @@ export interface Character {
     /** Attacking recklessly until the next turn (reckless.ts); `brutal`: this turn's Brutal Strike is used. */
     reckless?: boolean;
     brutal?: boolean;
+    /** Zealot: this turn's Divine Fury is used. */
+    fury?: boolean;
     /** Since the last New turn: an attack was rolled, and damage was taken. They keep a rage going. */
     struck?: boolean;
     hurt?: boolean;
@@ -447,8 +449,9 @@ export interface Character {
     /** Which reaction was used (its id in reactions.ts). */
     reacted?: string };
   /** Raging now (rage.ts). `frenzy`: the 2014 Berserker's frenzy; `saving`: at 0 HP, the Relentless Rage save isn't made yet;
-   *  `fresh`: begun this turn; `fading`: nothing kept it going last turn, so the player is asked. */
-  rage?: { frenzy?: boolean; saving?: boolean; fresh?: boolean; fading?: boolean };
+   *  `fresh`: begun this turn; `fading`: nothing kept it going last turn, so the player is asked; `focus`: the Zealot's Fanatical Focus is used;
+   *  `gods`: in the form of Rage of the Gods. */
+  rage?: { frenzy?: boolean; saving?: boolean; fresh?: boolean; fading?: boolean; focus?: boolean; gods?: boolean };
   /** How often Relentless Rage was used since the last rest. */
   relentless?: number;
   spellcasting: {

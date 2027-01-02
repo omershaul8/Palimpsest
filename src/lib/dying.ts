@@ -1,12 +1,16 @@
 // Death saves at 0 hit points: rolling them, becoming Stable after three successes, and what damage does then.
 // The same in the 2014 and 2024 rules. Pure logic, no React.
 import { activeItems, itemBonusParts, type Part } from './rules';
+import { beyondDeath } from './rageCore';
 import type { Character, DeathSaves } from './types';
 
 export const NO_SAVES: DeathSaves = { successes: 0, failures: 0 };
 
+type Down = Pick<Character, 'hp' | 'deathSaves'> & Partial<Pick<Character, 'rage' | 'features'>>;
+/** Three failures, but a Zealot's rage goes on: death comes when it ends. */
+export const isDoomed = (c: Down): boolean => c.hp.current <= 0 && c.deathSaves.failures >= 3 && beyondDeath(c);
 /** Dead after three failures. */
-export const isDead = (c: Pick<Character, 'hp' | 'deathSaves'>): boolean => c.hp.current <= 0 && c.deathSaves.failures >= 3;
+export const isDead = (c: Down): boolean => c.hp.current <= 0 && c.deathSaves.failures >= 3 && !beyondDeath(c);
 /** At 0 hit points and no longer dying. Three ticked successes on an older sheet count too. */
 export const isStable = (c: Pick<Character, 'hp' | 'deathSaves'>): boolean =>
   c.hp.current <= 0 && c.deathSaves.failures < 3 && (!!c.deathSaves.stable || c.deathSaves.successes >= 3);
@@ -45,6 +49,6 @@ export function deathSave(c: Character, before: DeathSaves, kept: number, total:
   const saves = countSaves(before.successes + (ok ? 1 : 0), before.failures + (ok ? 0 : kept === 1 ? 2 : 1));
   const why = raised ? `${rules.low10}: the ${kept} counts as a 10. ` : '';
   if (saves.stable) return { saves, hp: 0, good: true, text: `${why}Third success: you are Stable.` };
-  if (saves.failures >= 3) return { saves, hp: 0, good: false, text: `${kept === 1 ? 'A 1 counts as two failures. ' : ''}Third failure: you die.` };
+  if (saves.failures >= 3) return { saves, hp: 0, good: false, text: `${kept === 1 ? 'A 1 counts as two failures. ' : ''}Third failure: ${beyondDeath(c) ? 'you die when your rage ends at 0 hit points' : 'you die'}.` };
   return { saves, hp: 0, good: ok, text: ok ? `${why}Success, ${saves.successes} of 3.` : kept === 1 ? `Two failures, ${saves.failures} of 3.` : `Failure, ${saves.failures} of 3.` };
 }

@@ -315,7 +315,7 @@ export function sensesAndSpeeds(c: Character): { name: string; feet: number }[] 
     const more = all.filter((m) => m.orMore).reduce((n, m) => (n ? n + m.orMore! : m.amount), plain);
     return more + itemBonus(c, `sense:${id}`);
   };
-  return [...SENSES.map((id) => ({ name: cap(id), feet: sense(id) })), ...MOVES.map((id) => ({ name: `${cap(id)} speed`, feet: Math.ceil(((itemSet(c, `speed:${id}`)?.value ?? 0) + itemBonus(c, `speed:${id}`)) / 5) * 5 }))].filter((x) => x.feet > 0);
+  return [...SENSES.map((id) => ({ name: cap(id), feet: sense(id) })), ...MOVES.map((id) => ({ name: `${cap(id)} speed`, feet: Math.ceil((Math.max(itemSet(c, `speed:${id}`)?.value ?? 0, id === 'fly' && c.rage?.gods ? speedBreakdown(c).total : 0) + itemBonus(c, `speed:${id}`)) / 5) * 5 }))].filter((x) => x.feet > 0);
 }
 
 /** What the current exhaustion level does under the character's rules. */

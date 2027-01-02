@@ -15,6 +15,10 @@ export const inHeavy = (c: Character): boolean => c.items.some((i) => i.equipped
 /** Under the 2014 rules you can rage in heavy armor, but it gives you nothing. */
 export const rageHelps = (c: Character): boolean => isRaging(c) && !inHeavy(c);
 
+/** Zealot, Rage beyond Death: while this rage lasts, 0 hit points neither knocks you out nor kills you. */
+export const beyondDeath = (c: Partial<Pick<Character, 'rage' | 'features'>>): boolean =>
+  !!c.rage && !c.rage.saving && (c.features ?? []).some((f) => /^rage beyond death$/i.test(f.name));
+
 /** Bonuses a feature only gives while raging (from books) go on and off with the rage. */
 export const switchOn = (features: Feature[], on: boolean): Feature[] =>
   features.map((f) => (/\brag(e|ing)\b/i.test(f.when ?? '') && f.modifiers?.length && !!f.on !== on ? { ...f, on } : f));

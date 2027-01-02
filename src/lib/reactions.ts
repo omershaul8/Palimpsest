@@ -5,7 +5,7 @@ import { STOPS } from './stops';
 import { itemTitle } from './items';
 import { castSlots } from './metamagic';
 import { isPsychicBlade, psiEdition, payPsi, psiPools, psiPowers, type PowerId } from './psionics';
-import { rageBonus, rageHelps, rageResists } from './rage';
+import { beyondDeath, rageBonus, rageFeature, rageHelps, rageResists } from './rage';
 import { abilityMod, attackToHit, holds, profBonus, scaled, signed } from './rules';
 import { isReactionSpell } from './spells';
 import type { Ability, Attack, Character, Feature, LessDamage, Spell } from './types';
@@ -41,7 +41,7 @@ interface Unarmed { bonus: number; damage: string; ability: Ability }
 
 /** Why the character can't react at all right now, or null. */
 export function noReactions(c: Character): string | null {
-  if (c.hp.current <= 0) return 'not at 0 HP';
+  if (c.hp.current <= 0 && !beyondDeath(c)) return 'not at 0 HP';
   const stop = STOPS.find((s) => c.conditions.includes(s));
   return stop ? `not while ${stop}` : null;
 }
@@ -100,11 +100,14 @@ const KNOWN: Record<string, (c: Character) => Partial<Reaction> & { hint: string
   'cutting words': (c) => ({ hint: 'when a creature within 60 ft attacks, checks or rolls damage: take the roll off it', roll: { dice: `1d${bardDie(levelOf(c, 'bard'))}`, type: 'off the roll' } }),
   "giant ancestry: stone's endurance": (c) => ({ hint: 'when you take damage: less damage', roll: { dice: `1d12${plus(abilityMod(c, 'con'))}`, type: 'less damage' } }),
   "stone's endurance": (c) => ({ hint: 'when you take damage: less damage', roll: { dice: `1d12${plus(abilityMod(c, 'con'))}`, type: 'less damage' } }),
+  'rage of the gods': (c) => ({ hint: `when a creature within 30 ft would drop to 0 HP: it has ${levelOf(c, 'barbarian')} HP instead, for one of your rages`, ...(c.rage?.gods ? {} : { blocked: 'only in the form it gives' }) }),
   "giant ancestry: storm's thunder": () => ({ hint: 'when a creature within 60 ft damages you', roll: { dice: '1d8', type: 'thunder' } }),
 };
 
 /** The feature whose uses a reaction spends: its own, or the one its text names ("a use of your Bardic Inspiration"). */
 function payer(c: Character, f: Feature): Feature | null {
+  // Its own use is for taking the form; the reaction takes a rage.
+  if (/^rage of the gods$/i.test(f.name)) return rageFeature(c);
   if (f.usesMax > 0 && !f.pool) return f;
   const named = c.features.find((x) => x !== f && x.usesMax > 0 && !x.pool && new RegExp(`\\buses? of (?:your |the )?${baseName(x.name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(f.description));
   return named ?? (/^giant ancestry:/i.test(f.name) ? c.features.find((x) => /^giant ancestry$/i.test(baseName(x.name)) && x.usesMax > 0) ?? null : null);

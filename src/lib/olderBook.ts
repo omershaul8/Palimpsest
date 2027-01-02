@@ -1,6 +1,7 @@
 // Subclasses in books made before the format could say everything: what their rules text states plainly is read from it,
 // so a book doesn't have to be imported again. Anything the book says itself wins. Pure logic.
 import type { Raw } from './bookFile';
+import { FURY_LABEL } from './zealot';
 
 const slug = (s: string) => s.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const COUNTER = /^Counts the uses of .+\.$/;
@@ -36,6 +37,12 @@ export function readOlderSubclass(r: Raw): Raw {
       out = { ...out, spells: undefined, features: features().map((x) => (x === f ? { ...f, choose } : x)) };
       break;
     }
+  }
+  // "The extra damage is necrotic or radiant": the type is picked when the feature is gained.
+  const fury = features().find((f) => /^divine fury$/i.test(f.name) && !f.choose && !f.gives && /\bnecrotic or radiant\b/i.test(f.text ?? ''));
+  if (fury) {
+    const choose = { count: 1, label: FURY_LABEL, from: ['Necrotic', 'Radiant'].map((name) => ({ name, text: `Divine Fury deals ${name.toLowerCase()} damage.` })) };
+    out = { ...out, features: features().map((x) => (x === fury ? { ...x, choose } : x)) };
   }
   // "You can choose the new spell from the cleric spell list or the sorcerer spell list."
   if (!out.alsoLearns) {

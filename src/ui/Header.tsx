@@ -1,4 +1,4 @@
-import { countSaves, deathParts, deathRules, hurtWhileDown, isDead, isStable, NO_SAVES } from '../lib/dying';
+import { countSaves, deathParts, deathRules, hurtWhileDown, isDead, isDoomed, isStable, NO_SAVES } from '../lib/dying';
 import { newId } from '../lib/character';
 import { addToLog, diceDetail, rollDice } from '../lib/dice';
 import { afterCut, damageCuts, spendReaction, type Reaction } from '../lib/reactions';
@@ -25,7 +25,7 @@ import type { TabProps } from './types';
 import { Floating } from './outside';
 import { useBack } from './back';
 import { ActButton } from './ActIcon';
-import { answerRelentless, relentlessDC } from '../lib/rage';
+import { answerRelentless, beyondDeath, endRage, relentlessDC } from '../lib/rage';
 import { RageRing } from './Flame';
 import { onYou } from '../lib/onYou';
 import { OnYouWindow } from './OnYou';
@@ -195,7 +195,7 @@ function DeathSaves({ c, edit, replace }: TabProps) {
     return (
       <div className="death stable" role="status">
         <b className="death-title">Stable{hours ? ` · wakes in ${hours} ${hours === 1 ? 'hour' : 'hours'}` : ''}</b>
-        <p>{hours ? 'Without healing, you then wake up with 1 hit point.' : 'You no longer make death saves. You are still unconscious at 0 hit points.'}</p>
+        <p>{hours ? 'Without healing, you then wake up with 1 hit point.' : `You no longer make death saves. ${beyondDeath(c) ? 'Your rage keeps you on your feet at 0 hit points.' : 'You are still unconscious at 0 hit points.'}`}</p>
         <div className="death-btns">
           {hours
             ? <button type="button" className="good" onClick={() => replace(applyHealing(c, 1))}>Wake up now</button>
@@ -205,9 +205,20 @@ function DeathSaves({ c, edit, replace }: TabProps) {
       </div>
     );
   }
+  if (isDoomed(c)) return (
+    <div className="death" role="status">
+      <b className="death-title">Rage beyond Death</b>
+      <p>You have failed three death saves, but your rage keeps you going. When it ends at 0 HP, you die. Any healing before that saves you.</p>
+      <div className="death-btns">
+        <button type="button" className="bad" onClick={() => replace(endRage(c))}>End the rage</button>
+        <button type="button" onClick={() => edit((d) => { d.deathSaves = countSaves(d.deathSaves.successes, 2); })}>Take back a failure</button>
+      </div>
+    </div>
+  );
   const rules = deathRules(c);
   return (
     <div className="death">
+      {beyondDeath(c) && <p>Rage beyond Death: you stay conscious while you rage, and three failures only kill you once it ends.</p>}
       <b>Death saves</b>
       <span>Successes <Pips count={3} filled={successes} label="Success" kind="good" onChange={(v) => edit((d) => { d.deathSaves = countSaves(v, d.deathSaves.failures); })} /></span>
       <span>Failures <Pips count={3} filled={failures} label="Failure" kind="bad" onChange={(v) => edit((d) => { d.deathSaves = countSaves(d.deathSaves.successes, v); })} /></span>

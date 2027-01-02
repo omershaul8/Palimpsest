@@ -3,12 +3,12 @@ import { endConcentration } from './concentration';
 import { baseName } from './featureUses';
 import { STOPS } from './stops';
 import { abilityScore } from './rules';
-import { endRage, inHeavy, level, named, rageBonus, rageDamage, rageFeature, rageHelps, rules, switchOn, weaponOf } from './rageCore';
+import { beyondDeath, endRage, inHeavy, level, named, rageBonus, rageDamage, rageFeature, rageHelps, rules, switchOn, weaponOf } from './rageCore';
 import type { RollContext, RollOption } from './situations';
 import type { RollEffects } from './dice';
 import type { Character, Feature } from './types';
 
-export { endRage, rageBonus, rageDamage, rageFeature, rageHelps };
+export { beyondDeath, endRage, rageBonus, rageDamage, rageFeature, rageHelps };
 
 /** Rages left; null when there is no limit. */
 export const ragesLeft = (f: Feature): number | null => (f.unlimited || !f.usesMax ? null : Math.max(0, f.usesMax - f.usesUsed));
@@ -25,11 +25,15 @@ export function rageBlocked(c: Character): string | null {
   return c.turn.bonus ? 'bonus action used' : null;
 }
 
-export function startRage(c: Character): Character {
+/** 2024 Zealot, Rage of the Gods: a form that can be taken when a rage begins. Null without it, or once it is used. */
+export const godsForm = (c: Character): Feature | null => { const f = named(c, 'rage of the gods'); return f && !(f.usesMax && f.usesUsed >= f.usesMax) ? f : null; };
+
+export function startRage(c: Character, gods = false): Character {
   const f = rageFeature(c);
   if (!f || rageBlocked(c)) return c;
-  const d: Character = { ...c, spellcasting: { ...c.spellcasting }, rage: { fresh: true }, turn: { ...c.turn, bonus: true } };
-  d.features = switchOn(c.features.map((x) => (x === f && ragesLeft(f) !== null ? { ...x, usesUsed: x.usesUsed + 1 } : x)), true);
+  const form = gods ? godsForm(c) : null;
+  const d: Character = { ...c, spellcasting: { ...c.spellcasting }, rage: { fresh: true, ...(form ? { gods: true } : {}) }, turn: { ...c.turn, bonus: true } };
+  d.features = switchOn(c.features.map((x) => ((x === f && ragesLeft(f) !== null) || (x === form && x.usesMax) ? { ...x, usesUsed: x.usesUsed + 1 } : x)), true);
   endConcentration(d, 'rage');
   // 2024: these end when you enter the rage. In 2014 they only wait, see `calmed`.
   const mind = named(c, 'mindless rage');
@@ -73,7 +77,7 @@ export function rageSituations(c: Character, x: RollContext, mods: (a: NonNullab
 
 /** Which damage a rage halves, in words. Some subclasses from books widen it, one of them only for a rage spent as a bear. */
 export function rageResists(c: Character): string {
-  const plain = 'bludgeoning, piercing or slashing';
+  const plain = c.rage?.gods ? 'bludgeoning, piercing, slashing, necrotic, psychic or radiant' : 'bludgeoning, piercing or slashing';
   for (const f of c.features ?? []) {
     const m = /(?:while (?:you are |you’re |you're )?raging|while your rage is active),? you have resistance to (?:all damage|every damage type) except ([^.]+)/i.exec(f.description ?? '');
     if (!m) continue;
@@ -96,9 +100,9 @@ export function regainRages(c: Character): Character | null {
   return { ...c, features: c.features.map((x) => (x === f ? { ...x, usesUsed: 0 } : x === p ? { ...x, usesUsed: x.usesUsed + 1 } : x)) };
 }
 
-/** 2024 Intimidating Presence: once its use is gone, a rage gives it back. Null when there is nothing to do. */
-export function restorePresence(c: Character): Character | null {
-  const f = rageFeature(c), p = named(c, 'intimidating presence');
+/** 2024 Intimidating Presence and Zealous Presence: once the use is gone, a rage gives it back. Null when there is nothing to do. */
+export function restorePresence(c: Character, name: 'intimidating presence' | 'zealous presence' = 'intimidating presence'): Character | null {
+  const f = rageFeature(c), p = named(c, name);
   if (!f || !p || rules(c, p) !== '2024' || !p.usesMax || p.usesUsed < p.usesMax || !ragesLeft(f)) return null;
   return { ...c, features: c.features.map((x) => (x === f ? { ...x, usesUsed: x.usesUsed + 1 } : x === p ? { ...x, usesUsed: 0 } : x)) };
 }
@@ -109,8 +113,10 @@ export const relentlessDC = (c: Character): number => 10 + 5 * (c.relentless ?? 
 export function answerRelentless(c: Character, good: boolean, used = c.relentless ?? 0): Character {
   const f = named(c, 'relentless rage');
   const next = { ...c, relentless: used + 1 };
-  if (!good) return { ...endRage(next), hp: { ...c.hp, current: 0 } };
-  return { ...next, features: switchOn(c.features, true), hp: { ...c.hp, current: rules(c, f) === '2014' ? 1 : 2 * level(c) }, deathSaves: { successes: 0, failures: 0 }, rage: c.rage?.frenzy ? { frenzy: true } : {} };
+  // With Rage beyond Death a missed save doesn't end the rage.
+  const { saving: _saving, ...rage } = c.rage ?? {};
+  if (!good) return { ...(beyondDeath({ ...c, rage }) ? { ...next, rage } : endRage(next)), hp: { ...c.hp, current: 0 } };
+  return { ...next, features: switchOn(c.features, true), hp: { ...c.hp, current: rules(c, f) === '2014' ? 1 : 2 * level(c) }, deathSaves: { successes: 0, failures: 0 }, rage: { ...(rage.frenzy ? { frenzy: true } : {}), ...(rage.focus ? { focus: true } : {}) } };
 }
 
 /** Looks at every change of the sheet: 0 HP, conditions and heavy armor end a rage, or ask for the Relentless Rage save first. */
@@ -118,14 +124,16 @@ export function watchRage(before: Character, after: Character): Character {
   // Undoing the lost concentration takes the rage back.
   if (after.rage && before.concEnded?.why === 'rage' && after.spellcasting.concentration === before.concEnded.spell) {
     const f = rageFeature(after);
-    return { ...endRage({ ...after, rage: {} }), turn: { ...after.turn, bonus: false }, features: switchOn(after.features.map((x) => (x === f && ragesLeft(x) !== null ? { ...x, usesUsed: Math.max(0, x.usesUsed - 1) } : x)), false) };
+    const form = after.rage.gods ? named(after, 'rage of the gods') : undefined;
+    return { ...endRage({ ...after, rage: {} }), turn: { ...after.turn, bonus: false }, features: switchOn(after.features.map((x) => ((x === f && ragesLeft(x) !== null) || x === form ? { ...x, usesUsed: Math.max(0, x.usesUsed - 1) } : x)), false) };
   }
   const hp = (x: Character) => x.hp.current + x.hp.temp;
   if (hp(after) < hp(before) && !after.turn.hurt && rageFeature(after)) after = { ...after, turn: { ...after.turn, hurt: true } };
   if (!after.rage) return after;
   if (after.hp.current <= 0) {
     if (after.rage.saving) return after;
-    return before.hp.current > 0 && named(after, 'relentless rage') ? { ...after, rage: { ...after.rage, saving: true } } : endRage(after);
+    if (before.hp.current > 0 && named(after, 'relentless rage')) return { ...after, rage: { ...after.rage, saving: true } };
+    return beyondDeath(after) ? after : endRage(after);
   }
   // Healed before the save was made: you were unconscious.
   if (after.rage.saving) return endRage(after);
