@@ -78,7 +78,7 @@ describe('Rage of the Gods', () => {
   it('flies and resists only in its form, once per long rest', () => {
     const c = hero('2024', 14, gods), on = startRage(c, true), plain = startRage(c);
     expect([fly(c), fly(plain), fly(on)]).toEqual([undefined, undefined, 30]);
-    expect([radiant(plain), radiant(on)]).toEqual([['only in the form it gives'], [undefined]]);
+    expect([radiant(plain), radiant(on)]).toEqual([['only as a divine warrior'], [undefined]]);
     expect([rageResists(plain), rageResists(on)].map((x) => x.includes('radiant'))).toEqual([false, true]);
     expect(damageCuts(on)[0].hint).toContain('psychic');
     expect([godsForm(on), !!godsForm(plain), !!godsForm(longRest(on))]).toEqual([null, true, true]);

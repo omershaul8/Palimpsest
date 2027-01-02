@@ -29,7 +29,7 @@ export function recklessSituations(c: Character, x: RollContext): { notes: RollE
   const weapon = weaponOf(c, a), thrown = !!weapon?.properties.includes('Thrown');
   if (x.kind === 'attack' && helps(c, a, x.reaction)) {
     notes.push({ text: 'Reckless Attack: advantage', effect: 'adv' });
-    if (thrown && rules(c, recklessFeature(c)) === '2014') notes.push({ text: 'Reckless Attack: not if you throw it', effect: 'info' });
+    if (thrown && rules(c, recklessFeature(c)) === '2014') notes.push({ text: 'Reckless Attack: no advantage if you throw it', effect: 'info' });
   }
   const die = weapon?.ranged ? null : weaponDie(x.damage || a.damage);
   const savage = named(c, 'savage attacks');

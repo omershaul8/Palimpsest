@@ -678,8 +678,8 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
             </div>
           </div>
         )}
-        {focusNow !== null && <Ask title="Failed?" text={`Fanatical Focus rolls the save again${focusNow ? ` with ${signed(focusNow)}` : ''}. Once per rage, and the new roll counts.`} button={focusNow ? `Reroll ${signed(focusNow)}` : 'Reroll'} onClick={refocus} />}
-        {focused !== null && <Ask title="Fanatical Focus" text={`This is the new roll${focused ? `, with ${signed(focused)}` : ''}. Used for this rage.`} />}
+        {focusNow !== null && <Ask title="Failed?" text={`Once per rage, Fanatical Focus lets you roll the save again${focusNow ? ` with ${signed(focusNow)}` : ''}. The new roll counts.`} button={focusNow ? `Reroll ${signed(focusNow)}` : 'Reroll'} onClick={refocus} />}
+        {focused !== null && <Ask title="Fanatical Focus" text={`This is the new roll${focused ? `, with ${signed(focused)}` : ''}. You can do this once per rage.`} />}
         {sneakTumble && round.sneak && <Tumble dice={round.sneak.dice} onDone={sneakDone} />}
         {sneakNow && (sneaked || !sneakSpent) && (
           <div className="next-off" aria-live="polite">

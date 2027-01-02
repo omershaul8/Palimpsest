@@ -218,7 +218,7 @@ function DeathSaves({ c, edit, replace }: TabProps) {
   const rules = deathRules(c);
   return (
     <div className="death">
-      {beyondDeath(c) && <p>Rage beyond Death: you stay conscious while you rage, and three failures only kill you once it ends.</p>}
+      {beyondDeath(c) && <p>Rage beyond Death: you stay conscious while you rage, and three failures only kill you once the rage ends.</p>}
       <b>Death saves</b>
       <span>Successes <Pips count={3} filled={successes} label="Success" kind="good" onChange={(v) => edit((d) => { d.deathSaves = countSaves(v, d.deathSaves.failures); })} /></span>
       <span>Failures <Pips count={3} filled={failures} label="Failure" kind="bad" onChange={(v) => edit((d) => { d.deathSaves = countSaves(d.deathSaves.successes, v); })} /></span>

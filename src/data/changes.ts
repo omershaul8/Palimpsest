@@ -3,23 +3,26 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.245', lines: [
+    'The small buttons in the Rage box and under your portrait at 0 hit points are easier to hit, and so are the “i” buttons next to choices. Zealous Presence says why you can’t use it right now.',
+  ] },
   { version: '1.244', lines: [
     'Path of the Zealot (from your books): you pick Necrotic or Radiant for Divine Fury at level 3, and the roll card offers its damage once a turn while you rage. Zealots you already have are asked on the Features page. Under the 2024 rules you can still switch the type on every hit.',
     'Fanatical Focus rerolls a failed save on its roll card. Zealous Presence and the 2024 healing dice are in the Rage box.',
-    'Rage of the Gods (2024) is a tick under Enter rage, and its resistances only count in that form. With Rage beyond Death (2014) you stay up at 0 hit points, and three failed death saves only kill you once the rage ends.',
+    'For Rage of the Gods (2024), tick the box under “Enter rage”. Its resistances only count in that form. With Rage beyond Death (2014) you stay up at 0 hit points, and three failed death saves only kill you once the rage ends.',
   ] },
   { version: '1.243', lines: [
     'Barbarians have an “Attack recklessly” button above their attacks. Until your next turn, your Strength attacks start with advantage.',
     'Brutal Critical, and the 2014 half-orc’s Savage Attacks, add their dice to a critical hit by themselves. Brutal Strike (2024) is offered on a reckless attack, with its effects.',
-    'New turn asks whether your rage goes on when you didn’t attack. Instinctive Pounce shows how far you can move, and a rage can bring back Intimidating Presence (2024).',
+    'New turn asks whether your rage goes on when you didn’t attack. Instinctive Pounce shows how far you can move, and you can spend a rage to use Intimidating Presence again (2024).',
   ] },
   { version: '1.242', lines: [
-    'Level 20 barbarians get the +4 Strength and Constitution of Primal Champion, hit points included, and level 20 monks under the 2024 rules the +4 Dexterity and Wisdom of Body and Mind. If you had added them yourself with the quill, take your own change off again.',
+    'Level 20 barbarians get +4 Strength and Constitution from Primal Champion, hit points included. Level 20 monks under the 2024 rules get +4 Dexterity and Wisdom from Body and Mind. If you already added these with the quill, take your own change off again.',
     'Danger Sense and Feral Instinct give their advantage on the roll card. With Indomitable Might, a Strength check is never lower than your Strength score.',
   ] },
   { version: '1.241', lines: [
     'Barbarians have a Rage box at the top of Combat. “Enter rage” spends a rage and your bonus action, adds the extra damage to your Strength attacks, gives you advantage on Strength checks and saves, and offers half damage in the HP menu. Meanwhile you can’t cast or concentrate.',
-    'While you rage, “Raging” and small flames stand round your portrait. The rage ends when you end it, rest or drop to 0 hit points. From level 11 you first get to make the Relentless Rage save.',
+    'While you rage, the word “Raging” and small flames appear round your portrait. The rage ends when you end it, rest or drop to 0 hit points. From level 11, dropping to 0 gives you the Relentless Rage save first.',
   ] },
   { version: '1.238', lines: [
     'Heavy armor slows you by 10 ft when your Strength is lower than it asks for: 13 for chain mail, 15 for splint and plate. Dwarves under the 2014 rules keep their speed, and so does anyone in mithral armor or Boots of Striding and Springing. Tap Speed to see it.',

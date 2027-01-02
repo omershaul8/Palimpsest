@@ -100,7 +100,7 @@ const KNOWN: Record<string, (c: Character) => Partial<Reaction> & { hint: string
   'cutting words': (c) => ({ hint: 'when a creature within 60 ft attacks, checks or rolls damage: take the roll off it', roll: { dice: `1d${bardDie(levelOf(c, 'bard'))}`, type: 'off the roll' } }),
   "giant ancestry: stone's endurance": (c) => ({ hint: 'when you take damage: less damage', roll: { dice: `1d12${plus(abilityMod(c, 'con'))}`, type: 'less damage' } }),
   "stone's endurance": (c) => ({ hint: 'when you take damage: less damage', roll: { dice: `1d12${plus(abilityMod(c, 'con'))}`, type: 'less damage' } }),
-  'rage of the gods': (c) => ({ hint: `when a creature within 30 ft would drop to 0 HP: it has ${levelOf(c, 'barbarian')} HP instead, for one of your rages`, ...(c.rage?.gods ? {} : { blocked: 'only in the form it gives' }) }),
+  'rage of the gods': (c) => ({ hint: `when a creature within 30 ft would drop to 0 HP: it has ${levelOf(c, 'barbarian')} HP instead, for one of your rages`, ...(c.rage?.gods ? {} : { blocked: 'only as a divine warrior' }) }),
   "giant ancestry: storm's thunder": () => ({ hint: 'when a creature within 60 ft damages you', roll: { dice: '1d8', type: 'thunder' } }),
 };
 

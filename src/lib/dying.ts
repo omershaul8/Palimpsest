@@ -43,7 +43,7 @@ export interface DeathResult { saves: DeathSaves; hp: number; text: string; good
 /** What one death save does. `kept` is the die that counts, `total` includes bonuses. */
 export function deathSave(c: Character, before: DeathSaves, kept: number, total: number): DeathResult {
   const rules = deathRules(c);
-  if (kept >= rules.from20) return { saves: NO_SAVES, hp: 1, good: true, text: `${kept < 20 ? `${kept} counts as a 20 (${rules.advantage!.split(':')[0]}). ` : ''}You regain 1 hit point and wake up.` };
+  if (kept >= rules.from20) return { saves: NO_SAVES, hp: 1, good: true, text: `${kept < 20 ? `${kept} counts as a 20 (${rules.advantage!.split(':')[0]}). ` : ''}You regain 1 hit point${beyondDeath(c) ? '' : ' and wake up'}.` };
   const raised = rules.low10 && kept <= 9;
   const ok = !raised && kept === 1 ? false : (raised ? total - kept + 10 : total) >= 10;
   const saves = countSaves(before.successes + (ok ? 1 : 0), before.failures + (ok ? 0 : kept === 1 ? 2 : 1));

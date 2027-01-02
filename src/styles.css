@@ -1861,3 +1861,10 @@ button.act-remove { color: var(--muted); }
 .mv-rage text { display: none; }
 .mv-rage path:not([id]) { fill: #e2532f; stroke: #7d150d; stroke-width: 1; stroke-linejoin: round; transform-box: fill-box; transform-origin: 50% 100%; animation: rage-lick 2.2s ease-in-out infinite; }
 @keyframes rage-lick { 50% { transform: scale(.86, 1.12); } }
+/* v1.245: wider tap areas for the barbarian's small controls (see --tap above) */
+:is(.rage-pips button, .death-btns button, .next-off button, .rage-box .psi-row button, button.info) { position: relative; }
+:is(.rage-pips button, .death-btns button, .next-off button, .rage-box .psi-row button, button.info)::before { content: ''; position: absolute; inset: var(--tap, -4px 0); }
+.rage-pips { row-gap: 6px; }
+.rage-pips button { --tap: -3px 0; }
+.rage-box .psi-row button { min-width: 48px; }
+button.info { --tap: -11px -5px; }

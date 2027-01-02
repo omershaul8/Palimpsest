@@ -66,13 +66,19 @@ export function Rage({ c, edit, replace }: TabProps) {
   const fading = !!c.rage?.fading;
   useEffect(() => { if (fading) ask.current?.scrollIntoView?.({ block: 'center' }); }, [fading]);
   const [form, setForm] = useState(false);
+  // Starting and ending swap the button that was pressed for another one: the keyboard goes along to it.
+  const go = useRef<HTMLButtonElement>(null);
+  const moved = useRef(false);
+  const raging = !!c.rage;
+  useEffect(() => { if (moved.current) go.current?.focus({ preventScroll: true }); moved.current = false; }, [raging]);
+  const swap = (next: typeof c) => { moved.current = true; replace(next); };
   if (!f) return null;
   const left = ragesLeft(f);
   const pips = left === null ? null : <Flames f={f} left={left} edit={edit} />;
   const again = regainRages(c);
   const regain = again && (
     <div className="psi-row">
-      <div className="grow"><b>Persistent Rage</b><small>when you roll initiative, once per long rest: all rages back</small></div>
+      <div className="grow"><b>Persistent Rage</b><small>once per long rest, when you roll initiative: get all your rages back</small></div>
       <button type="button" className="ghost" onClick={() => replace(again)}>Regain</button>
     </div>
   );
@@ -89,9 +95,9 @@ export function Rage({ c, edit, replace }: TabProps) {
       <HealDice c={c} edit={edit} replace={replace} />
       {cry && (
         <div className="psi-row">
-          <div className="grow"><b>Zealous Presence</b><small>{cry.used ? (cryBack ? 'used; spend a rage to use it again' : 'used until a long rest') : `${cry.cost === 'bonus' ? 'bonus action' : 'action'}: ${c.edition === '2014' && cry.cost === 'action' ? 'allies' : 'up to ten others'} within 60 ft have advantage on attacks and saves until your next turn`}</small></div>
+          <div className="grow"><b>Zealous Presence</b><small>{cry.used ? (cryBack ? 'used; spend a rage to use it again' : 'used; back after a long rest') : `${cry.cost === 'bonus' ? 'bonus action' : 'action'}: ${c.edition === '2014' && cry.cost === 'action' ? 'allies' : 'up to ten others'} within 60 ft have advantage on attacks and saves until your next turn${cry.blocked ? ` (${cry.blocked})` : ''}`}</small></div>
           {cry.used ? cryBack && <button type="button" className="ghost" onClick={() => replace(cryBack)}>Spend a rage</button>
-            : <button type="button" className="ghost" disabled={!!cry.blocked} title={cry.blocked ?? undefined} onClick={() => replace(cry.cry)}>Use</button>}
+            : <button type="button" className="ghost" disabled={!!cry.blocked} onClick={() => replace(cry.cry)}>Use</button>}
         </div>
       )}
     </>
@@ -101,19 +107,19 @@ export function Rage({ c, edit, replace }: TabProps) {
       <div className="rage-band" role="status">
         <div className="row">
           <Flame /><b className="grow">Raging</b>
-          <button type="button" className="ghost" aria-label="End the rage" onClick={() => replace(endRage(c))}>End</button>
+          <button ref={go} type="button" className="ghost" aria-label="End the rage" onClick={() => swap(endRage(c))}>End</button>
         </div>
         <p>{rageHelps(c)
           ? `+${rageBonus(c)} damage with Strength · advantage on STR checks and saves · half damage from ${rageResists(c)}`
           : 'Heavy armor takes away everything a rage gives you. Take it off in the Bag.'}</p>
         {c.rage.fresh && named(c, 'instinctive pounce') && <p>Instinctive Pounce: move up to {Math.floor(speedBreakdown(c).total / 2)} ft now.</p>}
-        {c.rage.gods && <p>Divine warrior for 1 minute: fly {speedBreakdown(c).total} ft and hover. The reaction that saves someone is under Reactions.</p>}
+        {c.rage.gods && <p>Divine warrior for 1 minute: fly {speedBreakdown(c).total} ft and hover. Your reaction to save someone is under Reactions.</p>}
         {fading && (
           <div className="rage-ask" ref={ask}>
-            <p>{c.edition === '2014' ? 'No attack and no damage since your last turn, so the rage would end.' : 'No attack since your last turn. The rage ends, unless you forced a save or used a bonus action to keep it.'}</p>
+            <p>{c.edition === '2014' ? 'You haven’t attacked or taken damage since your last turn, so the rage would end.' : 'You haven’t attacked since your last turn. The rage ends unless you forced a save or used a bonus action to keep it.'}</p>
             <div className="row">
               <button type="button" className="grow" onClick={() => edit((d) => { if (d.rage) delete d.rage.fading; })}>Keep raging</button>
-              <button type="button" className="grow" onClick={() => replace(endRage(c))}>End the rage</button>
+              <button type="button" className="grow" onClick={() => swap(endRage(c))}>End the rage</button>
             </div>
           </div>
         )}
@@ -131,7 +137,7 @@ export function Rage({ c, edit, replace }: TabProps) {
     <section className="card rage-box" aria-label="Rage">
       <div className="row">
         <div className="grow"><h3>Rage</h3>{pips}</div>
-        <button type="button" className="rage-go" disabled={!!why} onClick={() => { replace(startRage(c, form)); setForm(false); }}>Enter rage</button>
+        <button type="button" ref={go} className="rage-go" disabled={!!why} onClick={() => { swap(startRage(c, form)); setForm(false); }}>Enter rage</button>
       </div>
       <p className="hint">{[why ?? 'bonus action', `+${rageBonus(c)} damage`, left === 0 ? '' : count(f)].filter(Boolean).join(' · ')}{conc && !why && `. Ends your concentration on ${conc}.`}</p>
       {godsForm(c) && !why && (

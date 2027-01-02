@@ -691,6 +691,8 @@ artifact build, deploy workflow, version = commit count).
 - v1.244: the barbarian's Path of the Zealot, from books (Omer: one subclass at a time; picked A for Divine Fury on the roll card, and A, two words, for its damage type, from mockups in project files `rage/zealot/`). `src/lib/zealot.ts`, by feature name. The type is picked when the feature is gained: `readOlderSubclass` adds the choice
   (`FURY_LABEL`, `late`, so older sheets are asked on Features); 2024 can still change it on every hit. `turn.fury`, `rage.focus` (Fanatical Focus, a button on a save's roll card), `rage.gods` (Rage of the Gods: a tick under Enter rage; fly speed, and its resistances only then, although the 2024 book file gives them without a condition).
   Rage beyond Death: `beyondDeath` in rageCore.ts; **use `isDead` (dying.ts), not `failures >= 3`**, since a Zealot only dies when the rage ends (`isDoomed`). Healing dice and Zealous Presence are in the Rage box. Not built: the early (Unearthed Arcana) version's aura and Zealous Focus, and instant death from massive damage at 0 HP.
+- v1.245: check of v1.241–1.244 with the impeccable, ui-ux-pro-max and humanizer skills (Omer). Wider tap areas (flames, `.death-btns`, `.next-off`, the “i” buttons; end of `styles.css`), the reason Zealous Presence can't be used is in its text (a `title` never shows on a phone), the keyboard's focus
+  follows Enter rage / End, a 20 on a death save no longer says “wake up” with Rage beyond Death, and about 15 texts reworded. Contrast is fine in both looks. Open: the 2024 Zealot's Rage box pushes the attacks off the screen; options in project files `rage/zealot/shorter-box/`.
 
 ## Backlog / ideas raised
 
