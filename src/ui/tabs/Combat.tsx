@@ -5,7 +5,7 @@ import { RollButton, useDice } from '../dice/Dice';
 import { canPair, notEquipped } from '../../lib/hands';
 import { Hands } from './Hands';
 import { Psionics } from './Psionics';
-import { Rage } from './Rage';
+import { Rage, ZealotPowers } from './Rage';
 import { rageDamage } from '../../lib/rage';
 import { AttackButton } from './AttackButton';
 import { Boons } from './Boons';
@@ -93,6 +93,7 @@ export function CombatTab({ c, edit, replace }: TabProps) {
         )}
       </Section>
 
+      <ZealotPowers c={c} edit={edit} replace={replace} />
       <Psionics c={c} replace={replace} />
 
       {sometimes(c).length > 0 && (

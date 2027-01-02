@@ -5,7 +5,7 @@ import { canFrenzy, endRage, godsForm, rageBlocked, rageBonus, rageFeature, rage
 import type { Feature } from '../../lib/types';
 import { battleCry, healPool, healWithDice } from '../../lib/zealot';
 import { Die } from '../dice/Dice';
-import { Check } from '../fields';
+import { Check, Section } from '../fields';
 import { Flame } from '../Flame';
 import type { TabProps } from '../types';
 
@@ -32,7 +32,7 @@ function HealDice({ c, edit, replace }: TabProps) {
   const heal = () => { const r = healWithDice(c, use); if (r) { replace(r.sheet); setSaid(`Healed ${r.total}${r.faces.length > 1 ? ` (${r.faces.join(' + ')})` : ''}.`); } };
   return (
     <div className="heal-dice">
-      <div className="psi-row"><div className="grow"><b>Warrior of the Gods</b><small>bonus action: roll dice and heal that much · {left} of {max} left</small></div></div>
+      <div className="psi-row"><div className="grow"><b>Warrior of the Gods</b><small>bonus action: roll dice and heal that much ·{' '}<span className="nowrap">{left} of {max} left</span></small></div></div>
       <div className="psi-dice" role="group" aria-label="Healing dice, d12">
         {Array.from({ length: max }, (_, i) => {
           const spent = i >= left;
@@ -49,10 +49,28 @@ function HealDice({ c, edit, replace }: TabProps) {
         <button type="button" className="ghost" aria-label="Fewer dice" disabled={use <= 1} onClick={() => setN(use - 1)}>−</button>
         <b aria-live="polite">{use}</b>
         <button type="button" className="ghost" aria-label="More dice" disabled={use >= left} onClick={() => setN(use + 1)}>+</button>
-        <button type="button" className="ghost accent grow" disabled={!!blocked} onClick={heal}>Roll {use}d12 and heal</button>
+        <button type="button" className="ghost accent grow" disabled={!!blocked} onClick={heal}>Heal {use}d12</button>
       </div>
       {(said || blocked) && <p className="hint" aria-live="polite">{[said, blocked && `${blocked.charAt(0).toUpperCase()}${blocked.slice(1)}.`].filter(Boolean).join(' ')}</p>}
     </div>
+  );
+}
+
+/** The Zealot's own powers below the attacks (Omer chose C from project files rage/zealot/shorter-box/). */
+export function ZealotPowers({ c, edit, replace }: TabProps) {
+  const cry = battleCry(c), cryBack = restorePresence(c, 'zealous presence');
+  if (!cry && !healPool(c)) return null;
+  return (
+    <Section title="Path of the Zealot" className="zealot-box">
+      <HealDice c={c} edit={edit} replace={replace} />
+      {cry && (
+        <div className="psi-row">
+          <div className="grow"><b>Zealous Presence</b><small>{cry.used ? (cryBack ? 'used; spend a rage to use it again' : 'used; back after a long rest') : `${cry.cost === 'bonus' ? 'bonus action' : 'action'}: ${c.edition === '2014' && cry.cost === 'action' ? 'allies' : 'up to ten others'} within 60 ft have advantage on attacks and saves until your next turn${cry.blocked ? ` (${cry.blocked})` : ''}`}</small></div>
+          {cry.used ? cryBack && <button type="button" className="ghost" onClick={() => replace(cryBack)}>Spend a rage</button>
+            : <button type="button" className="ghost" disabled={!!cry.blocked} onClick={() => replace(cry.cry)}>Use</button>}
+        </div>
+      )}
+    </Section>
   );
 }
 
@@ -89,19 +107,6 @@ export function Rage({ c, edit, replace }: TabProps) {
       <button type="button" className="ghost" onClick={() => replace(scare)}>Spend a rage</button>
     </div>
   );
-  const cry = battleCry(c), cryBack = restorePresence(c, 'zealous presence');
-  const zealot = (
-    <>
-      <HealDice c={c} edit={edit} replace={replace} />
-      {cry && (
-        <div className="psi-row">
-          <div className="grow"><b>Zealous Presence</b><small>{cry.used ? (cryBack ? 'used; spend a rage to use it again' : 'used; back after a long rest') : `${cry.cost === 'bonus' ? 'bonus action' : 'action'}: ${c.edition === '2014' && cry.cost === 'action' ? 'allies' : 'up to ten others'} within 60 ft have advantage on attacks and saves until your next turn${cry.blocked ? ` (${cry.blocked})` : ''}`}</small></div>
-          {cry.used ? cryBack && <button type="button" className="ghost" onClick={() => replace(cryBack)}>Spend a rage</button>
-            : <button type="button" className="ghost" disabled={!!cry.blocked} onClick={() => replace(cry.cry)}>Use</button>}
-        </div>
-      )}
-    </>
-  );
   if (c.rage) return (
     <section className="card rage-box" aria-label="Rage">
       <div className="rage-band" role="status">
@@ -128,7 +133,6 @@ export function Rage({ c, edit, replace }: TabProps) {
       <div className="rage-left">{pips}<p className="hint">{[count(f), rageLasts(c)].filter(Boolean).join(' · ')}</p></div>
       {regain}
       {presence}
-      {zealot}
     </section>
   );
   const why = rageBlocked(c);
@@ -148,7 +152,6 @@ export function Rage({ c, edit, replace }: TabProps) {
       )}
       {regain}
       {presence}
-      {zealot}
     </section>
   );
 }

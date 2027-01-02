@@ -126,9 +126,9 @@ export function Pips(props: { count: number; filled: number; onChange: (n: numbe
   );
 }
 
-export function Section(props: { title: string; children: React.ReactNode; actions?: React.ReactNode }) {
+export function Section(props: { title: string; children: React.ReactNode; actions?: React.ReactNode; className?: string }) {
   return (
-    <section className="card">
+    <section className={props.className ? `card ${props.className}` : 'card'}>
       <header className="card-head">
         <h3>{props.title}</h3>
         {props.actions}

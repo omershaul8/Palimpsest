@@ -1038,3 +1038,4 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 :root[data-look='pages'] .rage-band button, :root[data-look='pages'] .rage-band button:is(:hover, :focus, :active) { background: transparent; color: #fff2da; border: 1.5px solid rgb(255 242 218 / .75); border-radius: 11px 9px 12px 10px; }
 :root[data-look='pages'] .framed .mv-rage text { display: inline; fill: #a3180f; letter-spacing: .08em; animation: none; }
 :root[data-look='pages'] .mv-rage path:not([id]) { fill: #c2301c; }
+:root[data-look='pages'] :is(.rage-box, .zealot-box) .psi-row button, :root[data-look='pages'] .heal-row > .grow { border: 1.5px solid currentColor; border-radius: 11px 9px 12px 10px; }

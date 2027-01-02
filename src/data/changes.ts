@@ -3,12 +3,15 @@
  * Versions with nothing to see in the app (notes, tools) are left out.
  */
 export const CHANGES: { version: string; lines: string[] }[] = [
+  { version: '1.246', lines: [
+    'The Zealot’s healing dice and Zealous Presence have their own section below the attacks on Combat, so your attacks are in view again. Their buttons have frames now.',
+  ] },
   { version: '1.245', lines: [
-    'The small buttons in the Rage box and under your portrait at 0 hit points are easier to hit, and so are the “i” buttons next to choices. Zealous Presence says why you can’t use it right now.',
+    'The small buttons for your rages and under your portrait at 0 hit points are easier to hit, and so are the “i” buttons next to choices. Zealous Presence says why you can’t use it right now.',
   ] },
   { version: '1.244', lines: [
     'Path of the Zealot (from your books): you pick Necrotic or Radiant for Divine Fury at level 3, and the roll card offers its damage once a turn while you rage. Zealots you already have are asked on the Features page. Under the 2024 rules you can still switch the type on every hit.',
-    'Fanatical Focus rerolls a failed save on its roll card. Zealous Presence and the 2024 healing dice are in the Rage box.',
+    'Fanatical Focus rerolls a failed save on its roll card. Zealous Presence and the 2024 healing dice are on Combat.',
     'For Rage of the Gods (2024), tick the box under “Enter rage”. Its resistances only count in that form. With Rage beyond Death (2014) you stay up at 0 hit points, and three failed death saves only kill you once the rage ends.',
   ] },
   { version: '1.243', lines: [

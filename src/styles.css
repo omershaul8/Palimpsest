@@ -1847,7 +1847,7 @@ button.act-remove { color: var(--muted); }
 .turn-mark.reckless[aria-pressed='true'] .orb::before { opacity: 1; }
 .reckless-hint { margin: 0 0 8px; }
 .rage-left .hint { margin: 0; }
-/* Zealot: dice to heal with, in the Rage box */
+/* Zealot: dice to heal with, in their own section below the attacks (v1.246) */
 .heal-dice .psi-row { padding-bottom: 4px; }
 .heal-row { gap: 8px; margin: 4px 0 8px; }
 .heal-row > button:not(.grow) { min-width: 44px; min-height: 44px; font-size: 20px; padding: 0; }
@@ -1862,9 +1862,12 @@ button.act-remove { color: var(--muted); }
 .mv-rage path:not([id]) { fill: #e2532f; stroke: #7d150d; stroke-width: 1; stroke-linejoin: round; transform-box: fill-box; transform-origin: 50% 100%; animation: rage-lick 2.2s ease-in-out infinite; }
 @keyframes rage-lick { 50% { transform: scale(.86, 1.12); } }
 /* v1.245: wider tap areas for the barbarian's small controls (see --tap above) */
-:is(.rage-pips button, .death-btns button, .next-off button, .rage-box .psi-row button, button.info) { position: relative; }
-:is(.rage-pips button, .death-btns button, .next-off button, .rage-box .psi-row button, button.info)::before { content: ''; position: absolute; inset: var(--tap, -4px 0); }
+:is(.rage-pips button, .death-btns button, .next-off button, button.info) { position: relative; }
+:is(.rage-pips button, .death-btns button, .next-off button, button.info)::before { content: ''; position: absolute; inset: var(--tap, -4px 0); }
 .rage-pips { row-gap: 6px; }
 .rage-pips button { --tap: -3px 0; }
-.rage-box .psi-row button { min-width: 48px; }
+:is(.rage-box, .zealot-box) .psi-row button, .heal-row > .grow { min-width: 58px; min-height: 44px; padding: 4px 14px; border: 1.5px solid var(--line-strong); border-radius: 12px; }
+.heal-row > .grow { border-color: currentColor; }
+.zealot-box > :is(.psi-row, .heal-dice):last-child { padding-bottom: 0; }
+.zealot-box .nowrap { white-space: nowrap; }
 button.info { --tap: -11px -5px; }
